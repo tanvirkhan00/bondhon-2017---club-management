@@ -42,6 +42,14 @@ import {
   formatBirthdayMonthDay,
   getUpcomingBirthdayHighlightsFromList,
 } from '../utils/birthdayUtils';
+import {
+  buildDueReminderCopy,
+  DueReminderScheduleDay,
+  getCurrentDhakaCollectionTarget,
+  getMilestonePresetByDay,
+  getUnpaidMembersForPeriod,
+  isMemberUnpaidForPeriod,
+} from '../utils/dueReminderUtils';
 
 interface LogActivityParams {
   actorUserId?: string | null;
@@ -68,8 +76,10 @@ interface ClubDataContextType {
   myFinancialSummary: MemberFinancialSummary;
   monthlyDues: MonthlyDue[];
   notifications: ClubNotification[];
+  adminNotifications: ClubNotification[];
   announcements: ClubAnnouncement[];
   unreadNotificationCount: number;
+  adminUnreadNotificationCount: number;
   bankDeposits: BankDeposit[];
   clubExpenses: ClubExpense[];
   totalClubPrincipalCollected: number;
@@ -115,7 +125,7 @@ interface ClubDataContextType {
 
   // Notification & Announcement actions
   markNotificationAsRead: (id: string) => Promise<void>;
-  markAllNotificationsAsRead: () => Promise<void>;
+  markAllNotificationsAsRead: (scope?: 'admin' | 'member') => Promise<void>;
   clearNotifications: () => Promise<void>;
   publishAnnouncement: (params: {
     title: string;
@@ -123,6 +133,18 @@ interface ClubDataContextType {
     category?: AnnouncementCategory;
   }) => Promise<{ success: boolean; error?: string }>;
   deleteAnnouncement: (id: string) => Promise<{ success: boolean; error?: string }>;
+  sendUnpaidDueReminders: (params: {
+    month: number;
+    year: number;
+    memberIds?: string[];
+    milestoneDay?: DueReminderScheduleDay | null;
+    customNote?: string;
+  }) => Promise<{
+    success: boolean;
+    unpaidCount: number;
+    notifiedCount: number;
+    error?: string;
+  }>;
 
   // Admin member operations
   addMember: (memberData: Omit<Member, 'id' | 'created_at' | 'updated_at'>) => Promise<{ success: boolean; error?: string }>;
@@ -417,7 +439,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [supabaseExpensesAvailable, setSupabaseExpensesAvailable] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const birthdaySyncedSessionRef = useRef<string | null>(null);
+  const syncedBirthdayKeysRef = useRef<Set<string>>(new Set());
 
   const isConfigured = isSupabaseConfigured();
 
@@ -598,11 +620,11 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setPublicMembers(resolvedPubs);
       }
 
-      // 1B. Fetch upcoming birthday highlights (-2..0 days in Asia/Dhaka, zero birth year)
+      // 1B. Fetch upcoming birthday highlights (0..7 days in Asia/Dhaka, zero birth year)
       try {
         const { data: bdayData, error: bdayErr } = await client.rpc(
           'get_upcoming_birthday_highlights',
-          { p_days_ahead: 2 }
+          { p_days_ahead: 7 }
         );
         if (!bdayErr && Array.isArray(bdayData)) {
           setRpcBirthdayHighlights(bdayData as BirthdayHighlight[]);
@@ -919,10 +941,32 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return { success: true };
   };
 
-  // Authenticated Safe Directory (strips private DOB/birth year/father/phone/fees)
+  // Authenticated Safe Directory (strips private DOB/birth year/father/fees; resolves contact phone for authenticated WhatsApp wishes)
   const memberDirectory = useMemo<AuthenticatedMemberDirectoryItem[]>(() => {
+    const phoneById = new Map<string, string>();
+    const phoneByCode = new Map<string, string>();
+    INITIAL_MEMBERS.forEach((m) => {
+      if (m.phone) {
+        phoneById.set(m.id, m.phone);
+        phoneByCode.set(m.member_code.toUpperCase(), m.phone);
+      }
+    });
+    members.forEach((m) => {
+      if (m.phone) {
+        phoneById.set(m.id, m.phone);
+        phoneByCode.set(m.member_code.toUpperCase(), m.phone);
+      }
+    });
+
     if (rpcDirectory && rpcDirectory.length > 0) {
-      return rpcDirectory;
+      return rpcDirectory.map((d) => ({
+        ...d,
+        phone:
+          d.phone ||
+          phoneById.get(d.id) ||
+          phoneByCode.get((d.member_code || '').toUpperCase()) ||
+          null,
+      }));
     }
     if (canAccessAdmin || !supabaseSyncedMembers) {
       return members
@@ -939,6 +983,11 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             blood_group: m.blood_group || null,
             birth_month: md?.month ?? null,
             birth_day: md?.day ?? null,
+            phone:
+              m.phone ||
+              phoneById.get(m.id) ||
+              phoneByCode.get((m.member_code || '').toUpperCase()) ||
+              null,
           };
         });
     }
@@ -957,18 +1006,29 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         blood_group: myMemberRecord && myMemberRecord.id === pm.id ? myMemberRecord.blood_group || null : null,
         birth_month: md?.month ?? null,
         birth_day: md?.day ?? null,
+        phone:
+          (myMemberRecord && myMemberRecord.id === pm.id ? myMemberRecord.phone : null) ||
+          phoneById.get(pm.id) ||
+          phoneByCode.get((pm.member_code || '').toUpperCase()) ||
+          null,
       };
     });
   }, [rpcDirectory, canAccessAdmin, supabaseSyncedMembers, members, publicMembers, myMemberRecord]);
 
-  // Upcoming Birthday Highlights (-2 .. 0 days in Asia/Dhaka, ZERO birth year exposed)
-  const upcomingBirthdayHighlights = useMemo<BirthdayHighlight[]>(() => {
-    const rawList: BirthdayHighlight[] =
-      rpcBirthdayHighlights !== null
-        ? rpcBirthdayHighlights
-        : canAccessAdmin || !supabaseSyncedMembers
-        ? getUpcomingBirthdayHighlightsFromList(members, 2)
-        : getUpcomingBirthdayHighlightsFromList(memberDirectory, 2);
+  // Combined 7-day Upcoming Birthdays in Asia/Dhaka (used by notifications & sliced to 0..2 days for celebration cards)
+  const upcoming7DayBirthdays = useMemo<BirthdayHighlight[]>(() => {
+    const mergedMap = new Map<string, BirthdayHighlight>();
+
+    const fromRpc = rpcBirthdayHighlights || [];
+    const fromMembers = getUpcomingBirthdayHighlightsFromList(members, 7);
+    const fromDirectory = getUpcomingBirthdayHighlightsFromList(memberDirectory, 7);
+    const fromSelf = myMemberRecord ? getUpcomingBirthdayHighlightsFromList([myMemberRecord], 7) : [];
+
+    // Prefer live local/self updates first, then full members, directory, and RPC highlights
+    [...fromRpc, ...fromDirectory, ...fromMembers, ...fromSelf].forEach((item) => {
+      if (item.days_until < 0 || item.days_until > 7) return;
+      mergedMap.set(item.id, item);
+    });
 
     const avatarById = new Map<string, string>();
     const avatarByCode = new Map<string, string>();
@@ -984,18 +1044,26 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     publicMembers.forEach((m) => registerAvatar(m.id, m.member_code, m.profile_image_url));
     INITIAL_MEMBERS.forEach((m) => registerAvatar(m.id, m.member_code, m.profile_image_url));
 
-    return rawList.map((item) => {
-      const resolvedUrl =
-        (item.profile_image_url || '').trim() ||
-        avatarById.get(item.id) ||
-        avatarByCode.get((item.member_code || '').toUpperCase()) ||
-        null;
-      return {
-        ...item,
-        profile_image_url: resolvedUrl,
-      };
-    });
-  }, [rpcBirthdayHighlights, canAccessAdmin, supabaseSyncedMembers, members, memberDirectory, publicMembers]);
+    return Array.from(mergedMap.values())
+      .map((item) => {
+        const resolvedUrl =
+          (item.profile_image_url || '').trim() ||
+          avatarById.get(item.id) ||
+          avatarByCode.get((item.member_code || '').toUpperCase()) ||
+          null;
+        return {
+          ...item,
+          profile_image_url: resolvedUrl,
+        };
+      })
+      .sort((a, b) => a.days_until - b.days_until || a.member_code.localeCompare(b.member_code));
+  }, [rpcBirthdayHighlights, members, memberDirectory, publicMembers, myMemberRecord]);
+
+  // Strict 2-day Celebration Highlights (0 .. 2 days prior in Asia/Dhaka, ZERO birth year exposed)
+  const upcomingBirthdayHighlights = useMemo<BirthdayHighlight[]>(
+    () => upcoming7DayBirthdays.filter((item) => item.days_until >= 0 && item.days_until <= 2),
+    [upcoming7DayBirthdays]
+  );
 
   // Update member's own phone number & notify admin
   const updateMyContactPhone = async (phone: string) => {
@@ -1151,30 +1219,41 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           is_read: false,
         };
 
-        let { error: insErr } = await client.from('notifications').insert([payload]);
+        let { data: insertedRow, error: insErr } = await client
+          .from('notifications')
+          .insert([payload])
+          .select()
+          .maybeSingle();
 
-        // Graceful fallback if new columns haven't been migrated yet
+        // Graceful fallback ONLY for admin audit logs on legacy schemas missing `audience`
         if (insErr && (insErr.code === '42703' || insErr.code === 'PGRST204' || (insErr.message || '').toLowerCase().includes('audience'))) {
           if (audience === 'admin') {
-            const legacyRetry = await client.from('notifications').insert([{
-              actor_user_id: resolvedActorId,
-              member_id: params.memberId ?? null,
-              member_code: params.memberCode ?? null,
-              member_name: params.memberName,
-              event_type: params.eventType,
-              title: params.title,
-              message: params.message,
-              is_read: false,
-            }]);
+            const legacyRetry = await client
+              .from('notifications')
+              .insert([{
+                actor_user_id: resolvedActorId,
+                member_id: params.memberId ?? null,
+                member_code: params.memberCode ?? null,
+                member_name: params.memberName,
+                event_type: params.eventType,
+                title: params.title,
+                message: params.message,
+                is_read: false,
+              }])
+              .select()
+              .maybeSingle();
+            insertedRow = legacyRetry.data;
             insErr = legacyRetry.error;
           }
         }
 
         if (!insErr) {
           setSupabaseNotificationsAvailable(true);
+          const storedNotif = (insertedRow as ClubNotification | null) || newNotif;
           setNotifications(prev => {
             if (params.dedupKey && prev.some(n => n.dedup_key === params.dedupKey)) return prev;
-            return [newNotif, ...prev].slice(0, 80);
+            if (prev.some(n => n.id === storedNotif.id)) return prev;
+            return [storedNotif, ...prev].slice(0, 100);
           });
           return;
         }
@@ -1193,12 +1272,21 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Idempotent Birthday Reminder Notification Sync (Upcoming 7 days in Asia/Dhaka, zero birth year)
   useEffect(() => {
-    if (!user) return;
-    const sessionTag = `${user.id}-${canAccessAdmin ? 'executive' : 'member'}`;
-    if (birthdaySyncedSessionRef.current === sessionTag) return;
-    birthdaySyncedSessionRef.current = sessionTag;
+    if (!user || isLoading || upcoming7DayBirthdays.length === 0) return;
 
-    const runSync = async () => {
+    const unsynced = upcoming7DayBirthdays.filter((b) => {
+      const targetYear = b.target_year || new Date().getFullYear();
+      const key = `${user.id}:bday-${b.id}-${targetYear}`;
+      return !syncedBirthdayKeysRef.current.has(key);
+    });
+    if (unsynced.length === 0) return;
+
+    unsynced.forEach((b) => {
+      const targetYear = b.target_year || new Date().getFullYear();
+      syncedBirthdayKeysRef.current.add(`${user.id}:bday-${b.id}-${targetYear}`);
+    });
+
+    const runDbSync = async () => {
       const client = getSupabaseClient();
       if (client && isConfigured && supabaseSyncedMembers) {
         try {
@@ -1208,90 +1296,168 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           );
           if (!rpcErr && Number(insertedCount || 0) > 0) {
             await refreshNotifications();
-            return;
           }
         } catch {
-          // continue to client-side idempotent sync
+          // scopedNotifications deterministically synthesizes birthday alerts even if RPC is absent
         }
-      }
-
-      const sourceList = canAccessAdmin || !supabaseSyncedMembers ? members : memberDirectory;
-      const candidates = getUpcomingBirthdayHighlightsFromList(sourceList, 7);
-      if (candidates.length === 0) return;
-
-      const existingKeys = new Set(notifications.map((n) => n.dedup_key).filter(Boolean));
-      const newLocalNotifs: ClubNotification[] = [];
-
-      candidates.forEach((b) => {
-        const dedupKey = `bday-${b.id}-${b.target_year || new Date().getFullYear()}`;
-        if (existingKeys.has(dedupKey)) return;
-        const dateLabel = formatBirthdayMonthDay(b.birth_month, b.birth_day, false);
-        const title =
-          b.days_until === 0
-            ? `Happy Birthday, ${b.full_name}!`
-            : `Upcoming Birthday: ${b.full_name}`;
-        const message =
-          b.days_until === 0
-            ? `Today (${dateLabel}) is ${b.full_name} (${b.member_code})'s birthday. Warm wishes from Bondhon 2017!`
-            : `${b.full_name} (${b.member_code}) has an upcoming birthday on ${dateLabel}.`;
-
-        newLocalNotifs.push({
-          id: `notif-bday-${b.id}-${b.target_year || new Date().getFullYear()}`,
-          member_id: b.id,
-          member_code: b.member_code,
-          member_name: b.full_name,
-          audience: 'all_members',
-          event_type: 'birthday_reminder',
-          title,
-          message,
-          metadata: {
-            birth_month: b.birth_month,
-            birth_day: b.birth_day,
-            date_label: dateLabel,
-          },
-          dedup_key: dedupKey,
-          is_read: false,
-          created_at: new Date().toISOString(),
-        });
-      });
-
-      if (newLocalNotifs.length > 0) {
-        setNotifications((prev) => {
-          const prevKeys = new Set(prev.map((n) => n.dedup_key).filter(Boolean));
-          const unique = newLocalNotifs.filter((n) => !prevKeys.has(n.dedup_key));
-          if (unique.length === 0) return prev;
-          const next = [...unique, ...prev].slice(0, 80);
-          if (!supabaseNotificationsAvailable) {
-            localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(next));
-          }
-          return next;
-        });
       }
     };
 
-    runSync();
-  }, [user, canAccessAdmin, isConfigured, supabaseSyncedMembers, supabaseNotificationsAvailable, members, memberDirectory, notifications, refreshNotifications]);
+    runDbSync();
+  }, [user, isLoading, upcoming7DayBirthdays, isConfigured, supabaseSyncedMembers, refreshNotifications]);
 
-  // Scoped visible notifications (enforces client-side privacy mirror of PostgreSQL RLS)
-  const scopedNotifications = useMemo<ClubNotification[]>(() => {
+  // Deterministic 7-day Upcoming Birthday Broadcast Items (shared by both Member & Admin bells)
+  const syntheticBirthdayBroadcasts = useMemo<ClubNotification[]>(() => {
     if (!user) return [];
-    return notifications
+
+    const existingDedupKeys = new Set(
+      notifications.map((n) => n.dedup_key).filter((k): k is string => Boolean(k))
+    );
+    const existingBirthdayMemberIds = new Set(
+      notifications
+        .filter((n) => n.event_type === 'birthday_reminder' && n.member_id)
+        .map((n) => n.member_id as string)
+    );
+
+    const list: ClubNotification[] = [];
+    const currentYear = new Date().getFullYear();
+
+    upcoming7DayBirthdays.forEach((b) => {
+      const targetYear = b.target_year || currentYear;
+      const dedupKey = `bday-${b.id}-${targetYear}`;
+      if (existingDedupKeys.has(dedupKey) || existingBirthdayMemberIds.has(b.id)) {
+        return;
+      }
+
+      const notifId = `notif-${dedupKey}`;
+      const dateLabel = formatBirthdayMonthDay(b.birth_month, b.birth_day, false);
+      const timingPhrase =
+        b.days_until === 0
+          ? 'today'
+          : b.days_until === 1
+          ? 'tomorrow'
+          : `in ${b.days_until} days`;
+
+      const title =
+        b.days_until === 0
+          ? `Happy Birthday, ${b.full_name}!`
+          : `Upcoming Birthday: ${b.full_name}`;
+      const message =
+        b.days_until === 0
+          ? `Today (${dateLabel}) is ${b.full_name} (${b.member_code})'s birthday. Send warm wishes from Bondhon 2017!`
+          : `${b.full_name} (${b.member_code}) has a birthday ${timingPhrase} on ${dateLabel}.`;
+
+      list.push({
+        id: notifId,
+        member_id: b.id,
+        member_code: b.member_code,
+        member_name: b.full_name,
+        audience: 'all_members',
+        event_type: 'birthday_reminder',
+        title,
+        message,
+        metadata: {
+          birth_month: b.birth_month,
+          birth_day: b.birth_day,
+          days_until: b.days_until,
+          date_label: dateLabel,
+        },
+        dedup_key: dedupKey,
+        is_read: readNotifIds.has(notifId),
+        created_at: new Date().toISOString(),
+      });
+    });
+
+    return list;
+  }, [user, notifications, upcoming7DayBirthdays, readNotifIds]);
+
+  // 1. STRICTLY SCOPED MEMBER NOTIFICATIONS:
+  // Only targeted to `myMemberRecord.id` (payment receipts + personal due notices) and club-wide broadcasts (`all_members`).
+  // Never leaks Admin audit logs (`audience === 'admin'`) or other members' personal notifications!
+  const memberNotifications = useMemo<ClubNotification[]>(() => {
+    if (!user) return [];
+
+    const dbVisible = notifications
       .filter((n) => {
         const aud = n.audience || 'admin';
-        if (canAccessAdmin) return true;
+        if (aud === 'admin') return false;
+
         if (aud === 'all_members') return true;
-        if (aud === 'member' && myMemberRecord && n.target_member_id === myMemberRecord.id) {
+
+        if (aud === 'member') {
+          if (!myMemberRecord || !n.target_member_id || n.target_member_id !== myMemberRecord.id) {
+            return false;
+          }
+
+          // Hide stale unpaid due-reminder notices once the member has settled that cycle
+          const isDueReminderNotif =
+            n.event_type === 'payment_notice' &&
+            (n.dedup_key?.startsWith('due-rem-') ||
+              (n.metadata &&
+                typeof n.metadata.billing_month === 'number' &&
+                typeof n.metadata.billing_year === 'number'));
+
+          if (isDueReminderNotif) {
+            const metaMonth =
+              n.metadata && typeof n.metadata.billing_month === 'number'
+                ? n.metadata.billing_month
+                : (() => {
+                    const match = n.dedup_key?.match(/^due-rem-(\d{4})-(\d{2})-/);
+                    return match ? Number(match[2]) : null;
+                  })();
+            const metaYear =
+              n.metadata && typeof n.metadata.billing_year === 'number'
+                ? n.metadata.billing_year
+                : (() => {
+                    const match = n.dedup_key?.match(/^due-rem-(\d{4})-(\d{2})-/);
+                    return match ? Number(match[1]) : null;
+                  })();
+
+            if (metaMonth && metaYear) {
+              const stillUnpaid = isMemberUnpaidForPeriod(myMemberRecord, enrichedDues, metaMonth, metaYear);
+              if (!stillUnpaid) return false;
+            }
+          }
+
           return true;
         }
+
         return false;
       })
       .map((n) => ({
         ...n,
         is_read: Boolean(n.is_read) || readNotifIds.has(n.id),
       }));
-  }, [user, canAccessAdmin, notifications, myMemberRecord, readNotifIds]);
+
+    return [...syntheticBirthdayBroadcasts, ...dbVisible];
+  }, [user, notifications, myMemberRecord, enrichedDues, readNotifIds, syntheticBirthdayBroadcasts]);
+
+  // 2. STRICTLY SCOPED ADMIN NOTIFICATIONS:
+  // Only `audience === 'admin'` (logins, logouts, profile updates, member messages to admin, dispatch summaries)
+  // and `audience === 'all_members'` (announcements & birthdays).
+  // Strictly EXCLUDES individual member receipts & targeted due notices meant for specific members!
+  const adminNotifications = useMemo<ClubNotification[]>(() => {
+    if (!user || !canAccessAdmin) return [];
+
+    const dbVisible = notifications
+      .filter((n) => {
+        const aud = n.audience || 'admin';
+        return aud === 'admin' || aud === 'all_members';
+      })
+      .map((n) => ({
+        ...n,
+        is_read: Boolean(n.is_read) || readNotifIds.has(n.id),
+      }));
+
+    return [...syntheticBirthdayBroadcasts, ...dbVisible];
+  }, [user, canAccessAdmin, notifications, readNotifIds, syntheticBirthdayBroadcasts]);
+
+  const isValidUuid = (val: string) =>
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(val);
 
   const markNotificationAsRead = async (id: string) => {
+    const targetRow = notifications.find((n) => n.id === id);
+
     setReadNotifIds((prev) => {
       const next = new Set(prev);
       next.add(id);
@@ -1301,7 +1467,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setNotifications(prev => prev.map(n => (n.id === id ? { ...n, is_read: true } : n)));
 
     const client = getSupabaseClient();
-    if (client && supabaseNotificationsAvailable && user) {
+    if (client && supabaseNotificationsAvailable && user && isValidUuid(id)) {
       try {
         await client
           .from('notification_reads')
@@ -1309,7 +1475,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             onConflict: 'notification_id,user_id',
           });
       } catch { /* ignore */ }
-      if (isAdmin) {
+      if (isAdmin && targetRow && (targetRow.audience || 'admin') === 'admin') {
         try {
           await client.from('notifications').update({ is_read: true }).eq('id', id);
         } catch { /* ignore */ }
@@ -1317,8 +1483,9 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  const markAllNotificationsAsRead = async () => {
-    const idsToMark = scopedNotifications.filter((n) => !n.is_read).map((n) => n.id);
+  const markAllNotificationsAsRead = async (scope: 'admin' | 'member' = 'member') => {
+    const activeList = scope === 'admin' ? adminNotifications : memberNotifications;
+    const idsToMark = activeList.filter((n) => !n.is_read).map((n) => n.id);
     if (idsToMark.length === 0) return;
 
     setReadNotifIds((prev) => {
@@ -1329,39 +1496,49 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
     setNotifications(prev => prev.map(n => (idsToMark.includes(n.id) ? { ...n, is_read: true } : n)));
 
+    const uuidIds = idsToMark.filter(isValidUuid);
     const client = getSupabaseClient();
-    if (client && supabaseNotificationsAvailable && user) {
+    if (client && supabaseNotificationsAvailable && user && uuidIds.length > 0) {
       try {
         await client
           .from('notification_reads')
           .upsert(
-            idsToMark.map((notification_id) => ({ notification_id, user_id: user.id })),
+            uuidIds.map((notification_id) => ({ notification_id, user_id: user.id })),
             { onConflict: 'notification_id,user_id' }
           );
       } catch { /* ignore */ }
-      if (isAdmin) {
-        try {
-          await client.from('notifications').update({ is_read: true }).eq('is_read', false);
-        } catch { /* ignore */ }
+      if (isAdmin && scope === 'admin') {
+        const adminOnlyUuids = activeList
+          .filter((n) => (n.audience || 'admin') === 'admin' && isValidUuid(n.id))
+          .map((n) => n.id);
+        if (adminOnlyUuids.length > 0) {
+          try {
+            await client.from('notifications').update({ is_read: true }).in('id', adminOnlyUuids);
+          } catch { /* ignore */ }
+        }
       }
     }
   };
 
   const clearNotifications = async () => {
     if (!isAdmin) return;
-    setNotifications([]);
-    localStorage.removeItem(NOTIFICATIONS_STORAGE_KEY);
+    setNotifications((prev) => prev.filter((n) => (n.audience || 'admin') !== 'admin'));
     const client = getSupabaseClient();
     if (client && supabaseNotificationsAvailable && isAdmin) {
       try {
-        await client.from('notifications').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+        await client.from('notifications').delete().eq('audience', 'admin');
       } catch { /* ignore */ }
     }
   };
 
   const unreadNotificationCount = useMemo(
-    () => scopedNotifications.filter(n => !n.is_read).length,
-    [scopedNotifications]
+    () => memberNotifications.filter(n => !n.is_read).length,
+    [memberNotifications]
+  );
+
+  const adminUnreadNotificationCount = useMemo(
+    () => adminNotifications.filter(n => !n.is_read).length,
+    [adminNotifications]
   );
 
   // Admin: Publish Official Club Announcement + Broadcast Notification
@@ -2413,6 +2590,17 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               .filter(d => d.id !== dueId)
               .map(d => (d.id === conflicting.id ? { ...(mergedData as MonthlyDue), ...fullPayload } : d))
           );
+
+          const paidTotal = Number(paidAmount || 0) + Number(fullPayload.fine_paid || 0);
+          const prevPaidTotal = Number(target.amount_paid || 0) + Number(target.fine_paid || 0);
+          const targetMember = members.find(m => m.id === nextMemberId);
+          if (targetMember && paidTotal > 0 && paidTotal > prevPaidTotal) {
+            await notifyMemberOfPayment({
+              targetMember,
+              due: { ...(mergedData as MonthlyDue), ...fullPayload },
+              totalPaid: paidTotal,
+            });
+          }
           return { success: true };
         }
 
@@ -2430,7 +2618,19 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
 
         if (updErr) throw updErr;
-        setMonthlyDues(prev => prev.map(d => (d.id === dueId ? { ...d, ...fullPayload } : d)));
+        const nextDue: MonthlyDue = { ...target, ...fullPayload };
+        setMonthlyDues(prev => prev.map(d => (d.id === dueId ? nextDue : d)));
+
+        const paidTotal = Number(paidAmount || 0) + Number(fullPayload.fine_paid || 0);
+        const prevPaidTotal = Number(target.amount_paid || 0) + Number(target.fine_paid || 0);
+        const targetMember = members.find(m => m.id === nextMemberId);
+        if (targetMember && paidTotal > 0 && paidTotal > prevPaidTotal) {
+          await notifyMemberOfPayment({
+            targetMember,
+            due: nextDue,
+            totalPaid: paidTotal,
+          });
+        }
         return { success: true };
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -2438,14 +2638,26 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     }
 
+    const nextLocalDue: MonthlyDue = { ...target, ...fullPayload };
     if (conflicting) {
       setMonthlyDues(prev =>
         prev
           .filter(d => d.id !== dueId)
-          .map(d => (d.id === conflicting.id ? { ...d, ...fullPayload } : d))
+          .map(d => (d.id === conflicting.id ? nextLocalDue : d))
       );
     } else {
-      setMonthlyDues(prev => prev.map(d => (d.id === dueId ? { ...d, ...fullPayload } : d)));
+      setMonthlyDues(prev => prev.map(d => (d.id === dueId ? nextLocalDue : d)));
+    }
+
+    const paidTotal = Number(paidAmount || 0) + Number(fullPayload.fine_paid || 0);
+    const prevPaidTotal = Number(target.amount_paid || 0) + Number(target.fine_paid || 0);
+    const targetMember = members.find(m => m.id === nextMemberId);
+    if (targetMember && paidTotal > 0 && paidTotal > prevPaidTotal) {
+      await notifyMemberOfPayment({
+        targetMember,
+        due: nextLocalDue,
+        totalPaid: paidTotal,
+      });
     }
     return { success: true };
   };
@@ -2954,6 +3166,158 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return { success: true };
   };
 
+  const sendUnpaidDueReminders = useCallback(
+    async (params: {
+      month: number;
+      year: number;
+      memberIds?: string[];
+      milestoneDay?: DueReminderScheduleDay | null;
+      customNote?: string;
+    }) => {
+      if (!isAdmin) {
+        return {
+          success: false,
+          unpaidCount: 0,
+          notifiedCount: 0,
+          error: 'Unauthorized: Only Admins can dispatch dues notices.',
+        };
+      }
+
+      const targetMonth = params.month;
+      const targetYear = params.year;
+      const currentTarget = getCurrentDhakaCollectionTarget();
+      const milestone =
+        params.milestoneDay !== undefined
+          ? params.milestoneDay
+            ? getMilestonePresetByDay(params.milestoneDay)
+            : null
+          : targetMonth === currentTarget.billingMonth && targetYear === currentTarget.billingYear
+          ? currentTarget.milestone
+          : null;
+
+      const allUnpaidTargets = getUnpaidMembersForPeriod(members, enrichedDues, targetMonth, targetYear);
+      const selectedIdSet = params.memberIds && params.memberIds.length > 0 ? new Set(params.memberIds) : null;
+      const unpaidTargets = selectedIdSet
+        ? allUnpaidTargets.filter((t) => selectedIdSet.has(t.member.id))
+        : allUnpaidTargets;
+
+      if (unpaidTargets.length === 0) {
+        return {
+          success: true,
+          unpaidCount: 0,
+          notifiedCount: 0,
+        };
+      }
+
+      const manualTag = `m${Date.now().toString(36)}`;
+      const client = getSupabaseClient();
+      const rows = unpaidTargets.map((target) => {
+        const copy = buildDueReminderCopy({
+          memberName: target.member.full_name,
+          memberCode: target.member.member_code,
+          billingMonth: targetMonth,
+          billingYear: targetYear,
+          amountOutstanding: target.principalOutstanding,
+          potentialFine: target.potentialFine,
+          milestone,
+          customNote: params.customNote,
+        });
+        const dedupKey = `due-rem-${targetYear}-${String(targetMonth).padStart(2, '0')}-${manualTag}-${target.member.id}`;
+
+        return {
+          actor_user_id: user?.id ?? null,
+          member_id: target.member.id,
+          target_member_id: target.member.id,
+          member_code: target.member.member_code,
+          member_name: target.member.full_name,
+          audience: 'member' as NotificationAudience,
+          event_type: 'payment_notice' as NotificationEventType,
+          title: copy.title,
+          message: copy.message,
+          metadata: {
+            billing_month: targetMonth,
+            billing_year: targetYear,
+            milestone_day: milestone?.milestoneDay ?? null,
+            amount_outstanding: target.principalOutstanding,
+            custom_note: params.customNote?.trim() || null,
+          },
+          dedup_key: dedupKey,
+          is_read: false,
+        };
+      });
+
+      const periodLabel = `${getMonthName(targetMonth)} ${targetYear}`;
+      const totalSelectedPending = unpaidTargets.reduce((sum, t) => sum + t.principalOutstanding, 0);
+      const adminAuditRow = {
+        actor_user_id: user?.id ?? null,
+        member_id: null,
+        target_member_id: null,
+        member_code: null,
+        member_name: myMemberRecord?.full_name || profile?.full_name || 'Treasurer',
+        audience: 'admin' as NotificationAudience,
+        event_type: 'payment_notice' as NotificationEventType,
+        title: `Dues Notice Sent (${unpaidTargets.length} Unpaid · ${periodLabel})`,
+        message: `Manual dues notice sent to ${unpaidTargets.length} unpaid member${
+          unpaidTargets.length === 1 ? '' : 's'
+        } (${formatBDT(totalSelectedPending)} pending).`,
+        metadata: {
+          billing_month: targetMonth,
+          billing_year: targetYear,
+          milestone_day: milestone?.milestoneDay ?? null,
+          unpaid_count: unpaidTargets.length,
+        },
+        dedup_key: `due-rem-audit-${targetYear}-${String(targetMonth).padStart(2, '0')}-${manualTag}`,
+        is_read: false,
+      };
+
+      let notifiedCount = rows.length;
+      if (client && supabaseSyncedMembers) {
+        try {
+          const { error: insErr } = await client.from('notifications').insert([...rows, adminAuditRow]);
+          if (insErr) {
+            return {
+              success: false,
+              unpaidCount: unpaidTargets.length,
+              notifiedCount: 0,
+              error: insErr.message,
+            };
+          }
+          await refreshNotifications();
+        } catch (err: unknown) {
+          return {
+            success: false,
+            unpaidCount: unpaidTargets.length,
+            notifiedCount: 0,
+            error: err instanceof Error ? err.message : String(err),
+          };
+        }
+      } else {
+        const localRows: ClubNotification[] = [...rows, adminAuditRow].map((r) => ({
+          id: `notif-${r.dedup_key}`,
+          ...r,
+          created_at: new Date().toISOString(),
+        }));
+        setNotifications((prev) => [...localRows, ...prev].slice(0, 120));
+      }
+
+      return {
+        success: true,
+        unpaidCount: unpaidTargets.length,
+        notifiedCount,
+      };
+    },
+    [
+      isAdmin,
+      members,
+      enrichedDues,
+      user?.id,
+      myMemberRecord?.full_name,
+      profile?.full_name,
+      supabaseSyncedMembers,
+      refreshNotifications,
+    ]
+  );
+
   const resetDemoData = () => {
     if (!isAdmin) return;
     localStorage.removeItem(MEMBERS_STORAGE_KEY);
@@ -2992,9 +3356,11 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       myDues,
       myFinancialSummary,
       monthlyDues: enrichedDues,
-      notifications: scopedNotifications,
+      notifications: memberNotifications,
+      adminNotifications,
       announcements,
       unreadNotificationCount,
+      adminUnreadNotificationCount,
       bankDeposits,
       clubExpenses,
       totalClubPrincipalCollected,
@@ -3036,6 +3402,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       clearNotifications,
       publishAnnouncement,
       deleteAnnouncement,
+      sendUnpaidDueReminders,
       addMember,
       updateMember,
       toggleMemberStatus,
@@ -3064,9 +3431,11 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       myDues,
       myFinancialSummary,
       enrichedDues,
-      scopedNotifications,
+      memberNotifications,
+      adminNotifications,
       announcements,
       unreadNotificationCount,
+      adminUnreadNotificationCount,
       bankDeposits,
       clubExpenses,
       totalClubPrincipalCollected,
@@ -3097,6 +3466,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       loadSupabaseData,
       refreshNotifications,
       logMemberActivity,
+      sendUnpaidDueReminders,
       isAdmin,
       canAccessAdmin,
       user,

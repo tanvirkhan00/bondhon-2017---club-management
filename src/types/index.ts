@@ -70,6 +70,7 @@ export interface AuthenticatedMemberDirectoryItem {
   blood_group?: string | null;
   birth_month?: number | null;
   birth_day?: number | null;
+  phone?: string | null;
 }
 
 // Safe Upcoming Birthday Highlight (NEVER contains date_of_birth or birth year)

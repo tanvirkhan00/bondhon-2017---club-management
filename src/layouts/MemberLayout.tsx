@@ -63,7 +63,7 @@ export const MemberLayout: React.FC = () => {
                 </span>
               </div>
 
-              <NotificationCenter />
+              <NotificationCenter scope="member" />
 
               {canAccessAdmin && (
                 <Link

@@ -32,8 +32,10 @@ import {
   Megaphone,
   Send,
   TrendingUp,
+  BellRing,
 } from 'lucide-react';
 import { RecordPaymentModal } from '../../components/RecordPaymentModal';
+import { SendDueReminderModal } from '../../components/SendDueReminderModal';
 
 export const AdminDashboard: React.FC = () => {
   const { user, profile, canEditAdmin, isViewer } = useAuth();
@@ -70,6 +72,7 @@ export const AdminDashboard: React.FC = () => {
     (user?.email ? user.email.split('@')[0] : 'Admin');
 
   const [recordPaymentModalOpen, setRecordPaymentModalOpen] = useState(false);
+  const [dueReminderModalOpen, setDueReminderModalOpen] = useState(false);
   const [selectedMemberForPayment, setSelectedMemberForPayment] = useState<string | undefined>(undefined);
 
   // Search State for Pending Contributions
@@ -687,6 +690,17 @@ export const AdminDashboard: React.FC = () => {
                   className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-[#17243C] border border-[#233452] rounded-lg text-[#F3F6FC] placeholder:text-[#9BB0CD] focus:outline-hidden focus:border-[#1D4ED8]"
                 />
               </div>
+              {canEditAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setDueReminderModalOpen(true)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/25 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  title="Send unpaid dues notice (in-app & email)"
+                >
+                  <BellRing className="w-3 h-3" />
+                  <span>Send Notice</span>
+                </button>
+              )}
               <Link
                 to="/admin/payments"
                 className="text-xs font-semibold text-[#60A5FA] hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0"
@@ -931,6 +945,13 @@ export const AdminDashboard: React.FC = () => {
             isOpen={recordPaymentModalOpen}
             onClose={() => setRecordPaymentModalOpen(false)}
             initialMemberId={selectedMemberForPayment}
+            initialMonth={selectedMonth}
+            initialYear={selectedYear}
+          />
+
+          <SendDueReminderModal
+            isOpen={dueReminderModalOpen}
+            onClose={() => setDueReminderModalOpen(false)}
             initialMonth={selectedMonth}
             initialYear={selectedYear}
           />

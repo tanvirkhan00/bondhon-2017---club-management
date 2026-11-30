@@ -318,7 +318,7 @@ export const AdminLayout: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              <NotificationCenter />
+              <NotificationCenter scope="admin" />
 
               {isViewer ? (
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold text-[#D6AC62] bg-[#17243C] border border-[#D6AC62]/30 px-2.5 py-1.5 rounded-lg whitespace-nowrap">

@@ -175,3 +175,44 @@ export function getUpcomingBirthdayHighlightsFromList(
     (a, b) => a.days_until - b.days_until || a.member_code.localeCompare(b.member_code)
   );
 }
+
+/**
+ * Normalize Bangladeshi or international phone numbers into wa.me-compatible digits (no +, spaces, or dashes).
+ */
+export function formatWhatsAppPhone(phone?: string | null): string | null {
+  if (!phone) return null;
+  const digits = phone.replace(/\D/g, '');
+  if (!digits) return null;
+  if (digits.startsWith('880') && digits.length >= 13) return digits;
+  if (digits.startsWith('01') && digits.length === 11) return `88${digits}`;
+  if (digits.startsWith('1') && digits.length === 10) return `880${digits}`;
+  if (digits.length >= 10) return digits;
+  return null;
+}
+
+/**
+ * Build a direct WhatsApp deep link pre-filled with a warm Bondhon 2017 birthday wish.
+ */
+export function buildWhatsAppBirthdayWishUrl(params: {
+  recipientName: string;
+  senderName?: string | null;
+  daysUntil: number;
+  phone?: string | null;
+}): string {
+  const firstName = params.recipientName.trim().split(/\s+/)[0] || params.recipientName.trim();
+  const senderSignOff = params.senderName ? `\n— ${params.senderName}, Bondhon 2017` : '\n— Bondhon 2017';
+
+  const wishBody =
+    params.daysUntil === 0
+      ? `শুভ জন্মদিন, ${firstName}! 🎉🎂\nHappy Birthday! Wishing you good health, peace, and continued success ahead.${senderSignOff}`
+      : params.daysUntil === 1
+      ? `আগাম শুভ জন্মদিন, ${firstName}! 🎂✨\nWishing you a joyful birthday tomorrow and a wonderful year ahead.${senderSignOff}`
+      : `আগাম জন্মদিনের শুভেচ্ছা, ${firstName}! 🎂✨\nHappy early birthday! May the days ahead bring happiness and prosperity.${senderSignOff}`;
+
+  const encodedText = encodeURIComponent(wishBody);
+  const waDigits = formatWhatsAppPhone(params.phone);
+  return waDigits
+    ? `https://wa.me/${waDigits}?text=${encodedText}`
+    : `https://wa.me/?text=${encodedText}`;
+}
+

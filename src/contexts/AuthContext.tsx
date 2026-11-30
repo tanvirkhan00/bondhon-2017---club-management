@@ -518,10 +518,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { success: false, error: 'অথেনটিকেশন সার্ভিস সংযুক্ত নয়।' };
     }
 
-    if (/[\sA-Z]/.test(newPassword)) {
-      return { success: false, error: 'পাসওয়ার্ডে বড় হাতের অক্ষর (Capital Letter) বা স্পেস ব্যবহার করা যাবে না।' };
-    }
-
     if (newPassword.length < 6) {
       return { success: false, error: 'নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' };
     }

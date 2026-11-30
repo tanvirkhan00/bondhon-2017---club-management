@@ -197,7 +197,7 @@ export const Login: React.FC = () => {
 
     if (isSpace) {
       e.preventDefault();
-      setInputGuardNotice('লগইনে কোনো স্পেস (Space) ব্যবহার করা যাবে না।');
+      setInputGuardNotice('ইমেইলে কোনো স্পেস (Space) ব্যবহার করা যাবে না।');
       return;
     }
 
@@ -205,8 +205,8 @@ export const Login: React.FC = () => {
       e.preventDefault();
       setInputGuardNotice(
         capsLockActive
-          ? 'Caps Lock চালু আছে! লগইনে বড় হাতের অক্ষর (Capital Letter) দেওয়া যাবে না — Caps Lock বন্ধ করুন।'
-          : 'লগইনে বড় হাতের অক্ষর (Capital Letter) দেওয়া যাবে না — অনুগ্রহ করে ছোট হাতের অক্ষর (a-z) দিন।'
+          ? 'Caps Lock চালু আছে! ইমেইলে বড় হাতের অক্ষর (Capital Letter) দেওয়া যাবে না — Caps Lock বন্ধ করুন।'
+          : 'ইমেইলে বড় হাতের অক্ষর (Capital Letter) দেওয়া যাবে না — অনুগ্রহ করে ছোট হাতের অক্ষর (a-z) দিন।'
       );
     }
   };
@@ -217,11 +217,11 @@ export const Login: React.FC = () => {
 
     if (hasSpace || hasUpper) {
       if (hasSpace && hasUpper) {
-        setInputGuardNotice('বড় হাতের অক্ষর (Capital Letter) ও স্পেস অনুমোদিত নয় — শুধু ছোট হাতের অক্ষর ও সংখ্যা দিন।');
+        setInputGuardNotice('ইমেইলে বড় হাতের অক্ষর (Capital Letter) ও স্পেস অনুমোদিত নয় — শুধু ছোট হাতের অক্ষর ও সংখ্যা দিন।');
       } else if (hasSpace) {
-        setInputGuardNotice('লগইনে কোনো স্পেস (Space) ব্যবহার করা যাবে না।');
+        setInputGuardNotice('ইমেইলে কোনো স্পেস (Space) ব্যবহার করা যাবে না।');
       } else {
-        setInputGuardNotice('লগইনে বড় হাতের অক্ষর (Capital Letter) দেওয়া যাবে না — ছোট হাতের অক্ষর (a-z) ব্যবহার করুন।');
+        setInputGuardNotice('ইমেইলে বড় হাতের অক্ষর (Capital Letter) দেওয়া যাবে না — ছোট হাতের অক্ষর (a-z) ব্যবহার করুন।');
       }
       return rawValue.replace(/[\sA-Z]/g, '');
     }
@@ -236,9 +236,9 @@ export const Login: React.FC = () => {
     setUnconfirmedEmail(null);
     setResendFeedback(null);
 
-    if (/[\sA-Z]/.test(email) || /[\sA-Z]/.test(password)) {
+    if (/[\sA-Z]/.test(email)) {
       setAuthState('error');
-      setErrorMessage('ইমেইল বা পাসওয়ার্ডে বড় হাতের অক্ষর (Capital Letter) বা স্পেস ব্যবহার করা যাবে না।');
+      setErrorMessage('ইমেইলে বড় হাতের অক্ষর (Capital Letter) বা স্পেস ব্যবহার করা যাবে না।');
       return;
     }
 
@@ -312,9 +312,9 @@ export const Login: React.FC = () => {
     setUnconfirmedEmail(null);
     setResendFeedback(null);
 
-    if (/[\sA-Z]/.test(email) || /[\sA-Z]/.test(password)) {
+    if (/[\sA-Z]/.test(email)) {
       setAuthState('error');
-      setErrorMessage('ইমেইল বা পাসওয়ার্ডে বড় হাতের অক্ষর (Capital Letter) বা স্পেস ব্যবহার করা যাবে না।');
+      setErrorMessage('ইমেইলে বড় হাতের অক্ষর (Capital Letter) বা স্পেস ব্যবহার করা যাবে না।');
       return;
     }
 
@@ -408,14 +408,6 @@ export const Login: React.FC = () => {
   const handleCompletePasswordRecovery = async (e: React.FormEvent) => {
     e.preventDefault();
     setRecoveryFeedback(null);
-
-    if (/[\sA-Z]/.test(newPassword) || /[\sA-Z]/.test(confirmNewPassword)) {
-      setRecoveryFeedback({
-        type: 'error',
-        text: 'নতুন পাসওয়ার্ডে বড় হাতের অক্ষর (Capital Letter) বা স্পেস ব্যবহার করা যাবে না।',
-      });
-      return;
-    }
 
     if (newPassword.length < 6) {
       setRecoveryFeedback({
@@ -826,18 +818,10 @@ export const Login: React.FC = () => {
                           type={showPassword ? 'text' : 'password'}
                           required
                           autoComplete="current-password"
-                          autoCapitalize="none"
-                          autoCorrect="off"
-                          spellCheck={false}
                           placeholder="••••••••"
                           value={password}
-                          onKeyDown={handleRestrictedKeyDown}
                           onChange={(e) => {
-                            const sanitized = sanitizeNoUpperNoSpace(e.target.value);
-                            setPassword(sanitized);
-                            if (sanitized === e.target.value && inputGuardNotice) {
-                              setInputGuardNotice(null);
-                            }
+                            setPassword(e.target.value);
                             if (authState === 'error') setAuthState('idle');
                             if (errorMessage) setErrorMessage(null);
                           }}
@@ -934,18 +918,10 @@ export const Login: React.FC = () => {
                           type={showPassword ? 'text' : 'password'}
                           required
                           autoComplete="current-password"
-                          autoCapitalize="none"
-                          autoCorrect="off"
-                          spellCheck={false}
                           placeholder="••••••••"
                           value={password}
-                          onKeyDown={handleRestrictedKeyDown}
                           onChange={(e) => {
-                            const sanitized = sanitizeNoUpperNoSpace(e.target.value);
-                            setPassword(sanitized);
-                            if (sanitized === e.target.value && inputGuardNotice) {
-                              setInputGuardNotice(null);
-                            }
+                            setPassword(e.target.value);
                             if (authState === 'error') setAuthState('idle');
                             if (errorMessage) setErrorMessage(null);
                           }}
@@ -1199,13 +1175,9 @@ export const Login: React.FC = () => {
                         required
                         minLength={6}
                         autoComplete="new-password"
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        spellCheck={false}
                         placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
                         value={newPassword}
-                        onKeyDown={handleRestrictedKeyDown}
-                        onChange={(e) => setNewPassword(sanitizeNoUpperNoSpace(e.target.value))}
+                        onChange={(e) => setNewPassword(e.target.value)}
                         className={`${inputBaseClass} pr-11`}
                       />
                       <button
@@ -1234,21 +1206,12 @@ export const Login: React.FC = () => {
                         required
                         minLength={6}
                         autoComplete="new-password"
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        spellCheck={false}
                         placeholder="পুনরায় নতুন পাসওয়ার্ড লিখুন"
                         value={confirmNewPassword}
-                        onKeyDown={handleRestrictedKeyDown}
-                        onChange={(e) => setConfirmNewPassword(sanitizeNoUpperNoSpace(e.target.value))}
+                        onChange={(e) => setConfirmNewPassword(e.target.value)}
                         className={inputBaseClass}
                       />
                     </div>
-                    {inputGuardNotice && (
-                      <p className="mt-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
-                        {inputGuardNotice}
-                      </p>
-                    )}
                   </div>
 
                   <motion.button

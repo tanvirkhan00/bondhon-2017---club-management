@@ -22,9 +22,11 @@ import {
   Target,
   Banknote,
   Users,
+  BellRing,
 } from 'lucide-react';
 import { RecordPaymentModal } from '../../components/RecordPaymentModal';
 import { EditPaymentModal } from '../../components/EditPaymentModal';
+import { SendDueReminderModal } from '../../components/SendDueReminderModal';
 
 export const AdminPayments: React.FC = () => {
   const {
@@ -46,6 +48,7 @@ export const AdminPayments: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'all' | 'paid' | 'partial' | 'unpaid'>('all');
   const [generateModalOpen, setGenerateModalOpen] = useState(false);
   const [recordModalOpen, setRecordModalOpen] = useState(false);
+  const [dueReminderModalOpen, setDueReminderModalOpen] = useState(false);
   const [targetMemberForRecord, setTargetMemberForRecord] = useState<string | undefined>(undefined);
   const [targetGenMonth, setTargetGenMonth] = useState<number>(selectedMonth);
   const [targetGenYear, setTargetGenYear] = useState<number>(selectedYear);
@@ -234,6 +237,15 @@ export const AdminPayments: React.FC = () => {
               >
                 <PlusCircle className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
                 <span>Generate Dues</span>
+              </button>
+
+              <button
+                onClick={() => setDueReminderModalOpen(true)}
+                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl transition-colors shrink-0 cursor-pointer whitespace-nowrap"
+                title="Send unpaid dues notice (in-app & email)"
+              >
+                <BellRing className="w-3.5 h-3.5 text-amber-500" />
+                <span>Due Notice</span>
               </button>
             </>
           )}
@@ -631,6 +643,14 @@ export const AdminPayments: React.FC = () => {
             isOpen={recordModalOpen}
             onClose={() => setRecordModalOpen(false)}
             initialMemberId={targetMemberForRecord}
+            initialMonth={selectedMonth}
+            initialYear={selectedYear}
+          />
+
+          {/* Unpaid Dues Reminder Dispatcher Modal */}
+          <SendDueReminderModal
+            isOpen={dueReminderModalOpen}
+            onClose={() => setDueReminderModalOpen(false)}
             initialMonth={selectedMonth}
             initialYear={selectedYear}
           />
