@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useAuth } from '../../hooks/useAuth';
@@ -46,9 +46,11 @@ export const Login: React.FC = () => {
     clearPasswordRecovery,
     isPasswordRecovery,
     user,
+    role: activeRole,
   } = useAuth();
   const { publicMembers, members, logMemberActivity } = useClubData();
   const navigate = useNavigate();
+  const pendingEmailLinkTypeRef = useRef<'signup' | 'invite' | 'magiclink' | 'code' | null>(null);
 
   const [loginRole, setLoginRole] = useState<'member' | 'admin'>('member');
   const [selectedMemberId, setSelectedMemberId] = useState('');
@@ -156,6 +158,7 @@ export const Login: React.FC = () => {
       setRecoveryFeedback(null);
       setErrorMessage(null);
     } else if (linkType === 'signup' || linkType === 'email' || linkType === 'invite') {
+      pendingEmailLinkTypeRef.current = linkType === 'invite' ? 'invite' : 'signup';
       setInfoMessage(
         linkType === 'invite'
           ? 'আপনার আমন্ত্রণ যাচাই হয়েছে! এখন আপনার নাম, ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।'
@@ -163,9 +166,55 @@ export const Login: React.FC = () => {
       );
       window.history.replaceState(null, '', window.location.pathname);
     } else if (authCode) {
+      pendingEmailLinkTypeRef.current = 'code';
       setInfoMessage('আপনার ইমেইল লিংক যাচাই সম্পন্ন হয়েছে! লগইন করতে আপনার তথ্য দিন।');
     }
   }, []);
+
+  // If a brand-new member landed back from an email confirmation / invite link and Supabase auto-signed them in, notify Admin once
+  useEffect(() => {
+    const linkType = pendingEmailLinkTypeRef.current;
+    if (!user || !linkType || isPasswordRecovery) return;
+
+    const sessionFlag = `bondhon_login_notified:${user.id}`;
+    if (sessionStorage.getItem(sessionFlag)) return;
+    sessionStorage.setItem(sessionFlag, '1');
+    pendingEmailLinkTypeRef.current = null;
+
+    if (activeRole === 'admin') {
+      markWelcomePreloaderPending();
+      navigate('/admin/dashboard');
+      return;
+    }
+
+    const userEmail = (user.email || '').toLowerCase().trim();
+    const matchedFull = members.find(
+      (m) => m.auth_user_id === user.id || (userEmail && m.email?.toLowerCase().trim() === userEmail)
+    );
+    const metaCode = String(user.user_metadata?.member_code || '').trim();
+    const matchedPub = publicMembers.find(
+      (p) => (matchedFull && p.id === matchedFull.id) || (metaCode && p.member_code === metaCode)
+    );
+    const memberName =
+      matchedFull?.full_name ||
+      matchedPub?.full_name ||
+      String(user.user_metadata?.full_name || userEmail.split('@')[0] || 'Member');
+    const memberCode = matchedFull?.member_code || matchedPub?.member_code || metaCode || null;
+
+    logMemberActivity({
+      actorUserId: user.id,
+      memberId: matchedFull?.id || matchedPub?.id || null,
+      memberCode,
+      memberName,
+      audience: 'admin',
+      eventType: 'member_login',
+      title: linkType === 'invite' ? 'নতুন সদস্য আমন্ত্রণ গ্রহণ ও লগইন' : 'নতুন সদস্য ইমেইল ভেরিফাই ও লগইন',
+      message: `${memberName}${memberCode ? ` (${memberCode})` : ''} ইমেইল ভেরিফিকেশন সম্পন্ন করে প্রথমবার পোর্টালে প্রবেশ করেছেন।`,
+    }).finally(() => {
+      markWelcomePreloaderPending();
+      navigate(activeRole === 'viewer' ? '/admin/dashboard' : '/member/profile');
+    });
+  }, [user, activeRole, isPasswordRecovery, members, publicMembers, logMemberActivity, navigate]);
 
   const persistRememberPreference = (
     role: 'member' | 'admin',
@@ -278,17 +327,23 @@ export const Login: React.FC = () => {
     if (res.success) {
       persistRememberPreference('member', trimmedEmail, selectedMemberId);
       setAuthState('success');
-      await logMemberActivity({
-        actorUserId: res.user?.id || null,
-        memberId: chosenFull?.id || chosenPub?.id || selectedMemberId,
-        memberCode,
-        memberName,
-        eventType: 'member_login',
-        title: res.isFirstActivation ? 'সদস্য পোর্টাল প্রথমবার চালু' : 'সদস্য পোর্টালে লগইন',
-        message: res.isFirstActivation
-          ? `${memberName} (${memberCode}) ডিফল্ট পাসওয়ার্ড দিয়ে প্রথমবার পোর্টালে লগইন করেছেন।`
-          : `${memberName} (${memberCode}) সদস্য পোর্টালে লগইন করেছেন।`,
-      });
+      if (res.user?.id) {
+        sessionStorage.setItem(`bondhon_login_notified:${res.user.id}`, '1');
+      }
+      if (res.role !== 'admin') {
+        await logMemberActivity({
+          actorUserId: res.user?.id || null,
+          memberId: chosenFull?.id || chosenPub?.id || selectedMemberId,
+          memberCode,
+          memberName,
+          audience: 'admin',
+          eventType: 'member_login',
+          title: res.isFirstActivation ? 'সদস্য পোর্টাল প্রথমবার চালু' : 'সদস্য পোর্টালে লগইন',
+          message: res.isFirstActivation
+            ? `${memberName} (${memberCode}) ডিফল্ট পাসওয়ার্ড দিয়ে প্রথমবার পোর্টালে লগইন করেছেন।`
+            : `${memberName} (${memberCode}) সদস্য পোর্টালে লগইন করেছেন।`,
+        });
+      }
 
       markWelcomePreloaderPending();
       const targetPath =
@@ -330,6 +385,36 @@ export const Login: React.FC = () => {
     if (res.success) {
       persistRememberPreference('admin', trimmedEmail);
       setAuthState('success');
+      if (res.user?.id) {
+        sessionStorage.setItem(`bondhon_login_notified:${res.user.id}`, '1');
+      }
+      if (res.role !== 'admin' && userEmail !== 'kmtanvir1111@gmail.com') {
+        const matchedFull = members.find(
+          (m) =>
+            (res.user?.id && m.auth_user_id === res.user.id) ||
+            (m.email && m.email.toLowerCase().trim() === userEmail)
+        );
+        const metaCode = String(res.user?.user_metadata?.member_code || '').trim();
+        const matchedPub = publicMembers.find(
+          (p) => (matchedFull && p.id === matchedFull.id) || (metaCode && p.member_code === metaCode)
+        );
+        const memberName =
+          matchedFull?.full_name ||
+          matchedPub?.full_name ||
+          String(res.user?.user_metadata?.full_name || userEmail.split('@')[0] || 'Member');
+        const memberCode = matchedFull?.member_code || matchedPub?.member_code || metaCode || null;
+
+        await logMemberActivity({
+          actorUserId: res.user?.id || null,
+          memberId: matchedFull?.id || matchedPub?.id || null,
+          memberCode,
+          memberName,
+          audience: 'admin',
+          eventType: 'member_login',
+          title: 'সদস্য পোর্টালে লগইন',
+          message: `${memberName}${memberCode ? ` (${memberCode})` : ''} পোর্টালে লগইন করেছেন।`,
+        });
+      }
       markWelcomePreloaderPending();
       const targetPath =
         res.role === 'admin' || res.role === 'viewer' || userEmail === 'kmtanvir1111@gmail.com'

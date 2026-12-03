@@ -19,6 +19,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Landmark,
+  MessageSquareShare,
+  Trophy,
 } from 'lucide-react';
 import crestImage from '../assets/images/bondhon_club_crest_1793703027252.jpg';
 import { WelcomePreloader } from '../components/WelcomePreloader';
@@ -78,17 +80,35 @@ export const AdminLayout: React.FC = () => {
     navigate('/login');
   };
 
-  const navItems = [
-    { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/admin/members', label: 'Member Directory', icon: Users },
-    { to: '/admin/payments', label: 'Monthly Dues', icon: CreditCard },
-    { to: '/admin/fines', label: 'Fines Sheet', icon: AlertTriangle },
-    { to: '/admin/payment-history', label: 'Payment Ledger', icon: History },
-    { to: '/admin/treasury', label: 'Bank & Expenses', icon: Landmark },
-    { to: '/admin/reports', label: 'Financial Reports', icon: BarChart3 },
-    ...(isAdmin ? [{ to: '/admin/settings', label: 'Settings', icon: Settings }] : []),
+  const navGroups = [
+    {
+      title: 'Overview',
+      items: [
+        { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+        { to: '/admin/analytics', label: 'Standings & Charts', icon: Trophy },
+      ],
+    },
+    {
+      title: 'Operations',
+      items: [
+        { to: '/admin/members', label: 'Member Directory', icon: Users },
+        { to: '/admin/payments', label: 'Monthly Dues', icon: CreditCard },
+        { to: '/admin/fines', label: 'Fines Sheet', icon: AlertTriangle },
+        { to: '/admin/notices', label: 'Notices & Groups', icon: MessageSquareShare },
+      ],
+    },
+    {
+      title: 'Treasury & Audit',
+      items: [
+        { to: '/admin/payment-history', label: 'Payment Ledger', icon: History },
+        { to: '/admin/treasury', label: 'Bank & Expenses', icon: Landmark },
+        { to: '/admin/reports', label: 'Financial Reports', icon: BarChart3 },
+        ...(isAdmin ? [{ to: '/admin/settings', label: 'Settings', icon: Settings }] : []),
+      ],
+    },
   ];
 
+  const navItems = navGroups.flatMap((g) => g.items);
   const currentItem = navItems.find((item) => location.pathname === item.to);
   const pageTitle = currentItem
     ? currentItem.label
@@ -120,7 +140,7 @@ export const AdminLayout: React.FC = () => {
                 <span className="font-bold text-white text-sm block leading-tight truncate">
                   Bondhon 2017
                 </span>
-                <span className="text-[10px] text-[#D6AC62] font-semibold uppercase tracking-wider block">
+                <span className="text-[11px] text-[#D6AC62] font-medium block truncate">
                   {isViewer ? 'Executive View' : 'Admin Console'}
                 </span>
               </div>
@@ -138,31 +158,40 @@ export const AdminLayout: React.FC = () => {
           )}
         </div>
 
-        {/* Navigation Links */}
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                title={collapsed ? item.label : undefined}
-                onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center ${
-                    collapsed ? 'justify-center px-2.5' : 'gap-3 px-3.5'
-                  } py-2.5 rounded-xl text-xs sm:text-[13px] font-medium transition-all ${
-                    isActive
-                      ? 'bg-[#1D4ED8] text-white shadow-[0_4px_14px_-4px_rgba(29,78,216,0.55)] font-semibold'
-                      : 'text-slate-300/85 hover:text-white hover:bg-[#18294A]'
-                  }`
-                }
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                {!collapsed && <span className="truncate whitespace-nowrap">{item.label}</span>}
-              </NavLink>
-            );
-          })}
+        {/* Grouped Navigation Links */}
+        <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+          {navGroups.map((group) => (
+            <div key={group.title} className="space-y-1">
+              {!collapsed && (
+                <div className="px-3 pb-1 text-[11px] font-semibold text-slate-400/80">
+                  {group.title}
+                </div>
+              )}
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    title={collapsed ? item.label : undefined}
+                    onClick={() => setSidebarOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center ${
+                        collapsed ? 'justify-center px-2.5' : 'gap-3 px-3.5'
+                      } py-2.5 rounded-xl text-xs sm:text-[13px] font-medium transition-all ${
+                        isActive
+                          ? 'bg-[#1D4ED8] text-white shadow-[0_4px_14px_-4px_rgba(29,78,216,0.55)] font-semibold'
+                          : 'text-slate-300/85 hover:text-white hover:bg-[#18294A]'
+                      }`
+                    }
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    {!collapsed && <span className="truncate whitespace-nowrap">{item.label}</span>}
+                  </NavLink>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         {/* Footer Shortcuts & Admin Account */}

@@ -1,6 +1,7 @@
 import { Member, MonthlyDue } from '../types';
 import { getDhakaTodayParts } from './birthdayUtils';
 import {
+  buildMemberCompleteLedger,
   calculateDueBreakdown,
   FINE_PER_SHARE,
   getBillingPeriodFromPaymentDate,
@@ -8,7 +9,7 @@ import {
   MONTHLY_DEADLINE_DAY,
   parseLocalDate,
 } from './fineCalculator';
-import { formatBDT, getMonthName } from './formatters';
+import { formatBDT, getMonthName, SHORT_MONTH_NAMES } from './formatters';
 
 export const DUE_REMINDER_SCHEDULE_DAYS = [1, 5, 10, 12] as const;
 export type DueReminderScheduleDay = (typeof DUE_REMINDER_SCHEDULE_DAYS)[number];
@@ -31,6 +32,47 @@ export interface UnpaidMemberReminderTarget {
   principalOutstanding: number;
   potentialFine: number;
   sharesCount: number;
+  status: 'unpaid' | 'partial';
+}
+
+export interface MemberPeriodDueItem {
+  billingMonth: number;
+  billingYear: number;
+  periodLabel: string;
+  shortLabel: string;
+  sharesCount: number;
+  principalDue: number;
+  principalPaid: number;
+  principalOutstanding: number;
+  fineDue: number;
+  finePaid: number;
+  fineOutstanding: number;
+  totalOutstanding: number;
+  isPreviousMonth: boolean;
+  isLate: boolean;
+  status: 'unpaid' | 'partial';
+}
+
+export interface ConsolidatedMemberReminderTarget {
+  member: Member;
+  billingMonth: number;
+  billingYear: number;
+  sharesCount: number;
+  previousMonths: MemberPeriodDueItem[];
+  currentMonthItem: MemberPeriodDueItem | null;
+  allUnpaidMonths: MemberPeriodDueItem[];
+  previousPrincipalOutstanding: number;
+  previousFineOutstanding: number;
+  previousTotalOutstanding: number;
+  currentPrincipalOutstanding: number;
+  currentFineOutstanding: number;
+  currentTotalOutstanding: number;
+  potentialCurrentFine: number;
+  grandPrincipalOutstanding: number;
+  grandFineOutstanding: number;
+  grandTotalOutstanding: number;
+  hasPreviousArrears: boolean;
+  hasCurrentDue: boolean;
   status: 'unpaid' | 'partial';
 }
 
@@ -138,7 +180,10 @@ export function isMemberUnpaidForPeriod(
   }
 
   const bd = calculateDueBreakdown(existing, sharesCount, refDate);
-  if (existing.status === 'paid' || bd.principalOutstanding <= 0) {
+  if (existing.status === 'paid' && bd.totalOutstanding <= 0) {
+    return null;
+  }
+  if (bd.totalOutstanding <= 0) {
     return null;
   }
 
@@ -151,7 +196,7 @@ export function isMemberUnpaidForPeriod(
     principalOutstanding: bd.principalOutstanding,
     potentialFine: sharesCount * FINE_PER_SHARE,
     sharesCount,
-    status: bd.principalPaid > 0 ? 'partial' : 'unpaid',
+    status: bd.totalPaid > 0 ? 'partial' : 'unpaid',
   };
 }
 
@@ -167,6 +212,173 @@ export function getUnpaidMembersForPeriod(
   members.forEach((m) => {
     const res = isMemberUnpaidForPeriod(m, monthlyDues, billingMonth, billingYear, refDate);
     if (res) targets.push(res);
+  });
+
+  return targets.sort((a, b) => a.member.member_code.localeCompare(b.member.member_code));
+}
+
+/**
+ * Builds consolidated multi-month arrears (all previous unpaid/fined months + selected current cycle)
+ * for each active member so members with multiple months due receive ONE unified notice instead of separate messages.
+ */
+export function getConsolidatedUnpaidMembers(params: {
+  members: Member[];
+  monthlyDues: MonthlyDue[];
+  billingMonth: number;
+  billingYear: number;
+  includePreviousMonths?: boolean;
+  refDate?: Date;
+}): ConsolidatedMemberReminderTarget[] {
+  const {
+    members,
+    monthlyDues,
+    billingMonth,
+    billingYear,
+    includePreviousMonths = true,
+    refDate = new Date(),
+  } = params;
+
+  const targetPeriodKey = billingYear * 100 + billingMonth;
+  const duesByMember = new Map<string, MonthlyDue[]>();
+  monthlyDues.forEach((d) => {
+    const list = duesByMember.get(d.member_id);
+    if (list) list.push(d);
+    else duesByMember.set(d.member_id, [d]);
+  });
+
+  const targets: ConsolidatedMemberReminderTarget[] = [];
+
+  members.forEach((member) => {
+    if (member.status !== 'active') return;
+
+    const joinParsed = parseLocalDate(member.join_date || '2024-04-01');
+    const joinPeriodKey = joinParsed.getFullYear() * 100 + (joinParsed.getMonth() + 1);
+    if (joinPeriodKey > targetPeriodKey) return;
+
+    const sharesCount = Math.max(1, Number(member.shares_count || 1));
+    const memberDues = duesByMember.get(member.id) || [];
+    const ledger = buildMemberCompleteLedger(member, memberDues, refDate);
+
+    // Ensure the selected billingMonth/Year is evaluated even if it is slightly ahead of current active period
+    const hasTargetInLedger = ledger.some(
+      (r) => Number(r.month) === billingMonth && Number(r.year) === billingYear
+    );
+    const evaluatedLedger = [...ledger];
+    if (!hasTargetInLedger) {
+      const defaultContribution = Number(member.monthly_contribution || sharesCount * 500);
+      evaluatedLedger.push({
+        id: `virtual-${member.id}-${billingYear}-${billingMonth}`,
+        member_id: member.id,
+        member,
+        month: billingMonth,
+        year: billingYear,
+        amount_due: defaultContribution,
+        amount_paid: 0,
+        fine_due: 0,
+        fine_paid: 0,
+        status: 'unpaid',
+        paid_at: null,
+        isVirtual: true,
+      });
+    }
+
+    const previousMonths: MemberPeriodDueItem[] = [];
+    let currentMonthItem: MemberPeriodDueItem | null = null;
+
+    for (const row of evaluatedLedger) {
+      const mNum = Number(row.month);
+      const yNum = Number(row.year);
+      const rowKey = yNum * 100 + mNum;
+
+      if (rowKey > targetPeriodKey) continue;
+      if (!includePreviousMonths && rowKey < targetPeriodKey) continue;
+
+      const bd = calculateDueBreakdown(row, sharesCount, refDate);
+      if (bd.totalOutstanding <= 0) continue;
+
+      const item: MemberPeriodDueItem = {
+        billingMonth: mNum,
+        billingYear: yNum,
+        periodLabel: `${getMonthName(mNum)} ${yNum}`,
+        shortLabel: `${SHORT_MONTH_NAMES[mNum - 1] || mNum} '${String(yNum).slice(-2)}`,
+        sharesCount,
+        principalDue: bd.principalDue,
+        principalPaid: bd.principalPaid,
+        principalOutstanding: bd.principalOutstanding,
+        fineDue: bd.fineDue,
+        finePaid: bd.finePaid,
+        fineOutstanding: bd.fineOutstanding,
+        totalOutstanding: bd.totalOutstanding,
+        isPreviousMonth: rowKey < targetPeriodKey,
+        isLate: bd.isLate,
+        status: bd.totalPaid > 0 ? 'partial' : 'unpaid',
+      };
+
+      if (rowKey < targetPeriodKey) {
+        previousMonths.push(item);
+      } else if (rowKey === targetPeriodKey) {
+        currentMonthItem = item;
+      }
+    }
+
+    if (previousMonths.length === 0 && !currentMonthItem) {
+      return;
+    }
+
+    // Sort previous months chronologically (oldest -> newest)
+    previousMonths.sort(
+      (a, b) => a.billingYear * 100 + a.billingMonth - (b.billingYear * 100 + b.billingMonth)
+    );
+
+    const allUnpaidMonths: MemberPeriodDueItem[] = currentMonthItem
+      ? [...previousMonths, currentMonthItem]
+      : [...previousMonths];
+
+    const previousPrincipalOutstanding = previousMonths.reduce(
+      (sum, item) => sum + item.principalOutstanding,
+      0
+    );
+    const previousFineOutstanding = previousMonths.reduce(
+      (sum, item) => sum + item.fineOutstanding,
+      0
+    );
+    const previousTotalOutstanding = previousMonths.reduce(
+      (sum, item) => sum + item.totalOutstanding,
+      0
+    );
+
+    const currentPrincipalOutstanding = currentMonthItem ? currentMonthItem.principalOutstanding : 0;
+    const currentFineOutstanding = currentMonthItem ? currentMonthItem.fineOutstanding : 0;
+    const currentTotalOutstanding = currentMonthItem ? currentMonthItem.totalOutstanding : 0;
+
+    const grandPrincipalOutstanding = previousPrincipalOutstanding + currentPrincipalOutstanding;
+    const grandFineOutstanding = previousFineOutstanding + currentFineOutstanding;
+    const grandTotalOutstanding = previousTotalOutstanding + currentTotalOutstanding;
+
+    const hasPartialMonth = allUnpaidMonths.some((m) => m.status === 'partial');
+
+    targets.push({
+      member,
+      billingMonth,
+      billingYear,
+      sharesCount,
+      previousMonths,
+      currentMonthItem,
+      allUnpaidMonths,
+      previousPrincipalOutstanding,
+      previousFineOutstanding,
+      previousTotalOutstanding,
+      currentPrincipalOutstanding,
+      currentFineOutstanding,
+      currentTotalOutstanding,
+      potentialCurrentFine: sharesCount * FINE_PER_SHARE,
+      grandPrincipalOutstanding,
+      grandFineOutstanding,
+      grandTotalOutstanding,
+      hasPreviousArrears: previousMonths.length > 0,
+      hasCurrentDue: currentMonthItem !== null,
+      status: hasPartialMonth ? 'partial' : 'unpaid',
+    });
   });
 
   return targets.sort((a, b) => a.member.member_code.localeCompare(b.member.member_code));
@@ -244,6 +456,165 @@ export function buildDueReminderCopy(params: {
   return { title, message, emailSubject, emailText };
 }
 
+/**
+ * Generates ONE clean consolidated Bangla notice (In-App + WhatsApp + Email)
+ * combining all previous unpaid months (with জরিমানা) and the current billing month.
+ */
+export function buildConsolidatedDueReminderCopy(params: {
+  target: ConsolidatedMemberReminderTarget;
+  milestone?: DueMilestoneInfo | null;
+  customNote?: string;
+}): {
+  title: string;
+  message: string;
+  emailSubject: string;
+  emailText: string;
+} {
+  const { target, milestone, customNote } = params;
+  const currentPeriodLabel = `${getMonthName(target.billingMonth)} ${target.billingYear}`;
+  const { deadlineMonth } = getDueDeadline(target.billingMonth, target.billingYear);
+  const deadlineLabel = `${MONTHLY_DEADLINE_DAY} ${getMonthName(deadlineMonth)}`;
+
+  // Single current-month only case -> clean single-month notice
+  if (!target.hasPreviousArrears && target.currentMonthItem && target.currentFineOutstanding === 0) {
+    return buildDueReminderCopy({
+      memberName: target.member.full_name,
+      memberCode: target.member.member_code,
+      billingMonth: target.billingMonth,
+      billingYear: target.billingYear,
+      amountOutstanding: target.currentPrincipalOutstanding,
+      potentialFine: target.potentialCurrentFine,
+      milestone,
+      customNote,
+    });
+  }
+
+  const grandTotalText = formatBDT(target.grandTotalOutstanding);
+  const grandPrincipalText = formatBDT(target.grandPrincipalOutstanding);
+  const grandFineText = formatBDT(target.grandFineOutstanding);
+  const totalMonths = target.allUnpaidMonths.length;
+
+  const urgencyPrefix =
+    milestone?.milestoneDay === 12
+      ? 'শেষ নোটিশ · '
+      : milestone?.milestoneDay === 10
+      ? 'জরুরি নোটিশ · '
+      : '';
+
+  const title = target.hasPreviousArrears
+    ? `${urgencyPrefix}সমন্বিত বকেয়া ও জরিমানা নোটিশ (${totalMonths} মাস · ${grandTotalText})`
+    : `${urgencyPrefix}বকেয়া ও জরিমানা রিমাইন্ডার (${currentPeriodLabel} · ${grandTotalText})`;
+
+  // Concise In-App message
+  const prevSummaryParts: string[] = [];
+  if (target.hasPreviousArrears) {
+    const prevList = target.previousMonths
+      .map((pm) => pm.shortLabel)
+      .join(', ');
+    prevSummaryParts.push(
+      `পূর্ববর্তী ${target.previousMonths.length} মাস (${prevList}): মূল ${formatBDT(
+        target.previousPrincipalOutstanding
+      )}${
+        target.previousFineOutstanding > 0
+          ? ` + জরিমানা ${formatBDT(target.previousFineOutstanding)}`
+          : ''
+      }`
+    );
+  }
+  if (target.currentMonthItem) {
+    const curFineNote =
+      target.currentFineOutstanding > 0
+        ? ` + জরিমানা ${formatBDT(target.currentFineOutstanding)}`
+        : ` (জরিমানা মুক্ত শেষ সময়: ${deadlineLabel})`;
+    prevSummaryParts.push(
+      `চলতি ${currentPeriodLabel}: ${formatBDT(target.currentPrincipalOutstanding)}${curFineNote}`
+    );
+  }
+
+  let message = `${target.member.full_name} (${target.member.member_code}), আপনার মোট ${totalMonths} মাসের বকেয়া রয়েছে — ${prevSummaryParts.join(
+    ' এবং '
+  )}। সর্বমোট পরিশোধযোগ্য: ${grandTotalText}।`;
+
+  if (customNote?.trim()) {
+    message = `${message} (${customNote.trim()})`;
+  }
+
+  const emailSubject = `[Bondhon 2017] সমন্বিত বকেয়া ও জরিমানা নোটিশ — ${totalMonths} মাস (${grandTotalText})`;
+
+  const lines: string[] = [
+    `আসসালামু আলাইকুম / শুভেচ্ছা ${target.member.full_name} (${target.member.member_code}),`,
+    ``,
+    `বন্ধুত্ব সমবায় সমিতি (Bondhon 2017)-এ আপনার মোট ${totalMonths} মাসের কিস্তি বকেয়া রয়েছে। নিচে পূর্ণাঙ্গ হিসাব দেওয়া হলো:`,
+  ];
+
+  if (target.hasPreviousArrears) {
+    lines.push(``);
+    lines.push(`📌 পূর্ববর্তী বকেয়া (জরিমানাসহ):`);
+    target.previousMonths.forEach((pm) => {
+      const fineSeg =
+        pm.fineOutstanding > 0 ? ` + জরিমানা ${formatBDT(pm.fineOutstanding)}` : '';
+      lines.push(
+        `• ${pm.periodLabel}: কিস্তি ${formatBDT(pm.principalOutstanding)}${fineSeg} = ${formatBDT(
+          pm.totalOutstanding
+        )}`
+      );
+    });
+    lines.push(`উপ-মোট (পূর্ববর্তী): ${formatBDT(target.previousTotalOutstanding)}`);
+  }
+
+  if (target.currentMonthItem) {
+    lines.push(``);
+    lines.push(`📌 চলতি কিস্তি (${currentPeriodLabel}):`);
+    if (target.currentFineOutstanding > 0) {
+      lines.push(
+        `• ${currentPeriodLabel}: কিস্তি ${formatBDT(
+          target.currentPrincipalOutstanding
+        )} + জরিমানা ${formatBDT(target.currentFineOutstanding)} = ${formatBDT(
+          target.currentTotalOutstanding
+        )}`
+      );
+    } else {
+      lines.push(
+        `• মূল কিস্তি: ${formatBDT(target.currentPrincipalOutstanding)} (জরিমানা ছাড়া শেষ সময়: ${deadlineLabel})`
+      );
+      if (milestone?.milestoneDay === 12) {
+        lines.push(
+          `⚠️ আজ ${deadlineLabel} শেষ দিন — আজকের মধ্যে জমা না দিলে আরও ${formatBDT(
+            target.potentialCurrentFine
+          )} জরিমানা যুক্ত হবে।`
+        );
+      }
+    }
+  }
+
+  lines.push(``);
+  lines.push(
+    `💰 সর্বমোট পরিশোধযোগ্য: ${grandTotalText} (মূল কিস্তি ${grandPrincipalText}${
+      target.grandFineOutstanding > 0 ? ` + মোট জরিমানা ${grandFineText}` : ''
+    })`
+  );
+
+  if (customNote?.trim()) {
+    lines.push(``);
+    lines.push(`অতিরিক্ত বার্তা: ${customNote.trim()}`);
+  }
+
+  lines.push(``);
+  lines.push(`আপনার বিস্তারিত হিসাব ও রসিদ দেখতে লগইন করুন:`);
+  lines.push(`https://bondon2017.netlify.app/login`);
+  lines.push(``);
+  lines.push(`ধন্যবাদান্তে,`);
+  lines.push(`কোষাধ্যক্ষ ও পরিচালনা পর্ষদ`);
+  lines.push(`বন্ধুত্ব সমবায় সমিতি (Bondhon 2017)`);
+
+  return {
+    title,
+    message,
+    emailSubject,
+    emailText: lines.join('\n'),
+  };
+}
+
 export function getMilestonePresetByDay(
   day: DueReminderScheduleDay
 ): DueMilestoneInfo {
@@ -254,12 +625,14 @@ export function buildNoticeTextAndSubject(params: {
   billingMonth: number;
   billingYear: number;
   milestone?: DueMilestoneInfo | null;
+  includePreviousMonths?: boolean;
   customNote?: string;
 }): { subject: string; body: string } {
   const periodLabel = `${getMonthName(params.billingMonth)} ${params.billingYear}`;
   const { deadlineMonth } = getDueDeadline(params.billingMonth, params.billingYear);
   const deadlineLabel = `${MONTHLY_DEADLINE_DAY} ${getMonthName(deadlineMonth)}`;
   const noticeTag = params.milestone ? params.milestone.banglaLabel : 'মাসিক সঞ্চয় রিমাইন্ডার';
+  const includePrev = params.includePreviousMonths !== false;
 
   let headline = `বন্ধুত্ব সমবায় সমিতি (Bondhon 2017)-এর ${periodLabel} মাসের নির্ধারিত মাসিক কিস্তি এখনো পরিশোধ হয়নি।`;
   if (params.milestone?.milestoneDay === 12) {
@@ -272,15 +645,22 @@ export function buildNoticeTextAndSubject(params: {
     headline = `${periodLabel} মাসের মাসিক সঞ্চয় সংগ্রহ শুরু হয়েছে। জরিমানা মুক্ত থাকতে আগামী ${deadlineLabel}-এর মধ্যে আপনার কিস্তি জমা দিন।`;
   }
 
-  const subject = `[Bondhon 2017] ${noticeTag} — ${periodLabel} মাসের বকেয়া কিস্তি`;
+  const arrearsLine = includePrev
+    ? `আপনার যদি পূর্ববর্তী কোনো মাসের কিস্তি ও জরিমানা বকেয়া থাকে, তবে তা চলতি ${periodLabel} মাসের কিস্তির সাথে সমন্বিতভাবে একসাথে পরিশোধ করার জন্য অনুরোধ করা হলো।`
+    : `সমিতির নিয়ম অনুযায়ী প্রতি শেয়ারে ৫০ টাকা জরিমানা এড়াতে আগামী ${deadlineLabel}-এর মধ্যে কিস্তি জমা দেওয়ার জন্য বিনীত অনুরোধ করা হলো।`;
+
+  const subject = includePrev
+    ? `[Bondhon 2017] ${noticeTag} — সমন্বিত বকেয়া, জরিমানা ও ${periodLabel} কিস্তি`
+    : `[Bondhon 2017] ${noticeTag} — ${periodLabel} মাসের বকেয়া কিস্তি`;
+
   const body = [
     `প্রিয় সদস্যবৃন্দ,`,
     ``,
     headline,
-    `সমিতির নিয়ম অনুযায়ী প্রতি শেয়ারে ৫০ টাকা জরিমানা এড়াতে আগামী ${deadlineLabel}-এর মধ্যে কিস্তি জমা দেওয়ার জন্য বিনীত অনুরোধ করা হলো।`,
+    arrearsLine,
     params.customNote?.trim() ? `\nবিশেষ বার্তা: ${params.customNote.trim()}` : '',
     ``,
-    `সদস্য পোর্টালে লগইন করে আপনার বকেয়া ও হিসাব দেখুন:`,
+    `সদস্য পোর্টালে লগইন করে আপনার বকেয়া, পূর্ববর্তী মাস ও জরিমানার পূর্ণাঙ্গ হিসাব দেখুন:`,
     `https://bondon2017.netlify.app/login`,
     ``,
     `ধন্যবাদান্তে,`,
@@ -293,10 +673,11 @@ export function buildNoticeTextAndSubject(params: {
 }
 
 export function buildMailtoBccForUnpaid(params: {
-  unpaidTargets: UnpaidMemberReminderTarget[];
+  unpaidTargets: { member: Member }[];
   billingMonth: number;
   billingYear: number;
   milestone?: DueMilestoneInfo | null;
+  includePreviousMonths?: boolean;
   customNote?: string;
 }): string | null {
   const emails = Array.from(
@@ -316,10 +697,11 @@ export function buildMailtoBccForUnpaid(params: {
 }
 
 export function buildGmailComposeBccUrl(params: {
-  unpaidTargets: UnpaidMemberReminderTarget[];
+  unpaidTargets: { member: Member }[];
   billingMonth: number;
   billingYear: number;
   milestone?: DueMilestoneInfo | null;
+  includePreviousMonths?: boolean;
   customNote?: string;
 }): string | null {
   const emails = Array.from(
@@ -339,21 +721,24 @@ export function buildGmailComposeBccUrl(params: {
 }
 
 export function buildWhatsAppDueReminderUrl(params: {
-  target: UnpaidMemberReminderTarget;
+  target: UnpaidMemberReminderTarget | ConsolidatedMemberReminderTarget;
   milestone?: DueMilestoneInfo | null;
   customNote?: string;
 }): string {
   const { target, milestone, customNote } = params;
-  const copy = buildDueReminderCopy({
-    memberName: target.member.full_name,
-    memberCode: target.member.member_code,
-    billingMonth: target.billingMonth,
-    billingYear: target.billingYear,
-    amountOutstanding: target.principalOutstanding,
-    potentialFine: target.potentialFine,
-    milestone,
-    customNote,
-  });
+  const copy =
+    'allUnpaidMonths' in target
+      ? buildConsolidatedDueReminderCopy({ target, milestone, customNote })
+      : buildDueReminderCopy({
+          memberName: target.member.full_name,
+          memberCode: target.member.member_code,
+          billingMonth: target.billingMonth,
+          billingYear: target.billingYear,
+          amountOutstanding: target.principalOutstanding,
+          potentialFine: target.potentialFine,
+          milestone,
+          customNote,
+        });
 
   const rawDigits = (target.member.phone || '').replace(/\D/g, '');
   const waDigits =
@@ -368,3 +753,239 @@ export function buildWhatsAppDueReminderUrl(params: {
   const text = encodeURIComponent(copy.emailText);
   return waDigits ? `https://wa.me/${waDigits}?text=${text}` : `https://wa.me/?text=${text}`;
 }
+
+export function buildMemberGmailReminderUrl(params: {
+  target: ConsolidatedMemberReminderTarget;
+  milestone?: DueMilestoneInfo | null;
+  customNote?: string;
+}): string | null {
+  const email = (params.target.member.email || '').trim().toLowerCase();
+  if (!email.includes('@')) return null;
+
+  const copy = buildConsolidatedDueReminderCopy(params);
+  return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+    email
+  )}&su=${encodeURIComponent(copy.emailSubject)}&body=${encodeURIComponent(copy.emailText)}`;
+}
+
+export type GroupNoticeChannelFormat = 'universal' | 'whatsapp';
+
+export function buildWhatsAppGroupShareUrl(message: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(message)}`;
+}
+
+function formatGroupHeading(text: string, format: GroupNoticeChannelFormat): string {
+  return format === 'whatsapp' ? `*${text}*` : text;
+}
+
+/**
+ * Generates an organized Bangla announcement for the club's Messenger & WhatsApp groups
+ * to remind members 3-4 times before the monthly 12th deadline (1st, 5th, 10th, 12th).
+ */
+export function buildGroupPre12thNoticeText(params: {
+  billingMonth: number;
+  billingYear: number;
+  milestoneDay: DueReminderScheduleDay;
+  targets: ConsolidatedMemberReminderTarget[];
+  includeMemberList?: boolean;
+  includePreviousMonths?: boolean;
+  customNote?: string;
+  channelFormat?: GroupNoticeChannelFormat;
+}): string {
+  const {
+    billingMonth,
+    billingYear,
+    milestoneDay,
+    targets,
+    includeMemberList = true,
+    includePreviousMonths = true,
+    customNote,
+    channelFormat = 'universal',
+  } = params;
+
+  const periodLabel = `${getMonthName(billingMonth)} ${billingYear}`;
+  const { deadlineMonth } = getDueDeadline(billingMonth, billingYear);
+  const deadlineLabel = `${MONTHLY_DEADLINE_DAY} ${getMonthName(deadlineMonth)}`;
+  const milestone = getMilestonePresetByDay(milestoneDay);
+
+  const stageTitleMap: Record<DueReminderScheduleDay, string> = {
+    1: `১ম নোটিশ — ${periodLabel} মাসের সঞ্চয় জমা শুরু`,
+    5: `২য় রিমাইন্ডার — ${periodLabel} মাসের সঞ্চয় জমা`,
+    10: `৩য় জরুরি রিমাইন্ডার — শেষ সময় মাত্র ২ দিন বাকি`,
+    12: `শেষ নোটিশ — আজ ${deadlineLabel} কিস্তির শেষ দিন!`,
+  };
+
+  const stageLeadMap: Record<DueReminderScheduleDay, string> = {
+    1: `সম্মানিত সদস্যবৃন্দ, ${periodLabel} মাসের মাসিক সঞ্চয় সংগ্রহ শুরু হয়েছে। প্রতি মাসের নিয়ম অনুযায়ী আগামী ${deadlineLabel}-এর মধ্যে আপনার নির্ধারিত কিস্তি পরিশোধ করার অনুরোধ রইল।`,
+    5: `সম্মানিত সদস্যবৃন্দ, ${periodLabel} মাসের কিস্তি জমার ২য় রিমাইন্ডার দেওয়া হলো। জরিমানা এড়াতে আগামী ${deadlineLabel}-এর মধ্যে আপনার কিস্তি পরিশোধ করুন।`,
+    10: `জরুরি দৃষ্টি আকর্ষণ! ${periodLabel} মাসের কিস্তি পরিশোধের শেষ সময় আগামী ${deadlineLabel} (আর মাত্র ২ দিন বাকি)। যারা এখনো পরিশোধ করেননি, অনুগ্রহ করে দ্রুত জমা দিন।`,
+    12: `আজ ${deadlineLabel} — ${periodLabel} মাসের মাসিক সঞ্চয় পরিশোধের শেষ দিন! আজকের মধ্যে জমা না দিলে সমিতির নিয়ম অনুযায়ী প্রতি শেয়ারে ৫০ টাকা জরিমানা যুক্ত হবে।`,
+  };
+
+  const grandTotal = targets.reduce((s, t) => s + t.grandTotalOutstanding, 0);
+  const lines: string[] = [
+    formatGroupHeading(`বন্ধুত্ব সমবায় সমিতি (Bondhon 2017)`, channelFormat),
+    formatGroupHeading(`📢 ${stageTitleMap[milestoneDay]}`, channelFormat),
+    ``,
+    `আসসালামু আলাইকুম / শুভেচ্ছা,`,
+    stageLeadMap[milestoneDay],
+  ];
+
+  if (includePreviousMonths) {
+    lines.push(
+      `বিঃদ্রঃ যাদের পূর্ববর্তী মাসের কিস্তি ও জরিমানা বকেয়া রয়েছে, অনুগ্রহ করে চলতি ${periodLabel} কিস্তির সাথে একসাথে পরিশোধ করুন।`
+    );
+  }
+
+  lines.push(``);
+  lines.push(
+    `⏰ জরিমানা মুক্ত শেষ তারিখ: ${deadlineLabel} (${milestone.banglaLabel})`
+  );
+
+  if (targets.length === 0) {
+    lines.push(`✅ আলহামদুলিল্লাহ! ${periodLabel} পর্যন্ত সকল সদস্যের কিস্তি পরিশোধিত রয়েছে।`);
+  } else {
+    lines.push(
+      `📌 এখনো বকেয়া সদস্য: ${targets.length} জন (মোট বকেয়া: ${formatBDT(grandTotal)})`
+    );
+
+    if (includeMemberList) {
+      lines.push(``);
+      lines.push(formatGroupHeading(`বকেয়া সদস্যদের তালিকা:`, channelFormat));
+      targets.forEach((t, idx) => {
+        const fineNote =
+          t.grandFineOutstanding > 0
+            ? ` [মূল ${formatBDT(t.grandPrincipalOutstanding)} + জরিমানা ${formatBDT(
+                t.grandFineOutstanding
+              )}]`
+            : '';
+        const monthsNote =
+          t.allUnpaidMonths.length > 1 ? ` (${t.allUnpaidMonths.length} মাস)` : '';
+        lines.push(
+          `${idx + 1}. ${t.member.full_name} (${t.member.member_code})${monthsNote} — ${formatBDT(
+            t.grandTotalOutstanding
+          )}${fineNote}`
+        );
+      });
+    }
+  }
+
+  if (customNote?.trim()) {
+    lines.push(``);
+    lines.push(`📝 বিশেষ বার্তা: ${customNote.trim()}`);
+  }
+
+  lines.push(``);
+  lines.push(`পেমেন্টের পর বিস্তারিত হিসাব ও রসিদ দেখতে লগইন করুন:`);
+  lines.push(`https://bondon2017.netlify.app/login`);
+  lines.push(``);
+  lines.push(`ধন্যবাদান্তে,`);
+  lines.push(`কোষাধ্যক্ষ ও পরিচালনা পর্ষদ — Bondhon 2017`);
+
+  return lines.join('\n');
+}
+
+/**
+ * Generates an organized Bangla summary note for sharing in Messenger/WhatsApp groups after the 12th,
+ * listing every active member's outstanding dues (principal + accrued জরিমানা + total).
+ */
+export function buildPost12thArrearsGroupNote(params: {
+  billingMonth: number;
+  billingYear: number;
+  targets: ConsolidatedMemberReminderTarget[];
+  detailMode?: 'compact' | 'detailed';
+  customNote?: string;
+  channelFormat?: GroupNoticeChannelFormat;
+}): string {
+  const {
+    billingMonth,
+    billingYear,
+    targets,
+    detailMode = 'detailed',
+    customNote,
+    channelFormat = 'universal',
+  } = params;
+
+  const periodLabel = `${getMonthName(billingMonth)} ${billingYear}`;
+  const { deadlineMonth } = getDueDeadline(billingMonth, billingYear);
+  const deadlineLabel = `${MONTHLY_DEADLINE_DAY} ${getMonthName(deadlineMonth)}`;
+
+  const totalPrincipal = targets.reduce((s, t) => s + t.grandPrincipalOutstanding, 0);
+  const totalFines = targets.reduce((s, t) => s + t.grandFineOutstanding, 0);
+  const grandTotal = targets.reduce((s, t) => s + t.grandTotalOutstanding, 0);
+
+  const lines: string[] = [
+    formatGroupHeading(`বন্ধুত্ব সমবায় সমিতি (Bondhon 2017)`, channelFormat),
+    formatGroupHeading(
+      `📋 ${periodLabel} — ১২ তারিখ পরবর্তী বকেয়া ও জরিমানা তালিকা`,
+      channelFormat
+    ),
+    ``,
+  ];
+
+  if (targets.length === 0) {
+    lines.push(`✅ আলহামদুলিল্লাহ! ${periodLabel} পর্যন্ত কোনো সদস্যের কিস্তি বা জরিমানা বকেয়া নেই।`);
+  } else {
+    lines.push(
+      `সম্মানিত সদস্যবৃন্দ, ${deadlineLabel} নির্ধারিত সময় অতিক্রম হওয়ায় নিয়ম অনুযায়ী অপরিশোধিত কিস্তির সাথে জরিমানাসহ (প্রতি শেয়ারে ৫০ টাকা) চূড়ান্ত বকেয়া তালিকা নিচে প্রকাশ করা হলো:`
+    );
+    lines.push(``);
+    lines.push(
+      `📊 সারসংক্ষেপ: মোট ${targets.length} জন · মূল কিস্তি ${formatBDT(
+        totalPrincipal
+      )} · জরিমানা ${formatBDT(totalFines)} · সর্বমোট বকেয়া ${formatBDT(grandTotal)}`
+    );
+    lines.push(``);
+    lines.push(formatGroupHeading(`সদস্যভিত্তিক বকেয়া হিসাব:`, channelFormat));
+
+    targets.forEach((t, idx) => {
+      if (detailMode === 'detailed') {
+        const monthList = t.allUnpaidMonths.map((m) => m.shortLabel).join(', ');
+        const fineSegment =
+          t.grandFineOutstanding > 0
+            ? ` + জরিমানা ${formatBDT(t.grandFineOutstanding)}`
+            : '';
+        lines.push(
+          `${idx + 1}. ${t.member.full_name} (${t.member.member_code}) — মোট ${formatBDT(
+            t.grandTotalOutstanding
+          )}`
+        );
+        lines.push(
+          `   বকেয়া (${t.allUnpaidMonths.length} মাস: ${monthList}): মূল ${formatBDT(
+            t.grandPrincipalOutstanding
+          )}${fineSegment}`
+        );
+      } else {
+        const fineSegment =
+          t.grandFineOutstanding > 0
+            ? ` (জরিমানা ${formatBDT(t.grandFineOutstanding)}সহ)`
+            : '';
+        lines.push(
+          `${idx + 1}. ${t.member.full_name} (${t.member.member_code}) — ${formatBDT(
+            t.grandTotalOutstanding
+          )} [${t.allUnpaidMonths.length} মাস${fineSegment ? `, ${fineSegment.slice(1, -1)}` : ''}]`
+        );
+      }
+    });
+
+    lines.push(``);
+    lines.push(
+      formatGroupHeading(`💰 সর্বমোট ক্লাব বকেয়া: ${formatBDT(grandTotal)}`, channelFormat)
+    );
+  }
+
+  if (customNote?.trim()) {
+    lines.push(``);
+    lines.push(`📝 বিশেষ নির্দেশনা: ${customNote.trim()}`);
+  }
+
+  lines.push(``);
+  lines.push(`অনুগ্রহ করে দ্রুত বকেয়া পরিশোধ করুন এবং আপনার হিসাব যাচাই করুন:`);
+  lines.push(`https://bondon2017.netlify.app/login`);
+  lines.push(``);
+  lines.push(`ধন্যবাদান্তে,`);
+  lines.push(`কোষাধ্যক্ষ ও পরিচালনা পর্ষদ — Bondhon 2017`);
+
+  return lines.join('\n');
+}
+

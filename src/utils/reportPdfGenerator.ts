@@ -3,6 +3,7 @@ import { MonthSummary } from '../types';
 import { formatDate, getMonthName } from './formatters';
 import { calculateDueBreakdown } from './fineCalculator';
 import { MonthlyDue, Member } from '../types';
+import type { ConsolidatedMemberReminderTarget } from './dueReminderUtils';
 
 export interface PdfReportColumn {
   header: string;
@@ -478,3 +479,62 @@ export function downloadCustomRangeTransactionsPdf(params: {
     ],
   });
 }
+
+export function downloadPost12thDuesPdf(params: {
+  billingMonth: number;
+  billingYear: number;
+  targets: ConsolidatedMemberReminderTarget[];
+}): void {
+  const { billingMonth, billingYear, targets } = params;
+  const periodLabel = `${getMonthName(billingMonth)} ${billingYear}`;
+  const totalPrincipal = targets.reduce((s, t) => s + t.grandPrincipalOutstanding, 0);
+  const totalFine = targets.reduce((s, t) => s + t.grandFineOutstanding, 0);
+  const grandTotal = targets.reduce((s, t) => s + t.grandTotalOutstanding, 0);
+
+  downloadClubTablePdf({
+    filename: `Bondhon_2017_Outstanding_Dues_${billingYear}_${String(billingMonth).padStart(
+      2,
+      '0'
+    )}.pdf`,
+    title: `Outstanding Member Dues & Late Fines Summary - ${periodLabel}`,
+    subtitle: 'Consolidated unpaid monthly installments and accrued BDT 50/share late fines through selected cycle',
+    orientation: 'landscape',
+    kpis: [
+      { label: 'Unpaid Members', value: String(targets.length) },
+      { label: 'Principal Due', value: formatPdfBdt(totalPrincipal) },
+      { label: 'Late Fines Accrued', value: formatPdfBdt(totalFine) },
+      { label: 'Grand Total Pending', value: formatPdfBdt(grandTotal) },
+    ],
+    columns: [
+      { header: 'Code', weight: 0.9, align: 'left', mono: true },
+      { header: 'Member Name', weight: 1.9, align: 'left' },
+      { header: 'Phone', weight: 1.2, align: 'left', mono: true },
+      { header: 'Unpaid Periods', weight: 2.2, align: 'left' },
+      { header: 'Months', weight: 0.7, align: 'center', mono: true },
+      { header: 'Principal (BDT)', weight: 1.2, align: 'right', mono: true },
+      { header: 'Late Fine (BDT)', weight: 1.1, align: 'right', mono: true },
+      { header: 'Total Due (BDT)', weight: 1.3, align: 'right', mono: true },
+    ],
+    rows: targets.map((t) => [
+      t.member.member_code,
+      t.member.full_name,
+      t.member.phone || '-',
+      t.allUnpaidMonths.map((m) => m.shortLabel).join(', '),
+      t.allUnpaidMonths.length,
+      formatPdfBdt(t.grandPrincipalOutstanding),
+      t.grandFineOutstanding > 0 ? formatPdfBdt(t.grandFineOutstanding) : '-',
+      formatPdfBdt(t.grandTotalOutstanding),
+    ]),
+    totalsRow: [
+      'TOTAL',
+      `${targets.length} unpaid members`,
+      '-',
+      `Through ${periodLabel}`,
+      '-',
+      formatPdfBdt(totalPrincipal),
+      formatPdfBdt(totalFine),
+      formatPdfBdt(grandTotal),
+    ],
+  });
+}
+

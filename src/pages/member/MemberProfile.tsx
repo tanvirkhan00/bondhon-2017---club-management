@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { formatBDT, formatDate, getMonthName } from '../../utils/formatters';
 import { calculateDueBreakdown } from '../../utils/fineCalculator';
 import { BLOOD_GROUPS } from '../../utils/birthdayUtils';
+import { normalizeFacebookInput } from '../../utils/socialUtils';
 import { StatusBadge } from '../../components/StatusBadge';
 import { MetricCard } from '../../components/MetricCard';
 import { MemberProfileGreetingHero } from '../../components/MemberProfileGreetingHero';
@@ -31,6 +32,7 @@ import {
   QrCode,
   FileText,
   SlidersHorizontal,
+  Facebook,
 } from 'lucide-react';
 
 type DeskTab = 'profile' | 'security' | 'treasurer';
@@ -62,10 +64,11 @@ export const MemberProfile: React.FC = () => {
   const [passLoading, setPassLoading] = useState(false);
   const [passFeedback, setPassFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Personal Profile (Phone, Private DOB, Public Blood Group) & Treasurer Notice state
+  // Personal Profile (Phone, Private DOB, Public Blood Group, Facebook) & Treasurer Notice state
   const [phoneInput, setPhoneInput] = useState(myMemberRecord?.phone || '');
   const [dobInput, setDobInput] = useState(myMemberRecord?.date_of_birth || '');
   const [bloodGroupInput, setBloodGroupInput] = useState(myMemberRecord?.blood_group || '');
+  const [facebookInput, setFacebookInput] = useState(myMemberRecord?.facebook_url || '');
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileFeedback, setProfileFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -77,7 +80,13 @@ export const MemberProfile: React.FC = () => {
     setPhoneInput(myMemberRecord?.phone || '');
     setDobInput(myMemberRecord?.date_of_birth || '');
     setBloodGroupInput(myMemberRecord?.blood_group || '');
-  }, [myMemberRecord?.phone, myMemberRecord?.date_of_birth, myMemberRecord?.blood_group]);
+    setFacebookInput(myMemberRecord?.facebook_url || '');
+  }, [
+    myMemberRecord?.phone,
+    myMemberRecord?.date_of_birth,
+    myMemberRecord?.blood_group,
+    myMemberRecord?.facebook_url,
+  ]);
 
   const recentDues = [...myDues]
     .sort((a, b) => b.year - a.year || b.month - a.month)
@@ -141,19 +150,30 @@ export const MemberProfile: React.FC = () => {
 
   const handleUpdatePersonalProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    setProfileSaving(true);
     setProfileFeedback(null);
 
+    const fbNorm = normalizeFacebookInput(facebookInput);
+    if (!fbNorm.valid) {
+      setProfileFeedback({
+        type: 'error',
+        text: fbNorm.error || 'সঠিক Facebook ID বা প্রোফাইল লিংক দিন।',
+      });
+      return;
+    }
+
+    setProfileSaving(true);
     const res = await updateMyMemberProfile({
       phone: phoneInput,
       date_of_birth: dobInput.trim() || null,
       blood_group: bloodGroupInput || null,
+      facebook_url: fbNorm.url,
     });
     setProfileSaving(false);
     if (res.success) {
+      setFacebookInput(fbNorm.url || '');
       setProfileFeedback({
         type: 'success',
-        text: 'আপনার প্রোফাইল তথ্য (ফোন, জন্মতারিখ ও রক্তের গ্রুপ) সফলভাবে আপডেট হয়েছে।',
+        text: 'আপনার প্রোফাইল তথ্য (ফোন, জন্মতারিখ, রক্তের গ্রুপ ও Facebook ID) সফলভাবে আপডেট হয়েছে।',
       });
     } else {
       setProfileFeedback({
@@ -540,6 +560,25 @@ export const MemberProfile: React.FC = () => {
                       ))}
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label className="font-semibold text-[#0F1B2E] dark:text-slate-300 flex items-center gap-1.5">
+                      <Facebook className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#60A5FA]" />
+                      <span>Facebook ID / Profile Link</span>
+                    </label>
+                    <span className="text-[10px] font-mono text-[#4E5E78] dark:text-[#9BB0CD]">
+                      Username or URL
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    value={facebookInput}
+                    onChange={(e) => setFacebookInput(e.target.value)}
+                    placeholder="e.g. tanvir.khan or https://facebook.com/tanvir.khan"
+                    className="w-full px-3 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                  />
                 </div>
 
                 <div>

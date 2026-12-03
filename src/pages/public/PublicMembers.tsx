@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useClubData } from '../../hooks/useClubData';
 import { BLOOD_GROUPS } from '../../utils/birthdayUtils';
+import { formatFacebookHandle, getSafeFacebookHref } from '../../utils/socialUtils';
 import { MemberQrCode, getPublicMemberProfileUrl } from '../../components/MemberQrCode';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import {
@@ -16,6 +17,7 @@ import {
   QrCode,
   ArrowUpRight,
   X,
+  Facebook,
 } from 'lucide-react';
 
 export const PublicMembers: React.FC = () => {
@@ -297,15 +299,28 @@ export const PublicMembers: React.FC = () => {
                 </div>
 
                 {/* Card Footer */}
-                <div className="mt-4 pt-3 border-t border-[#DFE6F0] dark:border-[#233452] w-full flex items-center justify-between text-[11px]">
-                  <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#4E5E78] dark:text-slate-300">
-                    <Droplets className="w-3 h-3 text-rose-500" />
+                <div className="mt-4 pt-3 border-t border-[#DFE6F0] dark:border-[#233452] w-full flex items-center justify-between gap-2 text-[11px]">
+                  <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#4E5E78] dark:text-slate-300 truncate">
+                    <Droplets className="w-3 h-3 text-rose-500 shrink-0" />
                     <span>{member.blood_group ? `Blood: ${member.blood_group}` : 'SSC 2017'}</span>
                   </span>
-                  <span className="flex items-center gap-1 text-[#1D4ED8] dark:text-[#60A5FA] font-medium">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>সক্রিয়</span>
-                  </span>
+                  {(() => {
+                    const fbHref = getSafeFacebookHref(member.facebook_url);
+                    if (fbHref) {
+                      return (
+                        <span className="inline-flex items-center gap-1 text-[#1877F2] dark:text-[#60A5FA] font-medium truncate">
+                          <Facebook className="w-3 h-3 shrink-0" />
+                          <span className="truncate max-w-[96px]">{formatFacebookHandle(fbHref)}</span>
+                        </span>
+                      );
+                    }
+                    return (
+                      <span className="flex items-center gap-1 text-[#1D4ED8] dark:text-[#60A5FA] font-medium shrink-0">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>সক্রিয়</span>
+                      </span>
+                    );
+                  })()}
                 </div>
 
                 {/* Hover & Pinned QR Code Profile Reveal Overlay */}
@@ -340,13 +355,32 @@ export const PublicMembers: React.FC = () => {
                     </p>
                   </div>
 
-                  <Link
-                    to={profilePath}
-                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-[#1D4ED8] hover:bg-[#2563EB] text-white text-[11px] font-bold transition-colors whitespace-nowrap"
-                  >
-                    <span>View Profile</span>
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </Link>
+                  <div className="flex items-center justify-center gap-2 flex-wrap">
+                    <Link
+                      to={profilePath}
+                      className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-[#1D4ED8] hover:bg-[#2563EB] text-white text-[11px] font-bold transition-colors whitespace-nowrap"
+                    >
+                      <span>View Profile</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </Link>
+
+                    {(() => {
+                      const fbHref = getSafeFacebookHref(member.facebook_url);
+                      if (!fbHref) return null;
+                      return (
+                        <a
+                          href={fbHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#1877F2]/20 hover:bg-[#1877F2]/35 border border-[#60A5FA]/35 text-[#93C5FD] text-[11px] font-bold transition-colors whitespace-nowrap"
+                          title={`Open ${member.full_name}'s Facebook Profile`}
+                        >
+                          <Facebook className="w-3.5 h-3.5" />
+                          <span>Facebook</span>
+                        </a>
+                      );
+                    })()}
+                  </div>
                 </div>
               </div>
             );

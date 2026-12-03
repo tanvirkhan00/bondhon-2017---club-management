@@ -3,8 +3,9 @@ import { motion } from 'motion/react';
 import { Member } from '../types';
 import { useLiveLocalGreeting } from '../hooks/useLocalTimeZone';
 import { formatBDT, formatDate } from '../utils/formatters';
+import { formatFacebookHandle, getSafeFacebookHref } from '../utils/socialUtils';
 import { StatusBadge } from './StatusBadge';
-import { Calendar, CreditCard, Mail, Phone, User, Droplets, Cake, Lock } from 'lucide-react';
+import { Calendar, CreditCard, Mail, Phone, User, Droplets, Cake, Lock, Facebook } from 'lucide-react';
 
 interface MemberProfileGreetingHeroProps {
   member: Member;
@@ -150,6 +151,21 @@ export const MemberProfileGreetingHero: React.FC<MemberProfileGreetingHeroProps>
                 {member.shares_count > 1 ? ` (${member.shares_count} shares)` : ''}
               </span>
             </span>
+            {(() => {
+              const fbHref = getSafeFacebookHref(member.facebook_url);
+              if (!fbHref) return null;
+              return (
+                <a
+                  href={fbHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-medium text-[#1877F2] dark:text-[#60A5FA] hover:underline"
+                >
+                  <Facebook className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate max-w-[180px]">{formatFacebookHandle(fbHref)}</span>
+                </a>
+              );
+            })()}
           </div>
         </div>
       </div>

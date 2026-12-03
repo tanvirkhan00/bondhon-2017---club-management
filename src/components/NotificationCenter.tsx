@@ -27,7 +27,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 
-type FilterTab = 'all' | 'announcements' | 'payments' | 'birthdays';
+type FilterTab = 'all' | 'activity' | 'announcements' | 'payments' | 'birthdays';
 
 interface NotificationCenterProps {
   scope?: 'admin' | 'member';
@@ -106,6 +106,19 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ scope = 
     [activeNotifications]
   );
 
+  const unreadActivityCount = useMemo(
+    () =>
+      activeNotifications.filter(
+        (n) =>
+          (n.event_type === 'member_login' ||
+            n.event_type === 'member_logout' ||
+            n.event_type === 'password_changed' ||
+            n.event_type === 'profile_updated') &&
+          !n.is_read
+      ).length,
+    [activeNotifications]
+  );
+
   const phoneByMemberLookup = useMemo(() => {
     const byId = new Map<string, string>();
     const byCode = new Map<string, string>();
@@ -123,6 +136,14 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ scope = 
 
   const filteredNotifications = useMemo(() => {
     return activeNotifications.filter((n) => {
+      if (activeTab === 'activity') {
+        return (
+          n.event_type === 'member_login' ||
+          n.event_type === 'member_logout' ||
+          n.event_type === 'password_changed' ||
+          n.event_type === 'profile_updated'
+        );
+      }
       if (activeTab === 'announcements') return n.event_type === 'announcement';
       if (activeTab === 'payments') {
         return n.event_type === 'payment_recorded' || n.event_type === 'payment_notice';
@@ -297,6 +318,17 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ scope = 
                 {(
                   [
                     { id: 'all', label: 'All' },
+                    ...(scope === 'admin'
+                      ? [
+                          {
+                            id: 'activity' as const,
+                            label:
+                              unreadActivityCount > 0
+                                ? `Activity (${unreadActivityCount})`
+                                : 'Activity',
+                          },
+                        ]
+                      : []),
                     { id: 'announcements', label: 'Announcements' },
                     {
                       id: 'payments',
@@ -312,7 +344,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ scope = 
                           ? `Birthdays (${unreadBirthdaysCount})`
                           : 'Birthdays',
                     },
-                  ] as const
+                  ] as { id: FilterTab; label: string }[]
                 ).map((tab) => (
                   <button
                     key={tab.id}
@@ -561,6 +593,50 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ scope = 
                 )}
               </div>
             )}
+
+            {selectedPaymentNotif.event_type === 'payment_notice' &&
+              Array.isArray(paymentMeta.periods) &&
+              paymentMeta.periods.length > 0 && (
+                <div className="p-3.5 rounded-xl border border-[#DFE6F0] dark:border-[#233452] bg-white dark:bg-[#0D172B] space-y-2.5 tabular-nums">
+                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#4E5E78] dark:text-[#9BB0CD]">
+                    <span>Month-by-Month Dues Breakdown</span>
+                    {typeof paymentMeta.total_outstanding === 'number' && (
+                      <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
+                        Total: {formatBDT(paymentMeta.total_outstanding)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="max-h-36 overflow-y-auto divide-y divide-[#DFE6F0] dark:divide-[#233452]">
+                    {(
+                      paymentMeta.periods as {
+                        label?: string;
+                        principal?: number;
+                        fine?: number;
+                        total?: number;
+                      }[]
+                    ).map((period, idx) => (
+                      <div key={idx} className="py-1.5 flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-medium text-[#0F1B2E] dark:text-slate-200">
+                          {period.label || `Period ${idx + 1}`}
+                        </span>
+                        <span className="font-mono text-[#4E5E78] dark:text-[#9BB0CD]">
+                          {formatBDT(Number(period.principal || 0))}
+                          {Number(period.fine || 0) > 0 ? (
+                            <span className="text-amber-600 dark:text-amber-400">
+                              {' '}
+                              + {formatBDT(Number(period.fine || 0))} জরিমানা
+                            </span>
+                          ) : null}{' '}
+                          ={' '}
+                          <strong className="text-rose-600 dark:text-rose-400">
+                            {formatBDT(Number(period.total || 0))}
+                          </strong>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#DFE6F0] dark:border-[#233452]">
               <span className="text-[11px] font-mono text-[#4E5E78] dark:text-[#9BB0CD]">

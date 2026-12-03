@@ -5,6 +5,7 @@ import { INITIAL_PUBLIC_MEMBERS } from '../../lib/mockData';
 import { PublicMember } from '../../types';
 import { MemberQrCode, getPublicMemberProfileUrl } from '../../components/MemberQrCode';
 import { exportQrPngDataUrl } from '../../utils/qrCodeGenerator';
+import { formatFacebookHandle, getSafeFacebookHref } from '../../utils/socialUtils';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import crestImage from '../../assets/images/bondhon_club_crest_1793703027252.jpg';
 import {
@@ -15,6 +16,7 @@ import {
   Crown,
   Download,
   Droplets,
+  Facebook,
   MapPin,
   Share2,
   ShieldCheck,
@@ -45,6 +47,7 @@ export const PublicMemberProfile: React.FC = () => {
         profile_image_url?: string | null;
         designation?: string | null;
         blood_group?: string | null;
+        facebook_url?: string | null;
         status?: string;
       }>
     ): PublicMember | null => {
@@ -62,6 +65,7 @@ export const PublicMemberProfile: React.FC = () => {
         profile_image_url: found.profile_image_url || null,
         designation: found.designation || 'Member (সদস্য)',
         blood_group: found.blood_group || null,
+        facebook_url: found.facebook_url || null,
         status: 'active',
       };
     };
@@ -74,6 +78,7 @@ export const PublicMemberProfile: React.FC = () => {
       return {
         ...pub,
         blood_group: pub.blood_group || dirMatch?.blood_group || null,
+        facebook_url: pub.facebook_url || dirMatch?.facebook_url || null,
       };
     }
 
@@ -328,6 +333,30 @@ export const PublicMemberProfile: React.FC = () => {
                   <span>Char Chanda Khasmahal Bazar, Shariatpur</span>
                 </dd>
               </div>
+
+              {(() => {
+                const fbHref = getSafeFacebookHref(member.facebook_url);
+                if (!fbHref) return null;
+                return (
+                  <div className="py-3.5 grid grid-cols-12 gap-2 items-center">
+                    <dt className="col-span-5 text-xs uppercase tracking-wider font-mono text-[#4E5E78] dark:text-[#9BB0CD]">
+                      Facebook Profile
+                    </dt>
+                    <dd className="col-span-7 text-right sm:text-left">
+                      <a
+                        href={fbHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1877F2] dark:text-[#60A5FA] hover:underline"
+                      >
+                        <Facebook className="w-4 h-4 shrink-0" />
+                        <span>{formatFacebookHandle(fbHref)}</span>
+                        <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+                      </a>
+                    </dd>
+                  </div>
+                );
+              })()}
             </dl>
           </div>
 
@@ -360,6 +389,22 @@ export const PublicMemberProfile: React.FC = () => {
                 <Share2 className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
                 <span>Share Card</span>
               </button>
+
+              {(() => {
+                const fbHref = getSafeFacebookHref(member.facebook_url);
+                if (!fbHref) return null;
+                return (
+                  <a
+                    href={fbHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-[#1877F2]/10 border border-[#1877F2]/30 text-[#1877F2] dark:text-[#60A5FA] hover:bg-[#1877F2]/15 transition-colors whitespace-nowrap"
+                  >
+                    <Facebook className="w-3.5 h-3.5 shrink-0" />
+                    <span>Facebook</span>
+                  </a>
+                );
+              })()}
             </div>
 
             <Link

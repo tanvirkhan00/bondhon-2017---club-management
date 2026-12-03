@@ -39,6 +39,7 @@ export interface Member {
   join_date: string;
   date_of_birth?: string | null; // STRICTLY PRIVATE (Own profile + Admin only)
   blood_group?: string | null; // Public to authenticated members
+  facebook_url?: string | null; // Public social profile URL
   status: MemberStatus;
   email?: string | null;
   auth_user_id?: string | null;
@@ -56,6 +57,7 @@ export interface PublicMember {
   profile_image_url?: string | null;
   designation?: string | null;
   blood_group?: string | null;
+  facebook_url?: string | null;
   status: 'active';
 }
 
@@ -71,6 +73,7 @@ export interface AuthenticatedMemberDirectoryItem {
   birth_month?: number | null;
   birth_day?: number | null;
   phone?: string | null;
+  facebook_url?: string | null;
 }
 
 // Safe Upcoming Birthday Highlight (NEVER contains date_of_birth or birth year)

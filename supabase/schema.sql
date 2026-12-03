@@ -40,6 +40,7 @@ create table if not exists public.members (
   join_date date not null default '2024-04-01',
   date_of_birth date,
   blood_group text,
+  facebook_url text,
   status text not null default 'active' check (status in ('active', 'inactive')),
   auth_user_id uuid unique references auth.users(id) on delete set null,
   monthly_contribution numeric(12, 2) not null default 500.00 check (monthly_contribution >= 0),
@@ -52,7 +53,8 @@ alter table public.members
   add column if not exists email text,
   add column if not exists shares_count smallint not null default 1,
   add column if not exists date_of_birth date,
-  add column if not exists blood_group text;
+  add column if not exists blood_group text,
+  add column if not exists facebook_url text;
 
 alter table public.members
   drop constraint if exists chk_members_blood_group;
@@ -82,6 +84,7 @@ select
   profile_image_url,
   designation,
   blood_group,
+  facebook_url,
   status
 from public.members
 where status = 'active';
@@ -499,12 +502,16 @@ $$;
 
 grant execute on function public.update_my_member_phone(text) to authenticated;
 
--- Safe RPC: Member can update their own phone, private date_of_birth, and blood_group
+-- Safe RPC: Member can update their own phone, private date_of_birth, blood_group, and facebook_url
+drop function if exists public.update_my_member_profile(text, date, text, boolean);
+drop function if exists public.update_my_member_profile(text, date, text, boolean, text, boolean);
 create or replace function public.update_my_member_profile(
   p_phone text default null,
   p_date_of_birth date default null,
   p_blood_group text default null,
-  p_clear_dob boolean default false
+  p_clear_dob boolean default false,
+  p_facebook_url text default null,
+  p_clear_facebook boolean default false
 )
 returns void
 language plpgsql
@@ -514,6 +521,7 @@ as $$
 declare
   v_email text;
   v_blood text;
+  v_fb text;
 begin
   if auth.uid() is null then
     raise exception 'Unauthorized';
@@ -522,6 +530,13 @@ begin
   v_blood := nullif(upper(trim(coalesce(p_blood_group, ''))), '');
   if v_blood is not null and v_blood not in ('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-') then
     raise exception 'Invalid blood group value.';
+  end if;
+
+  v_fb := nullif(trim(coalesce(p_facebook_url, '')), '');
+  if v_fb is not null then
+    if length(v_fb) > 260 or v_fb !~* '^https?://([a-z0-9-]+\.)?(facebook|fb)\.com/' then
+      raise exception 'Invalid Facebook profile URL.';
+    end if;
   end if;
 
   v_email := lower(trim(coalesce(auth.jwt()->>'email', '')));
@@ -534,16 +549,21 @@ begin
       else date_of_birth
     end,
     blood_group = v_blood,
+    facebook_url = case
+      when p_clear_facebook then null
+      when v_fb is not null then v_fb
+      else facebook_url
+    end,
     updated_at = timezone('utc'::text, now())
   where auth_user_id = auth.uid()
      or (v_email <> '' and lower(trim(coalesce(email, ''))) = v_email);
 end;
 $$;
 
-revoke all on function public.update_my_member_profile(text, date, text, boolean) from public;
-grant execute on function public.update_my_member_profile(text, date, text, boolean) to authenticated;
+revoke all on function public.update_my_member_profile(text, date, text, boolean, text, boolean) from public;
+grant execute on function public.update_my_member_profile(text, date, text, boolean, text, boolean) to authenticated;
 
--- Authenticated Member Directory RPC (Exposes blood_group, phone & birth month/day ONLY — NEVER birth year/DOB/father/fee)
+-- Authenticated Member Directory RPC (Exposes blood_group, phone, facebook_url & birth month/day ONLY — NEVER birth year/DOB/father/fee)
 drop function if exists public.get_authenticated_member_directory();
 create or replace function public.get_authenticated_member_directory()
 returns table (
@@ -556,7 +576,8 @@ returns table (
   blood_group text,
   birth_month int,
   birth_day int,
-  phone text
+  phone text,
+  facebook_url text
 )
 language sql
 security definer
@@ -573,7 +594,8 @@ as $$
     m.blood_group,
     case when m.date_of_birth is not null then extract(month from m.date_of_birth)::int else null end as birth_month,
     case when m.date_of_birth is not null then extract(day from m.date_of_birth)::int else null end as birth_day,
-    m.phone
+    m.phone,
+    m.facebook_url
   from public.members m
   where auth.uid() is not null
     and m.status = 'active'
@@ -1125,6 +1147,107 @@ create policy "Users manage own notification reads"
   to authenticated
   using (auth.uid() = user_id or public.is_admin_or_viewer())
   with check (auth.uid() = user_id);
+
+-- Safe RPC for member-to-admin activity alerts (avoids SELECT RLS errors on INSERT ... RETURNING *)
+create or replace function public.log_member_activity(
+  p_member_id uuid default null,
+  p_member_code text default null,
+  p_member_name text default null,
+  p_event_type text default 'member_login',
+  p_title text default 'সদস্য পোর্টালে লগইন',
+  p_message text default '',
+  p_metadata jsonb default '{}'::jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_email text := lower(trim(coalesce(auth.jwt()->>'email', '')));
+  v_member record;
+  v_resolved_member_id uuid := null;
+  v_resolved_code text := nullif(trim(coalesce(p_member_code, '')), '');
+  v_resolved_name text := coalesce(nullif(trim(coalesce(p_member_name, '')), ''), 'Club Member');
+  v_notif_id uuid;
+begin
+  if v_uid is null then
+    raise exception 'Unauthorized';
+  end if;
+
+  if p_event_type not in ('member_login', 'member_logout', 'password_changed', 'profile_updated', 'payment_notice') then
+    raise exception 'Invalid activity event type.';
+  end if;
+
+  select id, member_code, full_name, auth_user_id
+  into v_member
+  from public.members
+  where auth_user_id = v_uid
+     or (v_email <> '' and lower(trim(coalesce(email, ''))) = v_email)
+  order by
+    case
+      when auth_user_id = v_uid then 0
+      else 1
+    end
+  limit 1;
+
+  if found then
+    v_resolved_member_id := v_member.id;
+    v_resolved_code := coalesce(v_resolved_code, v_member.member_code);
+    v_resolved_name := coalesce(nullif(trim(coalesce(v_member.full_name, '')), ''), v_resolved_name);
+
+    if v_member.auth_user_id is null then
+      update public.members
+      set auth_user_id = v_uid
+      where id = v_member.id
+        and auth_user_id is null;
+    end if;
+  end if;
+
+  insert into public.notifications (
+    actor_user_id,
+    member_id,
+    member_code,
+    member_name,
+    audience,
+    event_type,
+    title,
+    message,
+    metadata,
+    is_read
+  ) values (
+    v_uid,
+    v_resolved_member_id,
+    v_resolved_code,
+    v_resolved_name,
+    'admin',
+    p_event_type,
+    coalesce(nullif(trim(coalesce(p_title, '')), ''), 'Member Activity'),
+    coalesce(nullif(trim(coalesce(p_message, '')), ''), v_resolved_name || ' performed ' || p_event_type),
+    coalesce(p_metadata, '{}'::jsonb),
+    false
+  )
+  returning id into v_notif_id;
+
+  return v_notif_id;
+end;
+$$;
+
+revoke all on function public.log_member_activity(uuid, text, text, text, text, text, jsonb) from public;
+grant execute on function public.log_member_activity(uuid, text, text, text, text, text, jsonb) to authenticated;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.notifications;
+exception when duplicate_object or undefined_object then null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.announcements;
+exception when duplicate_object or undefined_object then null;
+end $$;
 
 -- ==============================================================================
 -- TABLE 5: BANK DEPOSITS (Sonali Bank PLC Deposits)

@@ -3,15 +3,16 @@ import { Modal } from './ui/Modal';
 import { useClubData } from '../hooks/useClubData';
 import { FISCAL_YEARS, formatBDT, getMonthName, MONTH_NAMES } from '../utils/formatters';
 import {
+  buildConsolidatedDueReminderCopy,
   buildGmailComposeBccUrl,
   buildMailtoBccForUnpaid,
   buildNoticeTextAndSubject,
   buildWhatsAppDueReminderUrl,
   DUE_REMINDER_SCHEDULE_DAYS,
   DueReminderScheduleDay,
+  getConsolidatedUnpaidMembers,
   getCurrentDhakaCollectionTarget,
   getMilestonePresetByDay,
-  getUnpaidMembersForPeriod,
 } from '../utils/dueReminderUtils';
 import { getDueDeadline, MONTHLY_DEADLINE_DAY } from '../utils/fineCalculator';
 import {
@@ -22,6 +23,7 @@ import {
   Copy,
   Eye,
   EyeOff,
+  Layers,
   Mail,
   MessageCircle,
   Search,
@@ -35,7 +37,7 @@ interface SendDueReminderModalProps {
   initialYear?: number;
 }
 
-type StatusFilter = 'all' | 'unpaid' | 'partial';
+type ArrearsFilter = 'all' | 'multi_month' | 'current_only' | 'partial';
 
 const STAGE_OPTIONS: {
   id: 'general' | DueReminderScheduleDay;
@@ -64,13 +66,15 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
   const [targetYear, setTargetYear] = useState<number>(
     initialYear ?? dhakaTarget.billingYear
   );
+  const [includePreviousMonths, setIncludePreviousMonths] = useState<boolean>(true);
   const [selectedStage, setSelectedStage] = useState<'general' | DueReminderScheduleDay>(
     dhakaTarget.milestone?.milestoneDay ?? 'general'
   );
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<ArrearsFilter>('all');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [whatsappSentIds, setWhatsappSentIds] = useState<Set<string>>(new Set());
+  const [copiedMemberId, setCopiedMemberId] = useState<string | null>(null);
   const [customNote, setCustomNote] = useState('');
   const [showPreview, setShowPreview] = useState(false);
   const [sending, setSending] = useState(false);
@@ -82,17 +86,25 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
   } | null>(null);
 
   const unpaidTargets = useMemo(
-    () => getUnpaidMembersForPeriod(members, monthlyDues, targetMonth, targetYear),
-    [members, monthlyDues, targetMonth, targetYear]
+    () =>
+      getConsolidatedUnpaidMembers({
+        members,
+        monthlyDues,
+        billingMonth: targetMonth,
+        billingYear: targetYear,
+        includePreviousMonths,
+      }),
+    [members, monthlyDues, targetMonth, targetYear, includePreviousMonths]
   );
 
-  // Sync defaults cleanly when modal opens
+  // Reset modal defaults cleanly on open
   useEffect(() => {
     if (!isOpen) return;
     const nextMonth = initialMonth ?? dhakaTarget.billingMonth;
     const nextYear = initialYear ?? dhakaTarget.billingYear;
     setTargetMonth(nextMonth);
     setTargetYear(nextYear);
+    setIncludePreviousMonths(true);
     setSelectedStage(
       nextMonth === dhakaTarget.billingMonth && nextYear === dhakaTarget.billingYear
         ? dhakaTarget.milestone?.milestoneDay ?? 'general'
@@ -101,6 +113,7 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
     setSearchQuery('');
     setStatusFilter('all');
     setWhatsappSentIds(new Set());
+    setCopiedMemberId(null);
     setFeedback(null);
   }, [
     isOpen,
@@ -111,21 +124,40 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
     dhakaTarget.milestone,
   ]);
 
-  // Select all unpaid members whenever target period or modal opens
+  // Select all matched unpaid members whenever target period, scope, or open state changes
   useEffect(() => {
     if (!isOpen) return;
     setSelectedIds(new Set(unpaidTargets.map((t) => t.member.id)));
-  }, [isOpen, targetMonth, targetYear, unpaidTargets.length]);
+  }, [isOpen, targetMonth, targetYear, includePreviousMonths, unpaidTargets.length]);
 
   const activeMilestone = useMemo(
     () => (selectedStage === 'general' ? null : getMilestonePresetByDay(selectedStage)),
     [selectedStage]
   );
 
+  const multiMonthCount = useMemo(
+    () => unpaidTargets.filter((t) => t.hasPreviousArrears).length,
+    [unpaidTargets]
+  );
+
+  const currentOnlyCount = useMemo(
+    () => unpaidTargets.filter((t) => !t.hasPreviousArrears && t.hasCurrentDue).length,
+    [unpaidTargets]
+  );
+
+  const partialCount = useMemo(
+    () => unpaidTargets.filter((t) => t.status === 'partial').length,
+    [unpaidTargets]
+  );
+
   const filteredTargets = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return unpaidTargets.filter((t) => {
-      if (statusFilter !== 'all' && t.status !== statusFilter) return false;
+      if (statusFilter === 'multi_month' && !t.hasPreviousArrears) return false;
+      if (statusFilter === 'current_only' && (t.hasPreviousArrears || !t.hasCurrentDue)) {
+        return false;
+      }
+      if (statusFilter === 'partial' && t.status !== 'partial') return false;
       if (!q) return true;
       return (
         t.member.full_name.toLowerCase().includes(q) ||
@@ -140,8 +172,18 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
     [unpaidTargets, selectedIds]
   );
 
-  const selectedPendingTotal = useMemo(
-    () => selectedTargets.reduce((sum, item) => sum + item.principalOutstanding, 0),
+  const selectedPrincipalTotal = useMemo(
+    () => selectedTargets.reduce((sum, item) => sum + item.grandPrincipalOutstanding, 0),
+    [selectedTargets]
+  );
+
+  const selectedFineTotal = useMemo(
+    () => selectedTargets.reduce((sum, item) => sum + item.grandFineOutstanding, 0),
+    [selectedTargets]
+  );
+
+  const selectedGrandTotal = useMemo(
+    () => selectedTargets.reduce((sum, item) => sum + item.grandTotalOutstanding, 0),
     [selectedTargets]
   );
 
@@ -157,11 +199,6 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
     [selectedTargets]
   );
 
-  const whatsappContactCount = useMemo(
-    () => selectedTargets.filter((t) => (t.member.phone || '').replace(/\D/g, '').length >= 10).length,
-    [selectedTargets]
-  );
-
   const gmailHref = useMemo(
     () =>
       buildGmailComposeBccUrl({
@@ -169,9 +206,10 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
         billingMonth: targetMonth,
         billingYear: targetYear,
         milestone: activeMilestone,
+        includePreviousMonths,
         customNote,
       }),
-    [selectedTargets, targetMonth, targetYear, activeMilestone, customNote]
+    [selectedTargets, targetMonth, targetYear, activeMilestone, includePreviousMonths, customNote]
   );
 
   const mailtoHref = useMemo(
@@ -181,21 +219,47 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
         billingMonth: targetMonth,
         billingYear: targetYear,
         milestone: activeMilestone,
+        includePreviousMonths,
         customNote,
       }),
-    [selectedTargets, targetMonth, targetYear, activeMilestone, customNote]
+    [selectedTargets, targetMonth, targetYear, activeMilestone, includePreviousMonths, customNote]
   );
 
-  const previewCopy = useMemo(
+  // Show consolidated message preview for the first selected multi-month member (or general notice if single-month)
+  const samplePreviewTarget = useMemo(
     () =>
-      buildNoticeTextAndSubject({
-        billingMonth: targetMonth,
-        billingYear: targetYear,
+      selectedTargets.find((t) => t.hasPreviousArrears) ||
+      selectedTargets[0] ||
+      null,
+    [selectedTargets]
+  );
+
+  const previewCopy = useMemo(() => {
+    if (samplePreviewTarget) {
+      const personal = buildConsolidatedDueReminderCopy({
+        target: samplePreviewTarget,
         milestone: activeMilestone,
         customNote,
-      }),
-    [targetMonth, targetYear, activeMilestone, customNote]
-  );
+      });
+      return {
+        label: `Sample Personal Message (${samplePreviewTarget.member.member_code} · ${samplePreviewTarget.member.full_name})`,
+        subject: personal.emailSubject,
+        body: personal.emailText,
+      };
+    }
+    const general = buildNoticeTextAndSubject({
+      billingMonth: targetMonth,
+      billingYear: targetYear,
+      milestone: activeMilestone,
+      includePreviousMonths,
+      customNote,
+    });
+    return {
+      label: 'General Email Notice Preview',
+      subject: general.subject,
+      body: general.body,
+    };
+  }, [samplePreviewTarget, targetMonth, targetYear, activeMilestone, includePreviousMonths, customNote]);
 
   const { deadlineMonth } = getDueDeadline(targetMonth, targetYear);
   const deadlineLabel = `${MONTHLY_DEADLINE_DAY} ${getMonthName(deadlineMonth)}`;
@@ -234,6 +298,7 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
       year: targetYear,
       memberIds: selectedTargets.map((t) => t.member.id),
       milestoneDay: selectedStage === 'general' ? null : selectedStage,
+      includePreviousMonths,
       customNote,
     });
 
@@ -250,16 +315,16 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
     if (res.unpaidCount === 0) {
       setFeedback({
         type: 'success',
-        text: `All members have settled ${getMonthName(targetMonth)} ${targetYear}. Zero notices needed.`,
+        text: `All members have settled ${getMonthName(targetMonth)} ${targetYear} and prior arrears. Zero notices needed.`,
       });
       return;
     }
 
     setFeedback({
       type: 'success',
-      text: `Delivered private portal notices to ${res.notifiedCount} selected unpaid member${
+      text: `Delivered ${includePreviousMonths ? 'consolidated (previous + current)' : getMonthName(targetMonth)} portal notices to ${res.notifiedCount} selected unpaid member${
         res.notifiedCount === 1 ? '' : 's'
-      }. Only those members see the notice in their bell.`,
+      }. Each member sees only their own dues & fine breakdown.`,
     });
   };
 
@@ -284,22 +349,36 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
     }
   };
 
-  const unpaidCountOnly = unpaidTargets.filter((t) => t.status === 'unpaid').length;
-  const partialCountOnly = unpaidTargets.filter((t) => t.status === 'partial').length;
+  const handleCopyIndividualNotice = async (targetId: string) => {
+    const target = unpaidTargets.find((t) => t.member.id === targetId);
+    if (!target) return;
+    const copy = buildConsolidatedDueReminderCopy({
+      target,
+      milestone: activeMilestone,
+      customNote,
+    });
+    try {
+      await navigator.clipboard.writeText(copy.emailText);
+      setCopiedMemberId(targetId);
+      setTimeout(() => setCopiedMemberId((prev) => (prev === targetId ? null : prev)), 2000);
+    } catch {
+      // ignore clipboard permission denial
+    }
+  };
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title="Manual Unpaid Dues Notice Studio"
-      subtitle={`Target strictly unpaid members · Fine-free deadline ${deadlineLabel}`}
+      subtitle={`Consolidated arrears + late fines & ${getMonthName(targetMonth)} cycle · Fine-free deadline ${deadlineLabel}`}
       icon={<BellRing className="w-4 h-4" />}
       maxWidthClass="max-w-3xl"
     >
       <div className="space-y-4 text-xs">
-        {/* Top Row: Period Selector & Stage Presets (1 / 5 / 10 / 12 / General) */}
+        {/* Top Row: Period Selector & Consolidated vs Single-Month Switch */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 pb-3.5 border-b border-[#DFE6F0] dark:border-[#233452]">
-          <div className="lg:col-span-4 flex items-center gap-2">
+          <div className="lg:col-span-5 flex items-center gap-2">
             <select
               value={targetMonth}
               onChange={(e) => {
@@ -334,43 +413,78 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
             </select>
           </div>
 
-          <div className="lg:col-span-8 flex flex-wrap items-center gap-1.5 bg-[#EFF3F9]/85 dark:bg-[#17243C]/80 border border-[#DFE6F0] dark:border-[#233452] rounded-xl p-1">
-            {STAGE_OPTIONS.map((stage) => {
-              const active = selectedStage === stage.id;
-              const isTodayCycle =
-                typeof stage.id === 'number' &&
-                DUE_REMINDER_SCHEDULE_DAYS.includes(stage.id) &&
-                targetMonth === dhakaTarget.billingMonth &&
-                targetYear === dhakaTarget.billingYear &&
-                dhakaTarget.milestone?.milestoneDay === stage.id;
-
-              return (
-                <button
-                  key={String(stage.id)}
-                  type="button"
-                  onClick={() => setSelectedStage(stage.id)}
-                  title={stage.hint}
-                  className={`flex-1 min-w-[78px] px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
-                    active
-                      ? 'bg-[#1D4ED8] text-white shadow-xs'
-                      : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white'
-                  }`}
-                >
-                  {isTodayCycle && (
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        active ? 'bg-white' : 'bg-emerald-500'
-                      }`}
-                    />
-                  )}
-                  <span>{stage.label}</span>
-                </button>
-              );
-            })}
+          <div className="lg:col-span-7 flex items-center gap-1.5 bg-[#EFF3F9]/85 dark:bg-[#17243C]/80 border border-[#DFE6F0] dark:border-[#233452] rounded-xl p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setIncludePreviousMonths(true);
+                setStatusFilter('all');
+                setFeedback(null);
+              }}
+              className={`flex-1 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
+                includePreviousMonths
+                  ? 'bg-[#1D4ED8] text-white shadow-xs'
+                  : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Combined: Prev Fines + Current</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIncludePreviousMonths(false);
+                setStatusFilter('all');
+                setFeedback(null);
+              }}
+              className={`flex-1 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                !includePreviousMonths
+                  ? 'bg-[#1D4ED8] text-white shadow-xs'
+                  : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white'
+              }`}
+            >
+              <span>{getMonthName(targetMonth)} Only</span>
+            </button>
           </div>
         </div>
 
-        {/* Metrics Summary Strip */}
+        {/* Stage Presets (1 / 5 / 10 / 12 / General) */}
+        <div className="flex flex-wrap items-center gap-1.5 bg-[#EFF3F9]/75 dark:bg-[#17243C]/70 border border-[#DFE6F0] dark:border-[#233452] rounded-xl p-1">
+          {STAGE_OPTIONS.map((stage) => {
+            const active = selectedStage === stage.id;
+            const isTodayCycle =
+              typeof stage.id === 'number' &&
+              DUE_REMINDER_SCHEDULE_DAYS.includes(stage.id) &&
+              targetMonth === dhakaTarget.billingMonth &&
+              targetYear === dhakaTarget.billingYear &&
+              dhakaTarget.milestone?.milestoneDay === stage.id;
+
+            return (
+              <button
+                key={String(stage.id)}
+                type="button"
+                onClick={() => setSelectedStage(stage.id)}
+                title={stage.hint}
+                className={`flex-1 min-w-[78px] px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
+                  active
+                    ? 'bg-white dark:bg-[#0D172B] text-[#1D4ED8] dark:text-[#60A5FA] shadow-xs border border-[#DFE6F0] dark:border-[#233452]'
+                    : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white'
+                }`}
+              >
+                {isTodayCycle && (
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      active ? 'bg-emerald-500' : 'bg-emerald-500/80'
+                    }`}
+                  />
+                )}
+                <span>{stage.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 4-Metric Summary Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div className="px-3 py-2.5 rounded-xl bg-[#EFF3F9]/70 dark:bg-[#17243C]/70 border border-[#DFE6F0] dark:border-[#233452]">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-[#4E5E78] dark:text-[#9BB0CD] block">
@@ -379,29 +493,41 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
             <span className="text-sm font-bold text-[#0F1B2E] dark:text-[#F3F6FC] font-mono tabular-nums mt-0.5 block">
               {selectedTargets.length} / {unpaidTargets.length}
             </span>
+            <span className="text-[10px] text-[#4E5E78] dark:text-[#9BB0CD] tabular-nums">
+              {multiMonthCount} multi-month
+            </span>
           </div>
           <div className="px-3 py-2.5 rounded-xl bg-[#EFF3F9]/70 dark:bg-[#17243C]/70 border border-[#DFE6F0] dark:border-[#233452]">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-[#4E5E78] dark:text-[#9BB0CD] block">
-              Selected Pending
+              Principal Due
+            </span>
+            <span className="text-sm font-bold text-[#0F1B2E] dark:text-[#F3F6FC] font-mono tabular-nums mt-0.5 block">
+              {formatBDT(selectedPrincipalTotal)}
+            </span>
+            <span className="text-[10px] text-[#4E5E78] dark:text-[#9BB0CD]">
+              Monthly installments
+            </span>
+          </div>
+          <div className="px-3 py-2.5 rounded-xl bg-[#EFF3F9]/70 dark:bg-[#17243C]/70 border border-[#DFE6F0] dark:border-[#233452]">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#4E5E78] dark:text-[#9BB0CD] block">
+              Accrued Fines
+            </span>
+            <span className="text-sm font-bold text-amber-600 dark:text-amber-400 font-mono tabular-nums mt-0.5 block">
+              {formatBDT(selectedFineTotal)}
+            </span>
+            <span className="text-[10px] text-[#4E5E78] dark:text-[#9BB0CD]">
+              ৳50/share late fine
+            </span>
+          </div>
+          <div className="px-3 py-2.5 rounded-xl bg-[#EFF3F9]/70 dark:bg-[#17243C]/70 border border-[#DFE6F0] dark:border-[#233452]">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#4E5E78] dark:text-[#9BB0CD] block">
+              Grand Payable
             </span>
             <span className="text-sm font-bold text-rose-600 dark:text-rose-400 font-mono tabular-nums mt-0.5 block">
-              {formatBDT(selectedPendingTotal)}
+              {formatBDT(selectedGrandTotal)}
             </span>
-          </div>
-          <div className="px-3 py-2.5 rounded-xl bg-[#EFF3F9]/70 dark:bg-[#17243C]/70 border border-[#DFE6F0] dark:border-[#233452]">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#4E5E78] dark:text-[#9BB0CD] block">
-              Email Reachable
-            </span>
-            <span className="text-sm font-bold text-[#1D4ED8] dark:text-[#60A5FA] font-mono tabular-nums mt-0.5 block">
-              {selectedEmailList.length} member{selectedEmailList.length === 1 ? '' : 's'}
-            </span>
-          </div>
-          <div className="px-3 py-2.5 rounded-xl bg-[#EFF3F9]/70 dark:bg-[#17243C]/70 border border-[#DFE6F0] dark:border-[#233452]">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#4E5E78] dark:text-[#9BB0CD] block">
-              WhatsApp Sent
-            </span>
-            <span className="text-sm font-bold text-[#15803D] dark:text-[#4ADE80] font-mono tabular-nums mt-0.5 block">
-              {whatsappSentIds.size} / {whatsappContactCount}
+            <span className="text-[10px] text-[#15803D] dark:text-[#4ADE80] tabular-nums">
+              {whatsappSentIds.size} WA · {selectedEmailList.length} Email
             </span>
           </div>
         </div>
@@ -439,13 +565,18 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
               />
             </div>
 
-            <div className="flex items-center gap-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl p-1">
+            <div className="flex items-center gap-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl p-1 overflow-x-auto">
               {(
                 [
                   { id: 'all', label: `All (${unpaidTargets.length})` },
-                  { id: 'unpaid', label: `Unpaid (${unpaidCountOnly})` },
-                  { id: 'partial', label: `Partial (${partialCountOnly})` },
-                ] as const
+                  ...(includePreviousMonths
+                    ? [
+                        { id: 'multi_month' as const, label: `Multi-Month (${multiMonthCount})` },
+                        { id: 'current_only' as const, label: `Current Only (${currentOnlyCount})` },
+                      ]
+                    : []),
+                  { id: 'partial', label: `Partial (${partialCount})` },
+                ] as { id: ArrearsFilter; label: string }[]
               ).map((tab) => (
                 <button
                   key={tab.id}
@@ -472,16 +603,17 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
           </div>
         )}
 
-        {/* Unpaid Members Checklist Table */}
+        {/* Consolidated Unpaid Members Checklist Table */}
         <div className="border border-[#DFE6F0] dark:border-[#233452] rounded-xl overflow-hidden">
-          <div className="max-h-56 overflow-y-auto divide-y divide-[#DFE6F0] dark:divide-[#233452] bg-white dark:bg-[#0D172B]">
+          <div className="max-h-60 overflow-y-auto divide-y divide-[#DFE6F0] dark:divide-[#233452] bg-white dark:bg-[#0D172B]">
             {unpaidTargets.length === 0 ? (
               <div className="py-8 px-4 text-center text-[#4E5E78] dark:text-[#9BB0CD] space-y-1.5">
                 <CheckCircle2 className="w-7 h-7 text-emerald-500 mx-auto" />
                 <p className="font-semibold text-[#0F1B2E] dark:text-slate-100">
-                  Everyone has paid for {getMonthName(targetMonth)} {targetYear}!
+                  Everyone has paid for {getMonthName(targetMonth)} {targetYear}
+                  {includePreviousMonths ? ' and previous months' : ''}!
                 </p>
-                <p className="text-[11px]">Zero unpaid members remain for this billing cycle.</p>
+                <p className="text-[11px]">Zero unpaid dues or pending fines remain.</p>
               </div>
             ) : filteredTargets.length === 0 ? (
               <div className="py-7 px-4 text-center text-[#4E5E78] dark:text-[#9BB0CD]">
@@ -491,6 +623,7 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
               filteredTargets.map((target) => {
                 const isChecked = selectedIds.has(target.member.id);
                 const isWaSent = whatsappSentIds.has(target.member.id);
+                const isRowCopied = copiedMemberId === target.member.id;
                 const hasPhone = (target.member.phone || '').replace(/\D/g, '').length >= 10;
 
                 return (
@@ -502,12 +635,12 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
                         : 'hover:bg-[#EFF3F9]/40 dark:hover:bg-[#17243C]/40 opacity-75'
                     }`}
                   >
-                    <label className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+                    <label className="flex items-start gap-3 min-w-0 flex-1 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={isChecked}
                         onChange={() => toggleSelectMember(target.member.id)}
-                        className="w-4 h-4 rounded border-[#CBD5E1] dark:border-[#334155] text-[#1D4ED8] focus:ring-[#1D4ED8] cursor-pointer shrink-0"
+                        className="mt-1 w-4 h-4 rounded border-[#CBD5E1] dark:border-[#334155] text-[#1D4ED8] focus:ring-[#1D4ED8] cursor-pointer shrink-0"
                       />
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 truncate">
@@ -517,23 +650,76 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
                           <span className="font-semibold text-[#0F1B2E] dark:text-[#F3F6FC] truncate">
                             {target.member.full_name}
                           </span>
+                          {target.allUnpaidMonths.length > 1 && (
+                            <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400 tabular-nums shrink-0">
+                              · {target.allUnpaidMonths.length} months
+                            </span>
+                          )}
                         </div>
-                        <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] truncate mt-0.5">
-                          {target.sharesCount} {target.sharesCount === 1 ? 'share' : 'shares'}
-                          {target.member.email ? ` · ${target.member.email}` : ' · No email'}
+
+                        <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] truncate mt-0.5 tabular-nums">
+                          {target.hasPreviousArrears ? (
+                            <>
+                              <span>
+                                Prev {target.previousMonths.length}m:{' '}
+                                {formatBDT(target.previousPrincipalOutstanding)}
+                                {target.previousFineOutstanding > 0
+                                  ? ` + ${formatBDT(target.previousFineOutstanding)} fine`
+                                  : ''}
+                              </span>
+                              {target.hasCurrentDue ? (
+                                <span>
+                                  {' · '}
+                                  {getMonthName(target.billingMonth).slice(0, 3)}:{' '}
+                                  {formatBDT(target.currentPrincipalOutstanding)}
+                                </span>
+                              ) : (
+                                <span> · Current cycle paid</span>
+                              )}
+                            </>
+                          ) : (
+                            <>
+                              <span>
+                                {target.sharesCount} {target.sharesCount === 1 ? 'share' : 'shares'}
+                                {target.currentFineOutstanding > 0
+                                  ? ` · Incl. ${formatBDT(target.currentFineOutstanding)} fine`
+                                  : ` · ${getMonthName(target.billingMonth)} ${target.billingYear}`}
+                              </span>
+                            </>
+                          )}
                         </p>
                       </div>
                     </label>
 
-                    <div className="flex items-center gap-3 shrink-0">
-                      <div className="text-right tabular-nums">
-                        <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
-                          {formatBDT(target.principalOutstanding)}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="text-right tabular-nums mr-1">
+                        <span className="font-mono font-bold text-rose-600 dark:text-rose-400 block leading-tight">
+                          {formatBDT(target.grandTotalOutstanding)}
                         </span>
-                        <p className="text-[10px] text-[#4E5E78] dark:text-[#9BB0CD] capitalize">
-                          {target.status}
-                        </p>
+                        <span className="text-[10px] text-[#4E5E78] dark:text-[#9BB0CD]">
+                          {target.grandFineOutstanding > 0
+                            ? `${formatBDT(target.grandPrincipalOutstanding)} + ${formatBDT(
+                                target.grandFineOutstanding
+                              )} জরিমানা`
+                            : target.status === 'partial'
+                            ? 'Partial due'
+                            : `${target.sharesCount} share${target.sharesCount === 1 ? '' : 's'}`}
+                        </span>
                       </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleCopyIndividualNotice(target.member.id)}
+                        title="Copy personalized notice for this member"
+                        className="p-1.5 rounded-lg text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] transition-colors cursor-pointer"
+                      >
+                        {isRowCopied ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+
                       <a
                         href={buildWhatsAppDueReminderUrl({
                           target,
@@ -552,7 +738,7 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
                         }`}
                         title={
                           hasPhone
-                            ? 'Open WhatsApp with pre-filled personal notice'
+                            ? 'Open WhatsApp with full consolidated breakdown'
                             : 'Open WhatsApp share text (no phone saved)'
                         }
                       >
@@ -571,7 +757,7 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
           </div>
         </div>
 
-        {/* Custom Note + Collapsible Message Preview */}
+        {/* Custom Note + Live Preview */}
         {unpaidTargets.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
@@ -587,12 +773,12 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
                   {copiedMessage ? (
                     <>
                       <Check className="w-3 h-3 text-emerald-500" />
-                      <span>Copied Text</span>
+                      <span>Copied Sample</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3 h-3" />
-                      <span>Copy Text</span>
+                      <span>Copy Sample</span>
                     </>
                   )}
                 </button>
@@ -618,10 +804,13 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
 
             {showPreview && (
               <div className="p-3 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] space-y-1.5 text-[11px]">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-[#1D4ED8] dark:text-[#60A5FA]">
+                  {previewCopy.label}
+                </div>
                 <div className="font-bold text-[#0F1B2E] dark:text-white">
                   Subject: {previewCopy.subject}
                 </div>
-                <pre className="whitespace-pre-wrap font-sans text-[#4E5E78] dark:text-slate-300 leading-relaxed">
+                <pre className="whitespace-pre-wrap font-sans text-[#4E5E78] dark:text-slate-300 leading-relaxed max-h-48 overflow-y-auto">
                   {previewCopy.body}
                 </pre>
               </div>
