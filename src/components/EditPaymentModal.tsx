@@ -1,7 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MonthlyDue } from '../types';
 import { useClubData } from '../hooks/useClubData';
-import { FISCAL_YEARS, MONTH_NAMES, formatBDT, getMonthName } from '../utils/formatters';
+import {
+  FISCAL_YEARS,
+  MONTH_NAMES,
+  PAYMENT_METHOD_OPTIONS,
+  formatBDT,
+  getMonthName,
+  normalizePaymentMethod,
+} from '../utils/formatters';
 import {
   calculateDueBreakdown,
   FINE_PER_SHARE,
@@ -36,6 +43,7 @@ export const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ due, onClose
   const [finePaid, setFinePaid] = useState<number>(0);
   const [fineWaived, setFineWaived] = useState<boolean>(false);
   const [paidDate, setPaidDate] = useState<string>('');
+  const [paymentMethod, setPaymentMethod] = useState<string>('Cash');
   const [notes, setNotes] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -76,6 +84,7 @@ export const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ due, onClose
     setPaidDate(
       due.paid_at ? due.paid_at.substring(0, 10) : new Date().toISOString().substring(0, 10)
     );
+    setPaymentMethod(normalizePaymentMethod(due.payment_method));
     setNotes(due.notes || '');
     setFeedback(null);
     setLoading(false);
@@ -129,6 +138,7 @@ export const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ due, onClose
       fine_paid: fineWaived ? 0 : Number(finePaid),
       fine_paid_at: finePaidTimestamp,
       fine_waived: fineWaived,
+      payment_method: paymentMethod,
       notes: notes.trim() || null,
     });
 
@@ -409,7 +419,7 @@ export const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ due, onClose
             </div>
           </div>
 
-          {/* Date & Notes */}
+          {/* Date, Method & Notes */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
@@ -425,16 +435,46 @@ export const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ due, onClose
 
             <div>
               <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
-                Notes
+                Method
               </label>
-              <input
-                type="text"
-                placeholder="Cash / bKash / TrxID"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
-              />
+              <select
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value)}
+                className="w-full px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
+              >
+                {PAYMENT_METHOD_OPTIONS.map((opt) => (
+                  <option
+                    key={opt}
+                    value={opt}
+                    className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-[#F3F6FC]"
+                  >
+                    {opt}
+                  </option>
+                ))}
+                {!PAYMENT_METHOD_OPTIONS.includes(paymentMethod as (typeof PAYMENT_METHOD_OPTIONS)[number]) &&
+                  paymentMethod && (
+                    <option
+                      value={paymentMethod}
+                      className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-[#F3F6FC]"
+                    >
+                      {paymentMethod}
+                    </option>
+                  )}
+              </select>
             </div>
+          </div>
+
+          <div>
+            <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
+              Notes
+            </label>
+            <input
+              type="text"
+              placeholder="Cash / bKash / Nagad / Rocket / TrxID"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+            />
           </div>
 
           <div className="flex justify-end gap-2.5 pt-3 border-t border-[#DFE6F0] dark:border-[#233452]">

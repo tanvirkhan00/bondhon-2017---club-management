@@ -1,13 +1,25 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useClubData } from '../../hooks/useClubData';
-import { FISCAL_YEARS, formatBDT, formatDate, getMonthName, MONTH_NAMES } from '../../utils/formatters';
+import {
+  FISCAL_YEARS,
+  PAYMENT_METHOD_OPTIONS,
+  formatBDT,
+  formatDate,
+  getMonthName,
+  MONTH_NAMES,
+  normalizePaymentMethod,
+} from '../../utils/formatters';
 import { calculateDueBreakdown } from '../../utils/fineCalculator';
 import { StatusBadge } from '../../components/StatusBadge';
 import { MetricCard } from '../../components/MetricCard';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
-import { buildPaymentReceiptPayload, downloadPaymentReceiptImage } from '../../utils/receiptGenerator';
+import {
+  buildPaymentReceiptPayload,
+  downloadPaymentReceiptImage,
+  resolvePaymentMethod,
+} from '../../utils/receiptGenerator';
 import { useAuth } from '../../hooks/useAuth';
 import crestImage from '../../assets/images/bondhon_club_crest_1793703027252.jpg';
 import { MonthlyDue } from '../../types';
@@ -39,6 +51,7 @@ export const AdminPaymentHistory: React.FC = () => {
   const [selectedYearFilter, setSelectedYearFilter] = useState<string>('all');
   const [selectedMonthFilter, setSelectedMonthFilter] = useState<string>('all');
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('all');
+  const [selectedMethodFilter, setSelectedMethodFilter] = useState<string>('all');
   const [selectedMemberFilter, setSelectedMemberFilter] = useState<string>('all');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [recordModalOpen, setRecordModalOpen] = useState(false);
@@ -76,9 +89,13 @@ export const AdminPaymentHistory: React.FC = () => {
         const matchYear = selectedYearFilter === 'all' || due.year === Number(selectedYearFilter);
         const matchMonth = selectedMonthFilter === 'all' || due.month === Number(selectedMonthFilter);
         const matchStatus = selectedStatusFilter === 'all' || due.status === selectedStatusFilter;
+        const resolvedMethod = normalizePaymentMethod(resolvePaymentMethod(due));
+        const matchMethod =
+          selectedMethodFilter === 'all' ||
+          (due.status !== 'unpaid' && resolvedMethod === selectedMethodFilter);
         const matchMember = selectedMemberFilter === 'all' || due.member_id === selectedMemberFilter;
 
-        return matchSearch && matchYear && matchMonth && matchStatus && matchMember;
+        return matchSearch && matchYear && matchMonth && matchStatus && matchMethod && matchMember;
       })
       .sort((a, b) => {
         if (a.paid_at && b.paid_at) {
@@ -92,6 +109,7 @@ export const AdminPaymentHistory: React.FC = () => {
     selectedYearFilter,
     selectedMonthFilter,
     selectedStatusFilter,
+    selectedMethodFilter,
     selectedMemberFilter,
   ]);
 
@@ -130,13 +148,14 @@ export const AdminPaymentHistory: React.FC = () => {
       columns: [
         { header: 'Billing Cycle', weight: 1.2, align: 'left' },
         { header: 'Code', weight: 0.9, align: 'left', mono: true },
-        { header: 'Member Name', weight: 1.8, align: 'left' },
-        { header: 'Due (BDT)', weight: 1.0, align: 'right', mono: true },
-        { header: 'Paid (BDT)', weight: 1.1, align: 'right', mono: true },
-        { header: 'Fine Paid', weight: 0.9, align: 'right', mono: true },
-        { header: 'Outstanding', weight: 1.1, align: 'right', mono: true },
-        { header: 'Status', weight: 0.8, align: 'center' },
-        { header: 'Paid Date', weight: 1.0, align: 'left', mono: true },
+        { header: 'Member Name', weight: 1.7, align: 'left' },
+        { header: 'Due (BDT)', weight: 0.95, align: 'right', mono: true },
+        { header: 'Paid (BDT)', weight: 1.0, align: 'right', mono: true },
+        { header: 'Fine Paid', weight: 0.85, align: 'right', mono: true },
+        { header: 'Outstanding', weight: 1.0, align: 'right', mono: true },
+        { header: 'Status', weight: 0.75, align: 'center' },
+        { header: 'Method', weight: 0.95, align: 'left' },
+        { header: 'Paid Date', weight: 0.95, align: 'left', mono: true },
       ],
       rows: filteredRecords.map((d) => {
         const bd = calculateDueBreakdown(d, d.member?.shares_count);
@@ -149,6 +168,7 @@ export const AdminPaymentHistory: React.FC = () => {
           bd.finePaid > 0 ? `BDT ${Math.round(bd.finePaid).toLocaleString('en-US')}` : '-',
           bd.totalOutstanding > 0 ? `BDT ${Math.round(bd.totalOutstanding).toLocaleString('en-US')}` : '-',
           d.status.toUpperCase(),
+          bd.totalPaid > 0 ? resolvePaymentMethod(d) : '-',
           d.paid_at ? formatDate(d.paid_at) : 'Unpaid',
         ];
       }),
@@ -159,6 +179,7 @@ export const AdminPaymentHistory: React.FC = () => {
     selectedMonthFilter !== 'all' &&
     selectedMemberFilter === 'all' &&
     selectedStatusFilter === 'all' &&
+    selectedMethodFilter === 'all' &&
     !searchQuery.trim();
 
   const effectiveTarget = isSingleMonthScope
@@ -253,7 +274,7 @@ export const AdminPaymentHistory: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
             <select
               value={selectedYearFilter}
               onChange={(e) => {
@@ -297,12 +318,26 @@ export const AdminPaymentHistory: React.FC = () => {
             </select>
 
             <select
+              value={selectedMethodFilter}
+              onChange={(e) => {
+                setSelectedMethodFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+            >
+              <option key="method-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Methods</option>
+              {PAYMENT_METHOD_OPTIONS.map((m) => (
+                <option key={`method-${m}`} value={m} className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">{m}</option>
+              ))}
+            </select>
+
+            <select
               value={selectedMemberFilter}
               onChange={(e) => {
                 setSelectedMemberFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 truncate focus:outline-hidden cursor-pointer"
+              className="col-span-2 sm:col-span-1 px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 truncate focus:outline-hidden cursor-pointer"
             >
               <option key="member-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Members ({members.length})</option>
               {members.map((m, idx) => (
@@ -380,7 +415,7 @@ export const AdminPaymentHistory: React.FC = () => {
                           {due.member?.full_name}
                         </Link>
                         {due.notes && (
-                          <span className="block text-[10px] text-[#4E5E78] truncate max-w-[180px]">
+                          <span className="block text-[10px] text-[#4E5E78] dark:text-slate-400 truncate max-w-[180px]">
                             {due.notes}
                           </span>
                         )}
@@ -392,7 +427,7 @@ export const AdminPaymentHistory: React.FC = () => {
 
                       <td className="py-3 px-4 text-right font-mono tabular-nums text-[#92600A] dark:text-[#F0C56E]">
                         {due.fine_waived ? (
-                          <span className="text-[10px] text-[#4E5E78]">Waived</span>
+                          <span className="text-[10px] text-[#4E5E78] dark:text-slate-400">Waived</span>
                         ) : bd.fineDue > 0 ? (
                           <span>
                             {formatBDT(bd.fineDue)}
@@ -420,7 +455,12 @@ export const AdminPaymentHistory: React.FC = () => {
                       </td>
 
                       <td className="py-3 px-4 font-mono text-[#4E5E78] dark:text-slate-400 whitespace-nowrap tabular-nums">
-                        {due.paid_at ? formatDate(due.paid_at) : '—'}
+                        <span>{due.paid_at ? formatDate(due.paid_at) : '—'}</span>
+                        {bd.totalPaid > 0 && (
+                          <span className="block text-[10px] font-sans font-semibold text-[#60A5FA]">
+                            {resolvePaymentMethod(due)}
+                          </span>
+                        )}
                       </td>
 
                       <td className="py-3 px-4 text-right whitespace-nowrap">

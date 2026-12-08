@@ -30,7 +30,7 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
   onClose,
 }) => {
   const { canAccessAdmin, profile } = useAuth();
-  const { members } = useClubData();
+  const { members, myMemberRecord } = useClubData();
   const [downloading, setDownloading] = useState(false);
 
   const resolvedMember = useMemo(() => {
@@ -39,12 +39,14 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
       member ||
       due.member ||
       members.find((m) => m.id === due.member_id) ||
+      (myMemberRecord && myMemberRecord.id === due.member_id ? myMemberRecord : null) ||
       null
     );
-  }, [due, member, members]);
+  }, [due, member, members, myMemberRecord]);
 
-  // Receipts are visible strictly to Admin & Executive Viewer (Club President)
-  const isAuthorized = Boolean(due && canAccessAdmin);
+  // Receipts are visible strictly to Admin/Executive Viewer OR the member who owns the ledger entry
+  const isOwnerMember = Boolean(due && myMemberRecord && due.member_id === myMemberRecord.id);
+  const isAuthorized = Boolean(due && (canAccessAdmin || isOwnerMember));
 
   const hasSettledAmount = useMemo(() => {
     if (!due) return false;
@@ -88,7 +90,7 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
       isOpen={Boolean(due)}
       onClose={onClose}
       title="Official Payment Receipt"
-      subtitle={payload ? `PNG Image Receipt · #${payload.receiptNumber}` : 'Admin Receipt Verification'}
+      subtitle={payload ? `PNG Image Receipt · #${payload.receiptNumber}` : 'Official Receipt Verification'}
       icon={<Receipt className="w-4 h-4" />}
       maxWidthClass="max-w-2xl"
     >
@@ -97,7 +99,7 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
           <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
           <p className="text-sm font-semibold text-[#0F1B2E] dark:text-[#F3F6FC]">
             {!isAuthorized
-              ? 'Unauthorized: Payment receipts are available strictly to club administrators.'
+              ? 'Unauthorized: You can only view your own official payment receipts.'
               : 'Receipt unavailable for unpaid billing cycles.'}
           </p>
         </div>
@@ -107,7 +109,11 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#DFE6F0] dark:border-[#233452]">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">
               <CheckCircle2 className="w-4 h-4" />
-              <span>Verified Admin Ledger Receipt (PNG Image)</span>
+              <span>
+                {canAccessAdmin
+                  ? 'Verified Admin Ledger Receipt (PNG Image)'
+                  : 'Verified Club Ledger Receipt (PNG Image)'}
+              </span>
             </span>
 
             <div className="flex items-center gap-2">

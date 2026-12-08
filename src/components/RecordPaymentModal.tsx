@@ -540,6 +540,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 <option value="Cash" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-[#F3F6FC]">Cash</option>
                 <option value="bKash" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-[#F3F6FC]">bKash</option>
                 <option value="Nagad" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-[#F3F6FC]">Nagad</option>
+                <option value="Rocket" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-[#F3F6FC]">Rocket</option>
                 <option value="Bank Transfer" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-[#F3F6FC]">Bank Transfer</option>
               </select>
             </div>
@@ -552,7 +553,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
             </label>
             <input
               type="text"
-              placeholder="Receipt or TrxID (optional)"
+              placeholder="Receipt or bKash / Nagad / Rocket TrxID (optional)"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="w-full px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"

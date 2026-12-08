@@ -191,6 +191,7 @@ interface ClubDataContextType {
       fine_paid?: number;
       fine_paid_at?: string | null;
       fine_waived?: boolean;
+      payment_method?: string | null;
       notes?: string | null;
     }
   ) => Promise<{ success: boolean; error?: string }>;
@@ -204,6 +205,7 @@ interface ClubDataContextType {
     principalPaid?: number;
     waiveFine?: boolean;
     paidAt?: string;
+    paymentMethod?: string;
     notes?: string;
   }) => Promise<{ success: boolean; error?: string }>;
   waiveMemberFine: (
@@ -2640,6 +2642,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       fine_paid?: number;
       fine_paid_at?: string | null;
       fine_waived?: boolean;
+      payment_method?: string | null;
       notes?: string | null;
     }
   ) => {
@@ -2688,6 +2691,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       fine_paid: updates.fine_paid !== undefined ? updates.fine_paid : Number(target.fine_paid || 0),
       fine_paid_at: updates.fine_paid_at !== undefined ? updates.fine_paid_at : (target.fine_paid_at || null),
       fine_waived: updates.fine_waived !== undefined ? updates.fine_waived : Boolean(target.fine_waived),
+      payment_method: updates.payment_method !== undefined ? updates.payment_method : (target.payment_method || null),
       notes: updates.notes !== undefined ? updates.notes : (target.notes || null),
     };
 
@@ -2815,6 +2819,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     principalPaid?: number;
     waiveFine?: boolean;
     paidAt?: string;
+    paymentMethod?: string;
     notes?: string;
   }) => {
     if (!isAdmin) {
@@ -2853,6 +2858,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       finePaid: nextFinePaid,
       fineWaived: Boolean(params.waiveFine),
       paidAt: timestamp,
+      paymentMethod: params.paymentMethod || existing?.payment_method || 'Cash',
       notes: params.notes,
     });
   };

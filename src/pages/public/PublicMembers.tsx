@@ -81,7 +81,7 @@ export const PublicMembers: React.FC = () => {
             </span>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0F1B33] dark:text-white flex flex-wrap items-baseline gap-3">
               <span>সদস্য ডিরেক্টরি</span>
-              <span className="text-sm sm:text-base font-mono font-semibold text-[#4E5E78]">
+              <span className="text-sm sm:text-base font-mono font-semibold text-[#4E5E78] dark:text-slate-400">
                 ({publicMembers.length} Active Members)
               </span>
             </h1>
@@ -198,7 +198,7 @@ export const PublicMembers: React.FC = () => {
           <p className="font-bold text-[#0F1B33] dark:text-slate-200 text-base">
             কোনো সদস্য খুঁজে পাওয়া যায়নি
           </p>
-          <p className="text-xs text-[#4E5E78] mt-1">
+          <p className="text-xs text-[#4E5E78] dark:text-slate-400 mt-1">
             অনুগ্রহ করে সঠিক নাম, কোড বা রক্তের গ্রুপ দিয়ে পুনরায় চেষ্টা করুন।
           </p>
         </div>

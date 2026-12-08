@@ -3,7 +3,15 @@ import { Link } from 'react-router-dom';
 import { useClubData } from '../../hooks/useClubData';
 import { useAuth } from '../../hooks/useAuth';
 import { MonthlyDue } from '../../types';
-import { FISCAL_YEARS, formatBDT, formatDate, getMonthName, MONTH_NAMES } from '../../utils/formatters';
+import {
+  FISCAL_YEARS,
+  MONTH_NAMES,
+  PAYMENT_METHOD_OPTIONS,
+  formatBDT,
+  formatDate,
+  getMonthName,
+  normalizePaymentMethod,
+} from '../../utils/formatters';
 import {
   buildMemberCompleteLedger,
   calculateDueBreakdown,
@@ -58,6 +66,7 @@ export const AdminFines: React.FC = () => {
   const [formPaidDate, setFormPaidDate] = useState<string>(
     new Date().toISOString().substring(0, 10)
   );
+  const [formPaymentMethod, setFormPaymentMethod] = useState<string>('Cash');
   const [formNotes, setFormNotes] = useState<string>('');
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
@@ -234,6 +243,7 @@ export const AdminFines: React.FC = () => {
       setFormFinePaid(suggestedFine);
       setFormPrincipalPaid(principalDue);
       setFormClearPrincipal(existing.status !== 'paid');
+      setFormPaymentMethod(normalizePaymentMethod(existing.payment_method));
     } else {
       const isLate = isAfterMonthDeadline(formMonth, formYear);
       const suggestedFine = isLate ? standardFine : standardFine;
@@ -241,6 +251,7 @@ export const AdminFines: React.FC = () => {
       setFormFinePaid(suggestedFine);
       setFormPrincipalPaid(principalDue);
       setFormClearPrincipal(true);
+      setFormPaymentMethod('Cash');
     }
   }, [modalOpen, formMemberId, formMonth, formYear, members, monthlyDues]);
 
@@ -250,10 +261,12 @@ export const AdminFines: React.FC = () => {
       setFormMemberId(due.member_id);
       setFormMonth(due.month);
       setFormYear(due.year);
+      setFormPaymentMethod(normalizePaymentMethod(due.payment_method));
     } else {
       setFormMemberId(memberId || members[0]?.id || '');
       setFormMonth(selectedMonth);
       setFormYear(selectedYear);
+      setFormPaymentMethod('Cash');
     }
     setFormPaidDate(new Date().toISOString().substring(0, 10));
     setFormNotes('');
@@ -275,6 +288,7 @@ export const AdminFines: React.FC = () => {
       clearPrincipal: formClearPrincipal,
       principalPaid: formClearPrincipal ? Number(formPrincipalPaid) : undefined,
       paidAt: formPaidDate ? new Date(formPaidDate).toISOString() : new Date().toISOString(),
+      paymentMethod: formPaymentMethod,
       notes: formNotes.trim() || 'Fine & due settlement',
     });
 
@@ -842,16 +856,37 @@ export const AdminFines: React.FC = () => {
               </div>
               <div>
                 <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
-                  Notes
+                  Method
                 </label>
-                <input
-                  type="text"
-                  placeholder="Cash / bKash / Reference"
-                  value={formNotes}
-                  onChange={(e) => setFormNotes(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
-                />
+                <select
+                  value={formPaymentMethod}
+                  onChange={(e) => setFormPaymentMethod(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
+                >
+                  {PAYMENT_METHOD_OPTIONS.map((opt) => (
+                    <option
+                      key={opt}
+                      value={opt}
+                      className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100"
+                    >
+                      {opt}
+                    </option>
+                  ))}
+                </select>
               </div>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
+                Notes
+              </label>
+              <input
+                type="text"
+                placeholder="Cash / bKash / Nagad / Rocket / Reference"
+                value={formNotes}
+                onChange={(e) => setFormNotes(e.target.value)}
+                className="w-full px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+              />
             </div>
 
             <div className="flex justify-end gap-2.5 pt-3 border-t border-[#DFE6F0] dark:border-[#233452]">

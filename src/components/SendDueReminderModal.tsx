@@ -798,7 +798,7 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
               maxLength={350}
               value={customNote}
               onChange={(e) => setCustomNote(e.target.value)}
-              placeholder="e.g. Please send bKash or Sonali Bank deposit slip to Treasurer before 8 PM."
+              placeholder="e.g. Please send bKash, Nagad, Rocket or Sonali Bank deposit slip to Treasurer before 8 PM."
               className="w-full px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-[#F3F6FC] placeholder:text-[#4E5E78]/70 dark:placeholder:text-[#9BB0CD]/60 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
             />
 

@@ -442,6 +442,7 @@ export function buildDueReminderCopy(params: {
     ``,
     `বন্ধুত্ব সমবায় সমিতি (Bondhon 2017)-এর ${periodLabel} মাসের কিস্তি (${amtText}) এখনো বকেয়া রয়েছে।`,
     `সমিতির নিয়ম অনুযায়ী জরিমানা (${fineText}) এড়াতে আগামী ${deadlineLabel}-এর মধ্যে আপনার কিস্তি পরিশোধ করার জন্য বিশেষভাবে অনুরোধ করা যাচ্ছে।`,
+    `💳 পরিশোধ মাধ্যম: 01959948542 (bKash/Nagad/Rocket · খরচসহ) অথবা সোনালী ব্যাংক: 2102201027292`,
     params.customNote?.trim() ? `\nঅতিরিক্ত বার্তা: ${params.customNote.trim()}` : '',
     ``,
     `আপনার হিসাব ও রসিদ দেখতে লগইন করুন: https://bondon2017.netlify.app/login`,
@@ -600,6 +601,7 @@ export function buildConsolidatedDueReminderCopy(params: {
   }
 
   lines.push(``);
+  lines.push(`💳 পরিশোধ মাধ্যম: 01959948542 (bKash/Nagad/Rocket · খরচসহ) অথবা সোনালী ব্যাংক: 2102201027292`);
   lines.push(`আপনার বিস্তারিত হিসাব ও রসিদ দেখতে লগইন করুন:`);
   lines.push(`https://bondon2017.netlify.app/login`);
   lines.push(``);
@@ -876,6 +878,7 @@ export function buildGroupPre12thNoticeText(params: {
   }
 
   lines.push(``);
+  lines.push(`💳 পরিশোধ মাধ্যম: 01959948542 (bKash/Nagad/Rocket · খরচসহ) অথবা সোনালী ব্যাংক: 2102201027292`);
   lines.push(`পেমেন্টের পর বিস্তারিত হিসাব ও রসিদ দেখতে লগইন করুন:`);
   lines.push(`https://bondon2017.netlify.app/login`);
   lines.push(``);
@@ -980,6 +983,7 @@ export function buildPost12thArrearsGroupNote(params: {
   }
 
   lines.push(``);
+  lines.push(`💳 পরিশোধ মাধ্যম: 01959948542 (bKash/Nagad/Rocket · খরচসহ) অথবা সোনালী ব্যাংক: 2102201027292`);
   lines.push(`অনুগ্রহ করে দ্রুত বকেয়া পরিশোধ করুন এবং আপনার হিসাব যাচাই করুন:`);
   lines.push(`https://bondon2017.netlify.app/login`);
   lines.push(``);

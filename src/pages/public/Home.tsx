@@ -186,7 +186,7 @@ export const Home: React.FC = () => {
                     <span className="text-xs font-bold text-[#0F1B33] dark:text-white block">
                       চরচান্দা খাসমহল বাজার
                     </span>
-                    <span className="text-[11px] text-[#4E5E78] block">
+                    <span className="text-[11px] text-[#4E5E78] dark:text-slate-400 block">
                       সমিতির স্থায়ী কার্যালয়
                     </span>
                   </div>
@@ -199,7 +199,7 @@ export const Home: React.FC = () => {
                     <span className="text-[11px] font-bold text-[#0F1B33] dark:text-white block">
                       স্বচ্ছ আর্থিক হিসাব
                     </span>
-                    <span className="text-[10px] text-[#4E5E78] block">
+                    <span className="text-[10px] text-[#4E5E78] dark:text-slate-400 block">
                       যাচাইকৃত ডিজিটাল লেজার
                     </span>
                   </div>
@@ -336,7 +336,7 @@ export const Home: React.FC = () => {
                           <h3 className="text-sm font-bold text-[#0F1B33] dark:text-white truncate">
                             {top.full_name}
                           </h3>
-                          <span className="text-[11px] font-mono text-[#4E5E78] block">
+                          <span className="text-[11px] font-mono text-[#4E5E78] dark:text-slate-400 block">
                             {top.member_code} · {top.fined_months} মাস
                           </span>
                         </div>
@@ -405,8 +405,9 @@ export const Home: React.FC = () => {
         {/* Clean Executive Cards (Zero pill sandwiches) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {executiveMembers.map((officer) => (
-            <div
+            <Link
               key={officer.id}
+              to={`/members/${encodeURIComponent(officer.member_code)}`}
               className="surface-card surface-card-hover rounded-2xl p-5 flex items-center gap-4 group"
             >
               <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-full overflow-hidden ring-2 ring-[#D6AC62] bg-[#0F1B33] shrink-0">
@@ -432,10 +433,10 @@ export const Home: React.FC = () => {
                   {officer.full_name}
                 </h3>
                 <p className="text-xs text-[#4E5E78] dark:text-slate-400">
-                  কার্যনির্বাহী পরিষদ · সক্রিয় সদস্য
+                  কার্যনির্বাহী পরিষদ · প্রোফাইল দেখুন
                 </p>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </RevealSection>
@@ -583,9 +584,10 @@ export const Home: React.FC = () => {
             const isExec = member.designation && !member.designation.toLowerCase().startsWith('member');
 
             return (
-              <div
+              <Link
                 key={member.id}
-                className="surface-card surface-card-hover rounded-2xl p-4 text-center flex flex-col items-center"
+                to={`/members/${encodeURIComponent(member.member_code)}`}
+                className="surface-card surface-card-hover rounded-2xl p-4 text-center flex flex-col items-center group"
               >
                 <div
                   className={`w-16 h-16 rounded-full overflow-hidden mb-3 bg-slate-100 dark:bg-[#17243C] ${
@@ -606,11 +608,11 @@ export const Home: React.FC = () => {
                   )}
                 </div>
 
-                <span className="font-mono text-[10px] text-[#4E5E78] font-bold">
+                <span className="font-mono text-[10px] text-[#4E5E78] dark:text-slate-400 font-bold">
                   {member.member_code}
                 </span>
 
-                <h4 className="font-bold text-[#0F1B33] dark:text-slate-100 text-xs truncate max-w-full mt-0.5">
+                <h4 className="font-bold text-[#0F1B33] dark:text-slate-100 text-xs truncate max-w-full mt-0.5 group-hover:text-[#1D4ED8] dark:group-hover:text-[#60A5FA] transition-colors">
                   {member.full_name}
                 </h4>
 
@@ -621,7 +623,7 @@ export const Home: React.FC = () => {
                 >
                   {isExec ? member.designation?.split('(')[0] : 'সদস্য'}
                 </span>
-              </div>
+              </Link>
             );
           })}
         </div>
@@ -730,7 +732,7 @@ export const Home: React.FC = () => {
 
             <div className="p-4 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between gap-3">
               <div>
-                <span className="text-[11px] text-[#4E5E78] block">মোবাইল ব্যাংকিং নম্বর</span>
+                <span className="text-[11px] text-[#4E5E78] dark:text-slate-400 block">মোবাইল ব্যাংকিং নম্বর</span>
                 <span className="text-xl sm:text-2xl font-extrabold font-mono text-[#0F1B33] dark:text-white tracking-wide tabular-nums">
                   01959948542
                 </span>
@@ -777,7 +779,7 @@ export const Home: React.FC = () => {
 
             <div className="p-4 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <span className="text-[11px] text-[#4E5E78] block">ব্যাংক অ্যাকাউন্ট নম্বর</span>
+                <span className="text-[11px] text-[#4E5E78] dark:text-slate-400 block">ব্যাংক অ্যাকাউন্ট নম্বর</span>
                 <span className="text-xl sm:text-2xl font-extrabold font-mono text-[#0369A1] dark:text-[#38BDF8] tracking-wide tabular-nums block truncate">
                   2102201027292
                 </span>
@@ -803,13 +805,13 @@ export const Home: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#4E5E78] dark:text-slate-400">
               <div>
-                <span className="text-[#4E5E78] block text-[11px]">শাখা (Branch)</span>
+                <span className="text-[#4E5E78] dark:text-slate-400 block text-[11px]">শাখা (Branch)</span>
                 <span className="font-semibold text-[#0F1B2E] dark:text-slate-200">
                   Bhedarganj Branch, Shariatpur
                 </span>
               </div>
               <div>
-                <span className="text-[#4E5E78] block text-[11px]">অ্যাকাউন্ট নাম (Account Name)</span>
+                <span className="text-[#4E5E78] dark:text-slate-400 block text-[11px]">অ্যাকাউন্ট নাম (Account Name)</span>
                 <span className="font-semibold text-[#0F1B2E] dark:text-slate-200">
                   jafor saikot dhali tanvir khan
                 </span>

@@ -13,7 +13,15 @@ import { PersonalBirthdayWishCard } from '../../components/PersonalBirthdayWishC
 import { MemberUpcomingBirthdayCard } from '../../components/MemberUpcomingBirthdayCard';
 import { MemberAnalyticsChart } from '../../components/MemberAnalyticsChart';
 import { DashboardClock } from '../../components/DashboardClock';
+import { PaymentReceiptModal } from '../../components/PaymentReceiptModal';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
+import {
+  buildPaymentReceiptPayload,
+  downloadPaymentReceiptImage,
+  resolvePaymentMethod,
+} from '../../utils/receiptGenerator';
+import crestImage from '../../assets/images/bondhon_club_crest_1793703027252.jpg';
+import { MonthlyDue } from '../../types';
 import {
   User,
   CheckCircle2,
@@ -33,6 +41,8 @@ import {
   FileText,
   SlidersHorizontal,
   Facebook,
+  Receipt,
+  ImageDown,
 } from 'lucide-react';
 
 type DeskTab = 'profile' | 'security' | 'treasurer';
@@ -75,6 +85,7 @@ export const MemberProfile: React.FC = () => {
   const [noticeMessage, setNoticeMessage] = useState('');
   const [noticeSending, setNoticeSending] = useState(false);
   const [noticeFeedback, setNoticeFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [receiptDue, setReceiptDue] = useState<MonthlyDue | null>(null);
 
   useEffect(() => {
     setPhoneInput(myMemberRecord?.phone || '');
@@ -704,7 +715,7 @@ export const MemberProfile: React.FC = () => {
             {deskTab === 'treasurer' && (
               <form onSubmit={handleSendNotice} className="space-y-4">
                 <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] leading-relaxed">
-                  Send a payment confirmation note, bKash/Bank TrxID, or correction request directly to the Club Treasurer dashboard.
+                  Send a payment confirmation note, bKash / Nagad / Rocket / Bank TrxID, or correction request directly to the Club Treasurer dashboard.
                 </p>
 
                 <div>
@@ -716,7 +727,7 @@ export const MemberProfile: React.FC = () => {
                     rows={3}
                     value={noticeMessage}
                     onChange={(e) => setNoticeMessage(e.target.value)}
-                    placeholder="e.g. Sent Nov installment ৳500 via bKash TrxID 9X8Y7Z..."
+                    placeholder="e.g. Sent Nov installment ৳500 via bKash / Nagad / Rocket TrxID 9X8Y7Z..."
                     className="w-full px-3 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
                   />
                 </div>
@@ -778,18 +789,20 @@ export const MemberProfile: React.FC = () => {
                   <th className="py-3 px-4 font-semibold text-right">Outstanding</th>
                   <th className="py-3 px-4 font-semibold text-center">Status</th>
                   <th className="py-3 px-4 font-semibold">Paid Date</th>
+                  <th className="py-3 px-4 font-semibold text-right">Receipt</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#DFE6F0] dark:divide-[#233452]">
                 {recentDues.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-10 text-center text-[#4E5E78] dark:text-[#9BB0CD]">
+                    <td colSpan={8} className="py-10 text-center text-[#4E5E78] dark:text-[#9BB0CD]">
                       No billing records available.
                     </td>
                   </tr>
                 ) : (
                   recentDues.map((d) => {
                     const bd = calculateDueBreakdown(d, myMemberRecord.shares_count);
+                    const methodLabel = bd.totalPaid > 0 ? resolvePaymentMethod(d) : null;
                     return (
                       <tr key={d.id} className="hover:bg-[#EFF3F9]/60 dark:hover:bg-[#17243C]/60 transition-colors">
                         <td className="py-3 px-4 font-semibold text-[#0F1B33] dark:text-white whitespace-nowrap">
@@ -821,8 +834,44 @@ export const MemberProfile: React.FC = () => {
                         <td className="py-3 px-4 text-center whitespace-nowrap">
                           <StatusBadge status={d.status} size="sm" />
                         </td>
-                        <td className="py-3 px-4 font-mono text-[#4E5E78] dark:text-[#9BB0CD] whitespace-nowrap">
-                          {d.paid_at ? formatDate(d.paid_at) : '—'}
+                        <td className="py-3 px-4 font-mono text-[#4E5E78] dark:text-[#9BB0CD] whitespace-nowrap tabular-nums">
+                          <span>{d.paid_at ? formatDate(d.paid_at) : '—'}</span>
+                          {methodLabel && (
+                            <span className="block text-[10px] font-sans font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+                              {methodLabel}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                          {bd.totalPaid > 0 ? (
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const payload = buildPaymentReceiptPayload(
+                                    d,
+                                    myMemberRecord,
+                                    'Authorized Club Treasurer'
+                                  );
+                                  downloadPaymentReceiptImage(payload, crestImage);
+                                }}
+                                className="p-1.5 text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 dark:hover:bg-[#60A5FA]/15 rounded-lg cursor-pointer"
+                                title="Download Receipt Image (PNG)"
+                              >
+                                <ImageDown className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setReceiptDue(d)}
+                                className="p-1.5 text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#0369A1]/10 dark:hover:bg-[#38BDF8]/15 rounded-lg cursor-pointer"
+                                title="Preview / Print Official Receipt"
+                              >
+                                <Receipt className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-[#4E5E78] dark:text-slate-500">—</span>
+                          )}
                         </td>
                       </tr>
                     );
@@ -833,6 +882,12 @@ export const MemberProfile: React.FC = () => {
           </div>
         </div>
       </section>
+
+      <PaymentReceiptModal
+        due={receiptDue}
+        member={myMemberRecord}
+        onClose={() => setReceiptDue(null)}
+      />
     </PageTransition>
   );
 };

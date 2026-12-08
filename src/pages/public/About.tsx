@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { useClubData } from '../../hooks/useClubData';
 import { PageTransition, RevealSection } from '../../components/ui/MotionPrimitives';
 import {
   Compass,
@@ -15,15 +16,35 @@ import {
 } from 'lucide-react';
 import crestImage from '../../assets/images/bondhon_club_crest_1793703027252.jpg';
 
+const FALLBACK_COMMITTEE = [
+  { role: 'সভাপতি (President)', keyword: 'president', excludeKeyword: 'vice', name: 'সৈকত ঢালী (Shaikot Dhali)', img: '/assets/aistudio/Soykot_f8261d98.jpg', note: 'প্রধান নির্বাহী' },
+  { role: 'সহ-সভাপতি (Vice President)', keyword: 'vice president', excludeKeyword: '', name: 'মুশফিকুর সালেহীন (Musfiqur Salehin)', img: '/assets/aistudio/Tanjim_8e20d7a3.jpg', note: 'নির্বাহী সমন্বয়ক' },
+  { role: 'সাধারণ সম্পাদক (General Secretary)', keyword: 'general secretary', excludeKeyword: '', name: 'জাফর মোল্লা (Jafor Molla)', img: '/assets/aistudio/Jafor_a1548d21.jpg', note: 'রেকর্ড ও প্রশাসন' },
+  { role: 'কোষাধ্যক্ষ (Treasurer)', keyword: 'treasurer', excludeKeyword: 'assistant', name: 'তানভীর খান (Tanvir Khan)', img: '/assets/aistudio/Tanvir_Khan_db922a3d.jpg', note: 'অর্থ ও হিসাব' },
+  { role: 'সহ-কোষাধ্যক্ষ (Assistant Treasurer)', keyword: 'assistant treasurer', excludeKeyword: '', name: 'অমিত ঘোষ (Amit Ghosh)', img: '/assets/aistudio/Amit_f054cc9a.jpg', note: 'আর্থিক নিরীক্ষা' },
+  { role: 'সাংগঠনিক সম্পাদক (Organizing Secretary)', keyword: 'organizing secretary', excludeKeyword: '', name: 'তানভীর আহমেদ (Tanvir Ahmed)', img: '/assets/aistudio/Tanbeer_Ahmed_6333333c.jpg', note: 'সাংগঠনিক দায়িত্ব' },
+];
+
 export const About: React.FC = () => {
-  const committee = [
-    { role: 'সভাপতি (President)', name: 'সৈকত ঢালী (Shaikot Dhali)', img: '/assets/aistudio/Soykot_f8261d98.jpg', note: 'প্রধান নির্বাহী' },
-    { role: 'সহ-সভাপতি (Vice President)', name: 'মুশফিকুর সালেহীন (Musfiqur Salehin)', img: '/assets/aistudio/Tanjim_8e20d7a3.jpg', note: 'নির্বাহী সমন্বয়ক' },
-    { role: 'সাধারণ সম্পাদক (General Secretary)', name: 'জাফর মোল্লা (Jafor Molla)', img: '/assets/aistudio/Jafor_a1548d21.jpg', note: 'রেকর্ড ও প্রশাসন' },
-    { role: 'কোষাধ্যক্ষ (Treasurer)', name: 'তানভীর খান (Tanvir Khan)', img: '/assets/aistudio/Tanvir_Khan_db922a3d.jpg', note: 'অর্থ ও হিসাব' },
-    { role: 'সহ-কোষাধ্যক্ষ (Assistant Treasurer)', name: 'অমিত ঘোষ (Amit Ghosh)', img: '/assets/aistudio/Amit_f054cc9a.jpg', note: 'আর্থিক নিরীক্ষা' },
-    { role: 'সাংগঠনিক সম্পাদক (Organizing Secretary)', name: 'তানভীর আহমেদ (Tanvir Ahmed)', img: '/assets/aistudio/Tanbeer_Ahmed_6333333c.jpg', note: 'সাংগঠনিক দায়িত্ব' },
-  ];
+  const { publicMembers } = useClubData();
+
+  const committee = useMemo(() => {
+    return FALLBACK_COMMITTEE.map((slot) => {
+      const matched = publicMembers.find((m) => {
+        const des = (m.designation || '').toLowerCase();
+        if (!des.includes(slot.keyword)) return false;
+        if (slot.excludeKeyword && des.includes(slot.excludeKeyword)) return false;
+        return true;
+      });
+      return {
+        role: matched?.designation || slot.role,
+        name: matched?.full_name || slot.name,
+        img: matched?.profile_image_url || slot.img,
+        note: slot.note,
+        memberCode: matched?.member_code || null,
+      };
+    });
+  }, [publicMembers]);
 
   const milestones = [
     {
@@ -107,7 +128,7 @@ export const About: React.FC = () => {
           </div>
         </div>
         <div className="md:col-span-8 space-y-4">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-[#4E5E78]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-[#4E5E78] dark:text-slate-400">
             <span className="flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
               স্থাপিত: ০১/০৪/২০২৪ ইং
@@ -192,35 +213,57 @@ export const About: React.FC = () => {
           <h2 className="text-2xl font-bold tracking-tight text-[#0F1B33] dark:text-white">
             বর্তমান ব্যবস্থাপনা কমিটি
           </h2>
-          <p className="text-xs sm:text-sm text-[#4E5E78]">
+          <p className="text-xs sm:text-sm text-[#4E5E78] dark:text-slate-400">
             গঠনতন্ত্রের ধারা ৩.১ অনুসারে নির্বাচিত কার্যনির্বাহী পরিষদ
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {committee.map((c) => (
-            <div
-              key={c.role}
-              className="surface-card surface-card-hover p-4 rounded-2xl flex items-center gap-3.5"
-            >
-              <img
-                src={c.img}
-                alt={c.name}
-                className="w-13 h-13 rounded-full object-cover ring-2 ring-[#D6AC62] shrink-0"
-              />
-              <div className="min-w-0 flex-1">
-                <span className="text-[11px] font-bold text-[#92600A] dark:text-[#F0C56E] block leading-tight truncate">
-                  {c.role}
-                </span>
-                <h3 className="text-sm font-bold text-[#0F1B33] dark:text-white truncate mt-0.5">
-                  {c.name}
-                </h3>
-                <span className="text-[11px] text-[#4E5E78] block">
-                  {c.note}
-                </span>
+          {committee.map((c) => {
+            const innerContent = (
+              <>
+                <img
+                  src={c.img}
+                  alt={c.name}
+                  loading="lazy"
+                  referrerPolicy="no-referrer"
+                  className="w-13 h-13 rounded-full object-cover ring-2 ring-[#D6AC62] shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <span className="text-[11px] font-bold text-[#92600A] dark:text-[#F0C56E] block leading-tight truncate">
+                    {c.role}
+                  </span>
+                  <h3 className="text-sm font-bold text-[#0F1B33] dark:text-white truncate mt-0.5 group-hover:text-[#1D4ED8] dark:group-hover:text-[#60A5FA] transition-colors">
+                    {c.name}
+                  </h3>
+                  <span className="text-[11px] text-[#4E5E78] dark:text-slate-400 block">
+                    {c.memberCode ? `${c.memberCode} · ${c.note}` : c.note}
+                  </span>
+                </div>
+              </>
+            );
+
+            if (c.memberCode) {
+              return (
+                <Link
+                  key={c.role}
+                  to={`/members/${encodeURIComponent(c.memberCode)}`}
+                  className="surface-card surface-card-hover p-4 rounded-2xl flex items-center gap-3.5 group"
+                >
+                  {innerContent}
+                </Link>
+              );
+            }
+
+            return (
+              <div
+                key={c.role}
+                className="surface-card surface-card-hover p-4 rounded-2xl flex items-center gap-3.5 group"
+              >
+                {innerContent}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </RevealSection>
 

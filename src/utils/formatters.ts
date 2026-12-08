@@ -15,6 +15,26 @@ export const SHORT_MONTH_NAMES = [
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
 ];
 
+export const PAYMENT_METHOD_OPTIONS = [
+  'Cash',
+  'bKash',
+  'Nagad',
+  'Rocket',
+  'Bank Transfer',
+] as const;
+
+export function normalizePaymentMethod(raw?: string | null): string {
+  const val = (raw || '').trim();
+  if (!val || val === 'Cash / Verified') return 'Cash';
+  const lower = val.toLowerCase();
+  if (lower === 'bkash') return 'bKash';
+  if (lower === 'nagad') return 'Nagad';
+  if (lower === 'rocket') return 'Rocket';
+  if (lower === 'bank' || lower === 'bank transfer' || lower === 'sonali bank') return 'Bank Transfer';
+  if (lower === 'cash') return 'Cash';
+  return val;
+}
+
 export function formatBDT(amount: number | string | null | undefined): string {
   const num = typeof amount === 'number' ? amount : Number(amount) || 0;
   return `৳${num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;

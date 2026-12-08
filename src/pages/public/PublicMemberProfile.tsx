@@ -137,7 +137,7 @@ export const PublicMemberProfile: React.FC = () => {
   if (!member && isLoading) {
     return (
       <PageTransition className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
-        <div className="surface-card rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 animate-pulse">
+        <div className="surface-card rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 opacity-80">
           <div className="lg:col-span-7 p-6 sm:p-10 space-y-6">
             <div className="flex flex-col sm:flex-row gap-6">
               <div className="w-36 h-44 rounded-2xl bg-[#EFF3F9] dark:bg-[#17243C]" />

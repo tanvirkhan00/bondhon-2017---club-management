@@ -73,7 +73,7 @@ export const Constitution: React.FC = () => {
               <Calendar className="w-4 h-4" />
             </div>
             <div>
-              <span className="text-[11px] text-[#4E5E78] block">সমিতি স্থাপনের তারিখ</span>
+              <span className="text-[11px] text-[#4E5E78] dark:text-slate-400 block">সমিতি স্থাপনের তারিখ</span>
               <span className="text-xs font-bold text-[#0F1B33] dark:text-white font-mono">০১/০৪/২০২৪ ইং</span>
             </div>
           </div>
@@ -83,7 +83,7 @@ export const Constitution: React.FC = () => {
               <MapPin className="w-4 h-4" />
             </div>
             <div>
-              <span className="text-[11px] text-[#4E5E78] block">সমিতির কার্যালয় / ঠিকানা</span>
+              <span className="text-[11px] text-[#4E5E78] dark:text-slate-400 block">সমিতির কার্যালয় / ঠিকানা</span>
               <span className="text-xs font-bold text-[#0F1B33] dark:text-white">চরচান্দা খাসমহল বাজার</span>
             </div>
           </div>
@@ -93,7 +93,7 @@ export const Constitution: React.FC = () => {
               <AlertTriangle className="w-4 h-4" />
             </div>
             <div>
-              <span className="text-[11px] text-[#4E5E78] block">মাসিক কিস্তি জমাদানের শেষ সময়</span>
+              <span className="text-[11px] text-[#4E5E78] dark:text-slate-400 block">মাসিক কিস্তি জমাদানের শেষ সময়</span>
               <span className="text-xs font-bold text-[#0F1B33] dark:text-white">প্রতি মাসের ১২ তারিখ (বিলম্ব ফি ৫০৳)</span>
             </div>
           </div>
@@ -247,7 +247,7 @@ export const Constitution: React.FC = () => {
                       {role.title}
                     </span>
                     <div className="text-sm font-bold text-[#0F1B33] dark:text-white mt-0.5">{role.name}</div>
-                    <span className="text-[11px] text-[#4E5E78]">{role.desc}</span>
+                    <span className="text-[11px] text-[#4E5E78] dark:text-slate-400">{role.desc}</span>
                   </div>
                 ))}
               </div>
@@ -309,7 +309,7 @@ export const Constitution: React.FC = () => {
                   <p className="text-xs sm:text-sm font-semibold text-[#0F1B33] dark:text-white mt-1">
                     সদস্যরা প্রতি মাসে ১২ তারিখের মধ্যে সঞ্চয় কিস্তি জমা দেবেন।
                   </p>
-                  <p className="text-[11px] text-[#4E5E78] mt-1">
+                  <p className="text-[11px] text-[#4E5E78] dark:text-slate-400 mt-1">
                     বর্তমান নির্ধারিত মাসিক সঞ্চয়: ৫০০/- (পাঁচশত টাকা)।
                   </p>
                 </div>

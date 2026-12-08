@@ -382,7 +382,7 @@ export const ClubGroupNoticeStudio: React.FC<ClubGroupNoticeStudioProps> = ({
                 setIsCustomEdited(false);
               }}
               maxLength={240}
-              placeholder="Optional Treasurer note (e.g. bKash or Sonali Bank slip instructions)..."
+              placeholder="Optional Treasurer note (e.g. bKash, Nagad, Rocket or Sonali Bank slip instructions)..."
               className="w-full px-3 py-2 text-xs bg-[#09101D]/80 border border-[#233452] rounded-xl text-[#F3F6FC] placeholder:text-[#9BB0CD]/60 focus:outline-hidden focus:border-[#1D4ED8]"
             />
           </div>

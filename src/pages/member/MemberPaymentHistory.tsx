@@ -5,8 +5,16 @@ import { calculateDueBreakdown } from '../../utils/fineCalculator';
 import { StatusBadge } from '../../components/StatusBadge';
 import { MetricCard } from '../../components/MetricCard';
 import { DashboardClock } from '../../components/DashboardClock';
+import { PaymentReceiptModal } from '../../components/PaymentReceiptModal';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
-import { History, Search, Wallet, CheckCircle2, Coins, AlertCircle } from 'lucide-react';
+import {
+  buildPaymentReceiptPayload,
+  downloadPaymentReceiptImage,
+  resolvePaymentMethod,
+} from '../../utils/receiptGenerator';
+import crestImage from '../../assets/images/bondhon_club_crest_1793703027252.jpg';
+import { MonthlyDue } from '../../types';
+import { History, Search, Wallet, CheckCircle2, Coins, AlertCircle, Receipt, ImageDown } from 'lucide-react';
 
 export const MemberPaymentHistory: React.FC = () => {
   const { myDues, myMemberRecord } = useClubData();
@@ -16,6 +24,7 @@ export const MemberPaymentHistory: React.FC = () => {
   const [selectedMonthFilter, setSelectedMonthFilter] = useState<string>('all');
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('all');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
+  const [receiptDue, setReceiptDue] = useState<MonthlyDue | null>(null);
 
   const years = useMemo(() => {
     const set = new Set<number>(FISCAL_YEARS);
@@ -34,9 +43,15 @@ export const MemberPaymentHistory: React.FC = () => {
       .filter((d) => {
         const monthName = getMonthName(d.month).toLowerCase();
         const yearStr = String(d.year);
+        const methodStr = resolvePaymentMethod(d).toLowerCase();
+        const notesStr = (d.notes || '').toLowerCase();
+        const q = searchQuery.toLowerCase().trim();
         const matchSearch =
-          monthName.includes(searchQuery.toLowerCase()) ||
-          yearStr.includes(searchQuery);
+          !q ||
+          monthName.includes(q) ||
+          yearStr.includes(searchQuery.trim()) ||
+          methodStr.includes(q) ||
+          notesStr.includes(q);
 
         const matchYear = selectedYearFilter === 'all' || d.year === Number(selectedYearFilter);
         const matchMonth = selectedMonthFilter === 'all' || d.month === Number(selectedMonthFilter);
@@ -120,13 +135,13 @@ export const MemberPaymentHistory: React.FC = () => {
       <div className="surface-card p-4 rounded-2xl space-y-3">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#4E5E78] absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-[#4E5E78] dark:text-[#9BB0CD] absolute left-3 top-2.5" />
             <input
               type="text"
-              placeholder="Search by month or year (e.g. November or 2026)..."
+              placeholder="Search by month, year, or method (e.g. Rocket, bKash)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+              className="w-full pl-9 pr-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 placeholder:text-[#4E5E78] dark:placeholder:text-[#9BB0CD]/70 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
             />
           </div>
 
@@ -180,7 +195,7 @@ export const MemberPaymentHistory: React.FC = () => {
       <div className="surface-card rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] border-b border-[#DFE6F0] dark:border-[#233452]">
+            <thead className="bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-[#9BB0CD] border-b border-[#DFE6F0] dark:border-[#233452]">
               <tr>
                 <th className="py-3 px-4 font-semibold">Period</th>
                 <th className="py-3 px-4 font-semibold text-right">Due (৳)</th>
@@ -189,18 +204,20 @@ export const MemberPaymentHistory: React.FC = () => {
                 <th className="py-3 px-4 font-semibold text-right">Outstanding (৳)</th>
                 <th className="py-3 px-4 font-semibold text-center">Status</th>
                 <th className="py-3 px-4 font-semibold">Payment Date</th>
+                <th className="py-3 px-4 font-semibold text-right">Receipt</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#DFE6F0] dark:divide-[#233452]">
               {filteredRecords.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-[#4E5E78]">
+                  <td colSpan={8} className="py-12 text-center text-[#4E5E78] dark:text-[#9BB0CD]">
                     No payment records found matching your filters.
                   </td>
                 </tr>
               ) : (
                 filteredRecords.map((d, idx) => {
                   const bd = calculateDueBreakdown(d, myMemberRecord?.shares_count);
+                  const methodLabel = bd.totalPaid > 0 ? resolvePaymentMethod(d) : null;
 
                   return (
                     <tr
@@ -209,9 +226,14 @@ export const MemberPaymentHistory: React.FC = () => {
                     >
                       <td className="py-3 px-4 font-semibold text-[#0F1B33] dark:text-white whitespace-nowrap">
                         {getMonthName(d.month)} {d.year}
+                        {d.notes && (
+                          <span className="block text-[10px] font-normal text-[#4E5E78] dark:text-[#9BB0CD] truncate max-w-[180px]">
+                            {d.notes}
+                          </span>
+                        )}
                       </td>
 
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-[#4E5E78]">
+                      <td className="py-3 px-4 text-right font-mono tabular-nums text-[#4E5E78] dark:text-slate-300">
                         {formatBDT(bd.principalDue)}
                       </td>
 
@@ -242,8 +264,45 @@ export const MemberPaymentHistory: React.FC = () => {
                         <StatusBadge status={d.status} size="sm" />
                       </td>
 
-                      <td className="py-3 px-4 font-mono text-[#4E5E78] whitespace-nowrap">
-                        {d.paid_at ? formatDate(d.paid_at) : 'Unpaid'}
+                      <td className="py-3 px-4 font-mono text-[#4E5E78] dark:text-[#9BB0CD] whitespace-nowrap tabular-nums">
+                        <span>{d.paid_at ? formatDate(d.paid_at) : 'Unpaid'}</span>
+                        {methodLabel && (
+                          <span className="block text-[10px] font-sans font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+                            {methodLabel}
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        {bd.totalPaid > 0 ? (
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const payload = buildPaymentReceiptPayload(
+                                  d,
+                                  myMemberRecord,
+                                  'Authorized Club Treasurer'
+                                );
+                                downloadPaymentReceiptImage(payload, crestImage);
+                              }}
+                              className="p-1.5 text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 dark:hover:bg-[#60A5FA]/15 rounded-lg cursor-pointer"
+                              title="Download Receipt Image (PNG)"
+                            >
+                              <ImageDown className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setReceiptDue(d)}
+                              className="p-1.5 text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#0369A1]/10 dark:hover:bg-[#38BDF8]/15 rounded-lg cursor-pointer"
+                              title="Preview / Print Official Receipt"
+                            >
+                              <Receipt className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-[#4E5E78] dark:text-slate-500">—</span>
+                        )}
                       </td>
                     </tr>
                   );
@@ -253,6 +312,12 @@ export const MemberPaymentHistory: React.FC = () => {
           </table>
         </div>
       </div>
+
+      <PaymentReceiptModal
+        due={receiptDue}
+        member={myMemberRecord}
+        onClose={() => setReceiptDue(null)}
+      />
     </PageTransition>
   );
 };
