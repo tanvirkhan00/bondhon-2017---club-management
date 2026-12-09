@@ -17,6 +17,8 @@ import {
   isAfterMonthDeadline,
 } from '../utils/fineCalculator';
 import { Modal } from './ui/Modal';
+import { ProofImageLinkField } from './ProofImageLinkField';
+import { isValidProofUrlInput } from '../utils/proofImageUtils';
 import {
   CheckCircle2,
   AlertCircle,
@@ -45,6 +47,7 @@ export const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ due, onClose
   const [paidDate, setPaidDate] = useState<string>('');
   const [paymentMethod, setPaymentMethod] = useState<string>('Cash');
   const [notes, setNotes] = useState<string>('');
+  const [proofImageUrl, setProofImageUrl] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -86,6 +89,7 @@ export const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ due, onClose
     );
     setPaymentMethod(normalizePaymentMethod(due.payment_method));
     setNotes(due.notes || '');
+    setProofImageUrl(due.proof_image_url || '');
     setFeedback(null);
     setLoading(false);
   }, [due]);
@@ -119,6 +123,13 @@ export const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ due, onClose
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!due || loading || feedback?.type === 'success') return;
+    if (!isValidProofUrlInput(proofImageUrl)) {
+      setFeedback({
+        type: 'error',
+        text: 'Please enter a valid http:// or https:// image proof link, or clear the field.',
+      });
+      return;
+    }
     setLoading(true);
     setFeedback(null);
 
@@ -140,6 +151,7 @@ export const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ due, onClose
       fine_waived: fineWaived,
       payment_method: paymentMethod,
       notes: notes.trim() || null,
+      proof_image_url: proofImageUrl.trim() || null,
     });
 
     setLoading(false);
@@ -476,6 +488,17 @@ export const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ due, onClose
               className="w-full px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
             />
           </div>
+
+          <ProofImageLinkField
+            value={proofImageUrl}
+            onChange={setProofImageUrl}
+            emphasized={paymentMethod === 'Bank Transfer' || Boolean(proofImageUrl.trim())}
+            label={
+              paymentMethod === 'Bank Transfer'
+                ? 'Bank Slip / Proof Image Link'
+                : 'Payment Proof Image Link (Optional URL)'
+            }
+          />
 
           <div className="flex justify-end gap-2.5 pt-3 border-t border-[#DFE6F0] dark:border-[#233452]">
             <button

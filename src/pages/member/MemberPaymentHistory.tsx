@@ -14,7 +14,8 @@ import {
 } from '../../utils/receiptGenerator';
 import crestImage from '../../assets/images/bondhon_club_crest_1793703027252.jpg';
 import { MonthlyDue } from '../../types';
-import { History, Search, Wallet, CheckCircle2, Coins, AlertCircle, Receipt, ImageDown } from 'lucide-react';
+import { ProofImageModal, ProofImagePreviewTarget } from '../../components/ProofImageModal';
+import { History, Search, Wallet, CheckCircle2, Coins, AlertCircle, Receipt, ImageDown, Image as ImageIcon } from 'lucide-react';
 
 export const MemberPaymentHistory: React.FC = () => {
   const { myDues, myMemberRecord } = useClubData();
@@ -25,6 +26,7 @@ export const MemberPaymentHistory: React.FC = () => {
   const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('all');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [receiptDue, setReceiptDue] = useState<MonthlyDue | null>(null);
+  const [proofPreview, setProofPreview] = useState<ProofImagePreviewTarget | null>(null);
 
   const years = useMemo(() => {
     const set = new Set<number>(FISCAL_YEARS);
@@ -274,31 +276,51 @@ export const MemberPaymentHistory: React.FC = () => {
                       </td>
 
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        {bd.totalPaid > 0 ? (
+                        {bd.totalPaid > 0 || d.proof_image_url ? (
                           <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const payload = buildPaymentReceiptPayload(
-                                  d,
-                                  myMemberRecord,
-                                  'Authorized Club Treasurer'
-                                );
-                                downloadPaymentReceiptImage(payload, crestImage);
-                              }}
-                              className="p-1.5 text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 dark:hover:bg-[#60A5FA]/15 rounded-lg cursor-pointer"
-                              title="Download Receipt Image (PNG)"
-                            >
-                              <ImageDown className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setReceiptDue(d)}
-                              className="p-1.5 text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#0369A1]/10 dark:hover:bg-[#38BDF8]/15 rounded-lg cursor-pointer"
-                              title="Preview / Print Official Receipt"
-                            >
-                              <Receipt className="w-3.5 h-3.5" />
-                            </button>
+                            {d.proof_image_url && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setProofPreview({
+                                    url: d.proof_image_url!,
+                                    title: `Payment Proof — ${getMonthName(d.month)} ${d.year}`,
+                                    subtitle: `${methodLabel || 'Payment'} · ${formatBDT(bd.totalPaid)}`,
+                                  })
+                                }
+                                className="p-1.5 text-[#92600A] dark:text-[#F0C56E] hover:bg-[#D6AC62]/15 rounded-lg cursor-pointer"
+                                title="View Payment Proof Image"
+                              >
+                                <ImageIcon className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            {bd.totalPaid > 0 && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const payload = buildPaymentReceiptPayload(
+                                      d,
+                                      myMemberRecord,
+                                      'Authorized Club Treasurer'
+                                    );
+                                    downloadPaymentReceiptImage(payload, crestImage);
+                                  }}
+                                  className="p-1.5 text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 dark:hover:bg-[#60A5FA]/15 rounded-lg cursor-pointer"
+                                  title="Download Receipt Image (PNG)"
+                                >
+                                  <ImageDown className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setReceiptDue(d)}
+                                  className="p-1.5 text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#0369A1]/10 dark:hover:bg-[#38BDF8]/15 rounded-lg cursor-pointer"
+                                  title="Preview / Print Official Receipt"
+                                >
+                                  <Receipt className="w-3.5 h-3.5" />
+                                </button>
+                              </>
+                            )}
                           </div>
                         ) : (
                           <span className="text-[#4E5E78] dark:text-slate-500">—</span>
@@ -317,6 +339,11 @@ export const MemberPaymentHistory: React.FC = () => {
         due={receiptDue}
         member={myMemberRecord}
         onClose={() => setReceiptDue(null)}
+      />
+
+      <ProofImageModal
+        target={proofPreview}
+        onClose={() => setProofPreview(null)}
       />
     </PageTransition>
   );

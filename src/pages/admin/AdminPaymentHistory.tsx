@@ -38,10 +38,12 @@ import {
   AlertCircle,
   Receipt,
   ImageDown,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { RecordPaymentModal } from '../../components/RecordPaymentModal';
 import { EditPaymentModal } from '../../components/EditPaymentModal';
 import { PaymentReceiptModal } from '../../components/PaymentReceiptModal';
+import { ProofImageModal, ProofImagePreviewTarget } from '../../components/ProofImageModal';
 
 export const AdminPaymentHistory: React.FC = () => {
   const { monthlyDues, members, selectedMonth, selectedYear, clubMonthlyTarget, deleteDueRecord, myMemberRecord } = useClubData();
@@ -57,6 +59,7 @@ export const AdminPaymentHistory: React.FC = () => {
   const [recordModalOpen, setRecordModalOpen] = useState(false);
   const [editDue, setEditDue] = useState<MonthlyDue | null>(null);
   const [receiptDue, setReceiptDue] = useState<MonthlyDue | null>(null);
+  const [proofPreview, setProofPreview] = useState<ProofImagePreviewTarget | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const pageSize = 15;
 
@@ -493,7 +496,24 @@ export const AdminPaymentHistory: React.FC = () => {
                             </>
                           )}
 
-                          {!canEditAdmin && bd.totalPaid <= 0 && (
+                          {due.proof_image_url && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setProofPreview({
+                                  url: due.proof_image_url!,
+                                  title: `Payment Proof — ${due.member?.full_name || 'Member'}`,
+                                  subtitle: `${getMonthName(due.month)} ${due.year} · ${resolvePaymentMethod(due)} · ${formatBDT(bd.totalPaid)}`,
+                                })
+                              }
+                              className="p-1.5 text-[#92600A] dark:text-[#F0C56E] hover:bg-[#D6AC62]/15 rounded-lg cursor-pointer"
+                              title="View Bank / Transfer Proof Image"
+                            >
+                              <ImageIcon className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+
+                          {!canEditAdmin && bd.totalPaid <= 0 && !due.proof_image_url && (
                             <span className="text-[#4E5E78] dark:text-slate-500">—</span>
                           )}
 
@@ -596,6 +616,9 @@ export const AdminPaymentHistory: React.FC = () => {
 
       {/* Printable / PDF Official Payment Receipt */}
       <PaymentReceiptModal due={receiptDue} onClose={() => setReceiptDue(null)} />
+
+      {/* Dynamic Proof Image Viewer */}
+      <ProofImageModal target={proofPreview} onClose={() => setProofPreview(null)} />
     </PageTransition>
   );
 };

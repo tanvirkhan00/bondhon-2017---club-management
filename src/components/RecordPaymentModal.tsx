@@ -17,6 +17,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Modal } from './ui/Modal';
 import { ModalLottie } from './ui/ModalLottie';
 import { PaymentReceiptModal } from './PaymentReceiptModal';
+import { ProofImageLinkField } from './ProofImageLinkField';
+import { isValidProofUrlInput } from '../utils/proofImageUtils';
 import { usePrefersReducedMotion } from './LoginLottieStage';
 import crestImage from '../assets/images/bondhon_club_crest_1793703027252.jpg';
 import { CheckCircle2, AlertCircle, CreditCard, Calendar, User, AlertTriangle, Loader2, Receipt, PlusCircle, ImageDown } from 'lucide-react';
@@ -53,6 +55,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   const [finePaid, setFinePaid] = useState<number>(0);
   const [paymentMethod, setPaymentMethod] = useState<string>('Cash');
   const [notes, setNotes] = useState<string>('');
+  const [proofImageUrl, setProofImageUrl] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [downloadingImage, setDownloadingImage] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -77,6 +80,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
     setMessage(null);
     setSavedDue(null);
     setReceiptModalOpen(false);
+    setProofImageUrl('');
     setLoading(false);
     const currentMembers = membersRef.current;
     if (initialMemberId) {
@@ -135,8 +139,17 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading || message?.type === 'success') return;
+    if (!isValidProofUrlInput(proofImageUrl)) {
+      setMessage({
+        type: 'error',
+        text: 'Please enter a valid http:// or https:// image proof link, or leave the link blank.',
+      });
+      return;
+    }
     setLoading(true);
     setMessage(null);
+
+    const cleanProofUrl = proofImageUrl.trim() || null;
 
     const res = await recordNewPayment({
       memberId,
@@ -149,6 +162,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
       paidAt: paidDate ? new Date(paidDate).toISOString() : new Date().toISOString(),
       paymentMethod,
       notes: notes.trim() ? `${paymentMethod} - ${notes.trim()}` : paymentMethod,
+      proofImageUrl: cleanProofUrl,
     });
 
     setLoading(false);
@@ -170,6 +184,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
         payment_method: paymentMethod,
         recorded_by_name: myMemberRecord?.full_name || profile?.full_name || 'Admin',
         notes: notes.trim() ? `${paymentMethod} - ${notes.trim()}` : paymentMethod,
+        proof_image_url: cleanProofUrl,
       };
       setSavedDue(res.due || fallbackDue);
       setMessage({
@@ -203,6 +218,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
     setMessage(null);
     setSavedDue(null);
     setNotes('');
+    setProofImageUrl('');
   };
 
   return (
@@ -559,6 +575,22 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               className="w-full px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
             />
           </div>
+
+          <ProofImageLinkField
+            value={proofImageUrl}
+            onChange={setProofImageUrl}
+            emphasized={paymentMethod === 'Bank Transfer'}
+            label={
+              paymentMethod === 'Bank Transfer'
+                ? 'Bank Slip / Proof Image Link (Recommended)'
+                : 'Payment Proof Image Link (Optional URL)'
+            }
+            helperText={
+              paymentMethod === 'Bank Transfer'
+                ? 'Paste the dynamic URL of the bank transfer slip or screenshot (ImgBB, Google Drive link, etc.) — no file upload.'
+                : 'Optionally attach a dynamic proof image link (bank slip or transfer screenshot URL).'
+            }
+          />
 
           {/* Action buttons */}
           <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-[#DFE6F0] dark:border-[#233452]">

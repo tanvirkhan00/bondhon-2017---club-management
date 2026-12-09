@@ -106,6 +106,7 @@ export interface MonthlyDue {
   receipt_number?: string | null;
   payment_method?: string | null;
   recorded_by_name?: string | null;
+  proof_image_url?: string | null;
   status: DueStatus;
   paid_at?: string | null;
   recorded_by?: string | null;
@@ -213,6 +214,7 @@ export interface BankDeposit {
   deposited_at: string;
   reference_no?: string | null;
   notes?: string | null;
+  proof_image_url?: string | null;
   recorded_by?: string | null;
   created_at?: string;
   updated_at?: string;
@@ -252,6 +254,18 @@ export interface TopFineContributor {
   fined_months: number;
 }
 
+export interface TopPaymentContributor {
+  member_id: string;
+  member_code: string;
+  full_name: string;
+  profile_image_url?: string | null;
+  designation?: string | null;
+  principal_paid: number;
+  fine_paid: number;
+  total_paid: number;
+  paid_months: number;
+}
+
 export interface PublicClubHighlights {
   totalPrincipalCollected: number;
   totalFineCollected: number;
@@ -268,5 +282,6 @@ export interface PublicClubHighlights {
   currentBankBalance: number;
   cashInHandBalance: number;
   topFineContributors: TopFineContributor[];
+  topPaymentContributors?: TopPaymentContributor[];
   updatedAt?: string;
 }

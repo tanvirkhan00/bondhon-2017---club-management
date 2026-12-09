@@ -3,6 +3,8 @@ import { BankDeposit, BankEntryType } from '../types';
 import { useClubData } from '../hooks/useClubData';
 import { formatBDT } from '../utils/formatters';
 import { Modal } from './ui/Modal';
+import { ProofImageLinkField } from './ProofImageLinkField';
+import { isValidProofUrlInput } from '../utils/proofImageUtils';
 import {
   Landmark,
   CheckCircle2,
@@ -81,6 +83,7 @@ export const BankEntryModal: React.FC<BankEntryModalProps> = ({
   const [depositedAt, setDepositedAt] = useState<string>(new Date().toISOString().substring(0, 10));
   const [referenceNo, setReferenceNo] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
+  const [proofImageUrl, setProofImageUrl] = useState<string>('');
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -115,6 +118,7 @@ export const BankEntryModal: React.FC<BankEntryModalProps> = ({
       setDepositedAt((editingEntry.deposited_at || new Date().toISOString()).substring(0, 10));
       setReferenceNo(editingEntry.reference_no || '');
       setNotes(editingEntry.notes || '');
+      setProofImageUrl(editingEntry.proof_image_url || '');
     } else {
       setEntryType(defaultEntryType);
       setAmount(defaultEntryType === 'deposit' && currentCashInHand > 0 ? currentCashInHand : 0);
@@ -127,6 +131,7 @@ export const BankEntryModal: React.FC<BankEntryModalProps> = ({
           ? 'Maintenance Charge'
           : ''
       );
+      setProofImageUrl('');
     }
   }, [isOpen, editingEntry, defaultEntryType]);
 
@@ -152,6 +157,13 @@ export const BankEntryModal: React.FC<BankEntryModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving || feedback?.type === 'success') return;
+    if (!isValidProofUrlInput(proofImageUrl)) {
+      setFeedback({
+        type: 'error',
+        text: 'Please enter a valid http:// or https:// image proof link, or clear the link field.',
+      });
+      return;
+    }
     setSaving(true);
     setFeedback(null);
 
@@ -162,6 +174,7 @@ export const BankEntryModal: React.FC<BankEntryModalProps> = ({
           deposited_at: depositedAt,
           reference_no: referenceNo || null,
           notes: notes || null,
+          proof_image_url: proofImageUrl.trim() || null,
         })
       : await addBankDeposit({
           entry_type: entryType,
@@ -169,6 +182,7 @@ export const BankEntryModal: React.FC<BankEntryModalProps> = ({
           deposited_at: depositedAt,
           reference_no: referenceNo,
           notes: notes,
+          proof_image_url: proofImageUrl.trim() || null,
         });
 
     setSaving(false);
@@ -369,6 +383,14 @@ export const BankEntryModal: React.FC<BankEntryModalProps> = ({
               className="w-full px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
             />
           </div>
+
+          <ProofImageLinkField
+            value={proofImageUrl}
+            onChange={setProofImageUrl}
+            emphasized={entryType === 'deposit'}
+            label="Bank Deposit Slip / Proof Image Link (Optional URL)"
+            helperText="Add a dynamic external image URL of the bank slip or receipt for permanent verification (no file upload)."
+          />
 
           <div className="flex justify-end gap-2.5 pt-3 border-t border-[#DFE6F0] dark:border-[#233452]">
             <button

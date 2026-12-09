@@ -56,7 +56,11 @@ const HOUR_TICKS = Array.from({ length: 12 }, (_, idx) => {
   };
 });
 
-export const DashboardClock: React.FC = memo(() => {
+interface DashboardClockProps {
+  className?: string;
+}
+
+export const DashboardClock: React.FC<DashboardClockProps> = memo(({ className = '' }) => {
   const [now, setNow] = useState<Date>(() => new Date());
   const [is24Hour, setIs24Hour] = useState<boolean>(() => {
     try {
@@ -172,7 +176,7 @@ export const DashboardClock: React.FC = memo(() => {
 
   return (
     <div
-      className="relative overflow-hidden rounded-2xl border border-[#DFE6F0] dark:border-[#243757] bg-gradient-to-br from-white via-[#F8FAFD] to-[#EEF3FB] dark:from-[#132038] dark:via-[#0E182B] dark:to-[#0A1221] shadow-[0_12px_32px_-16px_rgba(15,27,51,0.35)] px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 shrink-0 w-full lg:w-auto"
+      className={`relative overflow-hidden rounded-2xl border border-[#DFE6F0] dark:border-[#243757] bg-gradient-to-br from-white via-[#F8FAFD] to-[#EEF3FB] dark:from-[#132038] dark:via-[#0E182B] dark:to-[#0A1221] shadow-[0_12px_32px_-16px_rgba(15,27,51,0.35)] px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 shrink-0 w-full lg:w-auto ${className}`.trim()}
       aria-label={`${activeAreaLabel} live clock: ${displayHours}:${parts.minutes}:${parts.seconds}${
         is24Hour ? '' : ` ${parts.dayPeriod}`
       }, ${parts.dateLabel}`}

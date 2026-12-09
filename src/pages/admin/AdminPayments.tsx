@@ -23,10 +23,12 @@ import {
   Banknote,
   Users,
   BellRing,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { RecordPaymentModal } from '../../components/RecordPaymentModal';
 import { EditPaymentModal } from '../../components/EditPaymentModal';
 import { SendDueReminderModal } from '../../components/SendDueReminderModal';
+import { ProofImageModal, ProofImagePreviewTarget } from '../../components/ProofImageModal';
 
 export const AdminPayments: React.FC = () => {
   const {
@@ -57,6 +59,7 @@ export const AdminPayments: React.FC = () => {
 
   // Edit payment modal
   const [editDue, setEditDue] = useState<MonthlyDue | null>(null);
+  const [proofPreview, setProofPreview] = useState<ProofImagePreviewTarget | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   // Active dues for current month and year
@@ -449,7 +452,24 @@ export const AdminPayments: React.FC = () => {
                       </td>
 
                       <td className="py-3 px-4 font-mono text-[#4E5E78] dark:text-slate-400 whitespace-nowrap tabular-nums">
-                        {due.paid_at ? formatDate(due.paid_at) : '—'}
+                        <span>{due.paid_at ? formatDate(due.paid_at) : '—'}</span>
+                        {due.proof_image_url && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setProofPreview({
+                                url: due.proof_image_url!,
+                                title: `Payment Proof — ${due.member?.full_name || 'Member'}`,
+                                subtitle: `${getMonthName(due.month)} ${due.year} · ${formatBDT(bd.totalPaid)}`,
+                              })
+                            }
+                            className="mt-1 inline-flex items-center gap-1 text-[11px] font-sans font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                            title="View Bank / Payment Proof Image"
+                          >
+                            <ImageIcon className="w-3 h-3" />
+                            <span>Proof Link</span>
+                          </button>
+                        )}
                       </td>
 
                       {canEditAdmin && (
@@ -656,6 +676,8 @@ export const AdminPayments: React.FC = () => {
           />
         </>
       )}
+
+      <ProofImageModal target={proofPreview} onClose={() => setProofPreview(null)} />
     </PageTransition>
   );
 };

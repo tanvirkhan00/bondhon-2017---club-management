@@ -20,6 +20,7 @@ import {
   ExpenseCategory,
   ExpensePaymentSource,
   TopFineContributor,
+  TopPaymentContributor,
   PublicClubHighlights,
 } from '../types';
 import { getSupabaseClient, isSupabaseConfigured } from '../services/supabase/client';
@@ -53,6 +54,7 @@ import {
   isMemberUnpaidForPeriod,
 } from '../utils/dueReminderUtils';
 import { normalizeFacebookInput } from '../utils/socialUtils';
+import { sanitizeProofImageUrl } from '../utils/proofImageUtils';
 
 interface LogActivityParams {
   actorUserId?: string | null;
@@ -177,6 +179,7 @@ interface ClubDataContextType {
     paidAt?: string;
     paymentMethod?: string;
     notes?: string;
+    proofImageUrl?: string | null;
   }) => Promise<{ success: boolean; due?: MonthlyDue; error?: string }>;
   updateDueRecord: (
     dueId: string,
@@ -193,6 +196,7 @@ interface ClubDataContextType {
       fine_waived?: boolean;
       payment_method?: string | null;
       notes?: string | null;
+      proof_image_url?: string | null;
     }
   ) => Promise<{ success: boolean; error?: string }>;
   recordFinePayment: (params: {
@@ -221,6 +225,7 @@ interface ClubDataContextType {
     entry_type?: BankEntryType;
     reference_no?: string;
     notes?: string;
+    proof_image_url?: string | null;
   }) => Promise<{ success: boolean; error?: string }>;
   updateBankDeposit: (
     id: string,
@@ -230,6 +235,7 @@ interface ClubDataContextType {
       entry_type?: BankEntryType;
       reference_no?: string | null;
       notes?: string | null;
+      proof_image_url?: string | null;
     }
   ) => Promise<{ success: boolean; error?: string }>;
   deleteBankDeposit: (id: string) => Promise<{ success: boolean; error?: string }>;
@@ -272,6 +278,33 @@ const BANK_DEPOSITS_STORAGE_KEY = 'bondhon_local_bank_deposits_v1';
 const BANK_LOCAL_EXTRAS_KEY = 'bondhon_local_bank_extras_v1';
 const CLUB_EXPENSES_STORAGE_KEY = 'bondhon_local_club_expenses_v1';
 const PUBLIC_HIGHLIGHTS_CACHE_KEY = 'bondhon_public_highlights_v1';
+const PROOF_LINKS_STORAGE_KEY = 'bondhon_proof_links_v1';
+
+const readProofLinksMap = (): Record<string, string> => {
+  try {
+    const raw = localStorage.getItem(PROOF_LINKS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+};
+
+const writeProofLinkInStorage = (key: string, url: string | null) => {
+  const next = readProofLinksMap();
+  if (url) {
+    next[key] = url;
+  } else {
+    delete next[key];
+  }
+  try {
+    localStorage.setItem(PROOF_LINKS_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    /* ignore quota errors */
+  }
+  return next;
+};
 
 const buildReceiptNumber = (memberCode: string, month: number, year: number, suffix?: string) => {
   const cleanCode = (memberCode || 'BND').replace(/[^A-Z0-9]/gi, '').replace(/^BND/i, '');
@@ -295,6 +328,7 @@ const DEFAULT_PUBLIC_HIGHLIGHTS: PublicClubHighlights = {
   currentBankBalance: 0,
   cashInHandBalance: 0,
   topFineContributors: [],
+  topPaymentContributors: [],
 };
 
 export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -396,6 +430,10 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return [];
   });
 
+  const [proofLinksMap, setProofLinksMap] = useState<Record<string, string>>(() =>
+    readProofLinksMap()
+  );
+
   const [rpcPublicHighlights, setRpcPublicHighlights] = useState<PublicClubHighlights | null>(() => {
     const saved = localStorage.getItem(PUBLIC_HIGHLIGHTS_CACHE_KEY);
     if (saved) {
@@ -431,6 +469,9 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               parsed.cashInHandBalance !== undefined
                 ? Number(parsed.cashInHandBalance)
                 : netAvail - curBank,
+            topPaymentContributors: Array.isArray(parsed.topPaymentContributors)
+              ? (parsed.topPaymentContributors as TopPaymentContributor[])
+              : [],
           };
         }
       } catch { /* ignore */ }
@@ -744,6 +785,15 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                   fined_months: Number(c.fined_months || 0),
                 }))
               : [],
+            topPaymentContributors: Array.isArray(raw.topPaymentContributors)
+              ? (raw.topPaymentContributors as TopPaymentContributor[]).map((c) => ({
+                  ...c,
+                  principal_paid: Number(c.principal_paid || 0),
+                  fine_paid: Number(c.fine_paid || 0),
+                  total_paid: Number(c.total_paid || 0),
+                  paid_months: Number(c.paid_months || 0),
+                }))
+              : [],
             updatedAt: new Date().toISOString(),
           };
           setRpcPublicHighlights(normalized);
@@ -873,16 +923,27 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
   }, [user, isConfigured, refreshNotifications]);
 
-  // Combine dues with member details for convenience
+  // Combine dues with member details and local proof URL fallback
   const enrichedDues = useMemo(() => {
     const memberMap = new Map<string, Member>();
     members.forEach(m => memberMap.set(m.id, m));
 
-    return monthlyDues.map(due => ({
-      ...due,
-      member: memberMap.get(due.member_id),
+    return monthlyDues.map(due => {
+      const dueKey = `due:${due.member_id}:${due.year}:${due.month}`;
+      return {
+        ...due,
+        proof_image_url: due.proof_image_url || proofLinksMap[dueKey] || null,
+        member: memberMap.get(due.member_id),
+      };
+    });
+  }, [members, monthlyDues, proofLinksMap]);
+
+  const resolvedBankDeposits = useMemo(() => {
+    return bankDeposits.map((b) => ({
+      ...b,
+      proof_image_url: b.proof_image_url || proofLinksMap[`bank:${b.id}`] || null,
     }));
-  }, [members, monthlyDues]);
+  }, [bankDeposits, proofLinksMap]);
 
   // Active Member Private Record (strict matching — never exposes another member's data)
   const myMemberRecord = useMemo<Member | null>(() => {
@@ -1891,12 +1952,29 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       string,
       { totalFine: number; finedMonths: Set<string>; member?: Member }
     >();
+    const paymentByMember = new Map<
+      string,
+      { principalPaid: number; finePaid: number; paidMonths: Set<string>; member?: Member }
+    >();
 
     enrichedDues.forEach((d) => {
       const paid = Number(d.amount_paid || 0);
       const finePaid = Number(d.fine_paid || 0);
       totalPrincipalCollected += paid;
       totalFineCollected += finePaid;
+
+      if (paid > 0 || finePaid > 0) {
+        const payEntry = paymentByMember.get(d.member_id) || {
+          principalPaid: 0,
+          finePaid: 0,
+          paidMonths: new Set<string>(),
+          member: d.member || members.find((m) => m.id === d.member_id),
+        };
+        payEntry.principalPaid += paid;
+        payEntry.finePaid += finePaid;
+        payEntry.paidMonths.add(`${d.year}-${d.month}`);
+        paymentByMember.set(d.member_id, payEntry);
+      }
 
       if (finePaid > 0) {
         const entry = fineByMember.get(d.member_id) || {
@@ -1928,6 +2006,33 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         (a, b) =>
           b.total_fine_paid - a.total_fine_paid ||
           b.fined_months - a.fined_months ||
+          a.member_code.localeCompare(b.member_code)
+      )
+      .slice(0, 5);
+
+    const topPaymentContributors: TopPaymentContributor[] = Array.from(paymentByMember.entries())
+      .map(([memberId, info]) => {
+        const mem = info.member || members.find((m) => m.id === memberId);
+        return {
+          member_id: memberId,
+          member_code: mem?.member_code || '—',
+          full_name: mem?.full_name || 'Member',
+          profile_image_url: mem?.profile_image_url || null,
+          designation: mem?.designation || 'Member',
+          principal_paid: info.principalPaid,
+          fine_paid: info.finePaid,
+          total_paid: info.principalPaid + info.finePaid,
+          paid_months: info.paidMonths.size,
+          _isInactive: mem?.status === 'inactive',
+        };
+      })
+      .filter((c) => !c._isInactive && c.total_paid > 0)
+      .map(({ _isInactive, ...rest }) => rest)
+      .sort(
+        (a, b) =>
+          b.total_paid - a.total_paid ||
+          b.principal_paid - a.principal_paid ||
+          b.paid_months - a.paid_months ||
           a.member_code.localeCompare(b.member_code)
       )
       .slice(0, 5);
@@ -1981,6 +2086,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       currentBankBalance,
       cashInHandBalance,
       topFineContributors,
+      topPaymentContributors,
     };
   }, [enrichedDues, members, bankDeposits, clubExpenses]);
 
@@ -2269,6 +2375,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       msg.includes('receipt_number') ||
       msg.includes('payment_method') ||
       msg.includes('recorded_by_name') ||
+      msg.includes('proof_image_url') ||
       msg.includes('date_of_birth') ||
       msg.includes('blood_group') ||
       msg.includes('facebook_url') ||
@@ -2423,6 +2530,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     paidAt?: string;
     paymentMethod?: string;
     notes?: string;
+    proofImageUrl?: string | null;
   }) => {
     if (!isAdmin) {
       return { success: false, error: 'Unauthorized: Only Admins can record payments.' };
@@ -2458,6 +2566,11 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const receiptNo =
       existingDue?.receipt_number ||
       buildReceiptNumber(targetMember.member_code, params.month, params.year);
+    const cleanProofUrl =
+      params.proofImageUrl !== undefined
+        ? sanitizeProofImageUrl(params.proofImageUrl)
+        : existingDue?.proof_image_url || null;
+    const dueProofKey = `due:${params.memberId}:${params.year}:${params.month}`;
 
     const client = getSupabaseClient();
     if (supabaseSyncedMembers && client) {
@@ -2482,11 +2595,16 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           notes: params.notes || null,
         };
 
-        const fullPayload = {
+        const fullPayloadNoProof = {
           ...compatPayload,
           receipt_number: receiptNo,
           payment_method: methodLabel,
           recorded_by_name: adminName,
+        };
+
+        const fullPayload = {
+          ...fullPayloadNoProof,
+          proof_image_url: cleanProofUrl,
         };
 
         let { data, error: upsertErr } = await client
@@ -2494,6 +2612,16 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           .upsert(fullPayload, { onConflict: 'member_id,month,year' })
           .select()
           .single();
+
+        if (upsertErr && isMissingColumnError(upsertErr)) {
+          const retryNoProof = await client
+            .from('monthly_dues')
+            .upsert(fullPayloadNoProof, { onConflict: 'member_id,month,year' })
+            .select()
+            .single();
+          data = retryNoProof.data;
+          upsertErr = retryNoProof.error;
+        }
 
         if (upsertErr && isMissingColumnError(upsertErr)) {
           const retryCompat = await client
@@ -2528,6 +2656,8 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
         if (upsertErr) throw upsertErr;
 
+        setProofLinksMap(writeProofLinkInStorage(dueProofKey, cleanProofUrl));
+
         const updated: MonthlyDue = {
           ...(data as MonthlyDue),
           fine_due: (data as MonthlyDue).fine_due ?? fineDueVal,
@@ -2538,6 +2668,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           receipt_number: (data as MonthlyDue).receipt_number ?? receiptNo,
           payment_method: (data as MonthlyDue).payment_method ?? methodLabel,
           recorded_by_name: (data as MonthlyDue).recorded_by_name ?? adminName,
+          proof_image_url: (data as MonthlyDue).proof_image_url ?? cleanProofUrl,
           member: targetMember,
         };
         setMonthlyDues(prev => {
@@ -2565,6 +2696,8 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     }
 
+    setProofLinksMap(writeProofLinkInStorage(dueProofKey, cleanProofUrl));
+
     const existingIdx = monthlyDues.findIndex(
       d => d.member_id === params.memberId && d.month === params.month && d.year === params.year
     );
@@ -2583,6 +2716,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         receipt_number: receiptNo,
         payment_method: methodLabel,
         recorded_by_name: adminName,
+        proof_image_url: cleanProofUrl,
         status,
         paid_at: finalPaidAt,
         updated_at: new Date().toISOString(),
@@ -2609,6 +2743,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         receipt_number: receiptNo,
         payment_method: methodLabel,
         recorded_by_name: adminName,
+        proof_image_url: cleanProofUrl,
         status,
         paid_at: finalPaidAt,
         recorded_by: user?.id || 'admin',
@@ -2644,6 +2779,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       fine_waived?: boolean;
       payment_method?: string | null;
       notes?: string | null;
+      proof_image_url?: string | null;
     }
   ) => {
     if (!isAdmin) {
@@ -2673,6 +2809,12 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       status = 'unpaid';
     }
 
+    const cleanProofUrl =
+      updates.proof_image_url !== undefined
+        ? sanitizeProofImageUrl(updates.proof_image_url)
+        : target.proof_image_url || proofLinksMap[`due:${target.member_id}:${target.year}:${target.month}`] || null;
+    const dueProofKey = `due:${nextMemberId}:${nextYear}:${nextMonth}`;
+
     const basePayload = {
       member_id: nextMemberId,
       month: nextMonth,
@@ -2685,7 +2827,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       updated_at: new Date().toISOString(),
     };
 
-    const fullPayload = {
+    const fullPayloadNoProof = {
       ...basePayload,
       fine_due: updates.fine_due !== undefined ? updates.fine_due : Number(target.fine_due || 0),
       fine_paid: updates.fine_paid !== undefined ? updates.fine_paid : Number(target.fine_paid || 0),
@@ -2693,6 +2835,11 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       fine_waived: updates.fine_waived !== undefined ? updates.fine_waived : Boolean(target.fine_waived),
       payment_method: updates.payment_method !== undefined ? updates.payment_method : (target.payment_method || null),
       notes: updates.notes !== undefined ? updates.notes : (target.notes || null),
+    };
+
+    const fullPayload = {
+      ...fullPayloadNoProof,
+      proof_image_url: cleanProofUrl,
     };
 
     const conflicting = keyChanged
@@ -2718,6 +2865,17 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             .single();
 
           if (mergeErr && isMissingColumnError(mergeErr)) {
+            const retryNoProof = await client
+              .from('monthly_dues')
+              .update(fullPayloadNoProof)
+              .eq('id', conflicting.id)
+              .select()
+              .single();
+            mergedData = retryNoProof.data;
+            mergeErr = retryNoProof.error;
+          }
+
+          if (mergeErr && isMissingColumnError(mergeErr)) {
             const retry = await client
               .from('monthly_dues')
               .update(basePayload)
@@ -2731,6 +2889,8 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
           const { error: delErr } = await client.from('monthly_dues').delete().eq('id', dueId);
           if (delErr) throw delErr;
+
+          setProofLinksMap(writeProofLinkInStorage(dueProofKey, cleanProofUrl));
 
           setMonthlyDues(prev =>
             prev
@@ -2757,6 +2917,14 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           .eq('id', dueId);
 
         if (updErr && isMissingColumnError(updErr)) {
+          const retryNoProof = await client
+            .from('monthly_dues')
+            .update(fullPayloadNoProof)
+            .eq('id', dueId);
+          updErr = retryNoProof.error;
+        }
+
+        if (updErr && isMissingColumnError(updErr)) {
           const retry = await client
             .from('monthly_dues')
             .update(basePayload)
@@ -2765,6 +2933,8 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
 
         if (updErr) throw updErr;
+        setProofLinksMap(writeProofLinkInStorage(dueProofKey, cleanProofUrl));
+
         const nextDue: MonthlyDue = { ...target, ...fullPayload };
         setMonthlyDues(prev => prev.map(d => (d.id === dueId ? nextDue : d)));
 
@@ -2784,6 +2954,8 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         return { success: false, error: msg };
       }
     }
+
+    setProofLinksMap(writeProofLinkInStorage(dueProofKey, cleanProofUrl));
 
     const nextLocalDue: MonthlyDue = { ...target, ...fullPayload };
     if (conflicting) {
@@ -2937,6 +3109,12 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return err.code === '42703' || err.code === 'PGRST204' || msg.includes('entry_type');
   };
 
+  const isMissingProofImageColumnError = (err: { message?: string; code?: string } | null | undefined) => {
+    if (!err) return false;
+    const msg = (err.message || '').toLowerCase();
+    return err.code === '42703' || err.code === 'PGRST204' || msg.includes('proof_image_url') || msg.includes('schema cache');
+  };
+
   const isMissingExpenseTableError = (err: { message?: string; code?: string } | null | undefined) => {
     if (!err) return false;
     const msg = (err.message || '').toLowerCase();
@@ -2959,6 +3137,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     entry_type?: BankEntryType;
     reference_no?: string;
     notes?: string;
+    proof_image_url?: string | null;
   }) => {
     if (!isAdmin) {
       return { success: false, error: 'Unauthorized: Only Admins can record bank entries.' };
@@ -2969,7 +3148,8 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     const entryType: BankEntryType = params.entry_type || 'deposit';
-    const basePayload = {
+    const cleanProofUrl = sanitizeProofImageUrl(params.proof_image_url);
+    const payloadWithoutProof = {
       bank_name: 'Sonali Bank PLC',
       branch_name: 'Bhedarganj Branch, Shariatpur',
       account_number: '2102201027292',
@@ -2980,6 +3160,10 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       reference_no: params.reference_no?.trim() || null,
       notes: params.notes?.trim() || null,
       recorded_by: user?.id || null,
+    };
+    const basePayload = {
+      ...payloadWithoutProof,
+      proof_image_url: cleanProofUrl,
     };
 
     const client = getSupabaseClient();
@@ -3001,10 +3185,21 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           insErr = retry.error;
         }
 
+        // Backward-compatibility if DB hasn't added proof_image_url column yet
+        if (insErr && isMissingProofImageColumnError(insErr) && !isMissingEntryTypeColumnError(insErr)) {
+          const retryNoProof = await client
+            .from('bank_deposits')
+            .insert([payloadWithoutProof])
+            .select()
+            .single();
+          data = retryNoProof.data;
+          insErr = retryNoProof.error;
+        }
+
         // Backward-compatibility if DB hasn't added entry_type column yet
         if (insErr && isMissingEntryTypeColumnError(insErr)) {
           if (entryType === 'deposit') {
-            const { entry_type: _omit, ...legacyPayload } = basePayload;
+            const { entry_type: _omit, ...legacyPayload } = payloadWithoutProof;
             const legacyRetry = await client
               .from('bank_deposits')
               .insert([legacyPayload])
@@ -3016,7 +3211,11 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 ...(legacyRetry.data as BankDeposit),
                 entry_type: 'deposit',
                 amount: Number((legacyRetry.data as BankDeposit).amount || cleanAmount),
+                proof_image_url: (legacyRetry.data as BankDeposit).proof_image_url || cleanProofUrl,
               };
+              if (cleanProofUrl) {
+                setProofLinksMap(writeProofLinkInStorage(`bank:${created.id}`, cleanProofUrl));
+              }
               setBankDeposits((prev) => [created, ...prev]);
               return { success: true };
             }
@@ -3028,6 +3227,9 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               created_at: new Date().toISOString(),
               updated_at: new Date().toISOString(),
             };
+            if (cleanProofUrl) {
+              setProofLinksMap(writeProofLinkInStorage(`bank:${localExtra.id}`, cleanProofUrl));
+            }
             setBankDeposits((prev) => {
               const next = [localExtra, ...prev];
               persistLocalBankExtras(next);
@@ -3049,7 +3251,11 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             ...(data as BankDeposit),
             entry_type: ((data as BankDeposit).entry_type || entryType) as BankEntryType,
             amount: Number((data as BankDeposit).amount || cleanAmount),
+            proof_image_url: (data as BankDeposit).proof_image_url ?? cleanProofUrl,
           };
+          if (cleanProofUrl) {
+            setProofLinksMap(writeProofLinkInStorage(`bank:${created.id}`, cleanProofUrl));
+          }
           setBankDeposits((prev) => [created, ...prev]);
           return { success: true };
         }
@@ -3065,6 +3271,9 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
+    if (cleanProofUrl) {
+      setProofLinksMap(writeProofLinkInStorage(`bank:${localDeposit.id}`, cleanProofUrl));
+    }
     setBankDeposits((prev) => [localDeposit, ...prev]);
     return { success: true };
   };
@@ -3077,6 +3286,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       entry_type?: BankEntryType;
       reference_no?: string | null;
       notes?: string | null;
+      proof_image_url?: string | null;
     }
   ) => {
     if (!isAdmin) {
@@ -3089,14 +3299,22 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     const existing = bankDeposits.find((d) => d.id === id);
     const nextType: BankEntryType = updates.entry_type || existing?.entry_type || 'deposit';
+    const cleanProofUrl =
+      updates.proof_image_url !== undefined
+        ? sanitizeProofImageUrl(updates.proof_image_url)
+        : existing?.proof_image_url || proofLinksMap[`bank:${id}`] || null;
 
-    const payload = {
+    const payloadWithoutProof = {
       entry_type: nextType,
       amount: cleanAmount,
       deposited_at: updates.deposited_at,
       reference_no: updates.reference_no?.trim() || null,
       notes: updates.notes?.trim() || null,
       updated_at: new Date().toISOString(),
+    };
+    const payload = {
+      ...payloadWithoutProof,
+      proof_image_url: cleanProofUrl,
     };
 
     const isLocalExtra = id.startsWith('bank-extra-');
@@ -3108,8 +3326,16 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           .update(payload)
           .eq('id', id);
 
+        if (updErr && isMissingProofImageColumnError(updErr) && !isMissingEntryTypeColumnError(updErr)) {
+          const retryNoProof = await client
+            .from('bank_deposits')
+            .update(payloadWithoutProof)
+            .eq('id', id);
+          updErr = retryNoProof.error;
+        }
+
         if (updErr && isMissingEntryTypeColumnError(updErr)) {
-          const { entry_type: _omit, ...legacyPayload } = payload;
+          const { entry_type: _omit, ...legacyPayload } = payloadWithoutProof;
           const retry = await client.from('bank_deposits').update(legacyPayload).eq('id', id);
           updErr = retry.error;
         }
@@ -3119,6 +3345,8 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         return { success: false, error: msg };
       }
     }
+
+    setProofLinksMap(writeProofLinkInStorage(`bank:${id}`, cleanProofUrl));
 
     setBankDeposits((prev) => {
       const next = prev.map((d) => (d.id === id ? { ...d, ...payload } : d));
@@ -3147,6 +3375,8 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         return { success: false, error: msg };
       }
     }
+
+    setProofLinksMap(writeProofLinkInStorage(`bank:${id}`, null));
 
     setBankDeposits((prev) => {
       const next = prev.filter((d) => d.id !== id);
@@ -3538,7 +3768,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       announcements,
       unreadNotificationCount,
       adminUnreadNotificationCount,
-      bankDeposits,
+      bankDeposits: resolvedBankDeposits,
       clubExpenses,
       totalClubPrincipalCollected,
       totalClubFineCollected,
@@ -3613,7 +3843,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       announcements,
       unreadNotificationCount,
       adminUnreadNotificationCount,
-      bankDeposits,
+      resolvedBankDeposits,
       clubExpenses,
       totalClubPrincipalCollected,
       totalClubFineCollected,

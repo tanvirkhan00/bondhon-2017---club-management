@@ -109,6 +109,7 @@ create table if not exists public.monthly_dues (
   receipt_number text,
   payment_method text,
   recorded_by_name text,
+  proof_image_url text,
   status text not null default 'unpaid' check (status in ('paid', 'unpaid', 'partial')),
   paid_at timestamp with time zone,
   recorded_by uuid references public.profiles(id) on delete set null,
@@ -127,7 +128,8 @@ alter table public.monthly_dues
   add column if not exists notes text,
   add column if not exists receipt_number text,
   add column if not exists payment_method text,
-  add column if not exists recorded_by_name text;
+  add column if not exists recorded_by_name text,
+  add column if not exists proof_image_url text;
 
 comment on table public.monthly_dues is 'Monthly membership dues records for all club members in BDT ৳';
 
@@ -1263,13 +1265,15 @@ create table if not exists public.bank_deposits (
   deposited_at date not null default current_date,
   reference_no text,
   notes text,
+  proof_image_url text,
   recorded_by uuid references public.profiles(id) on delete set null,
   created_at timestamp with time zone default timezone('utc'::text, now()) not null,
   updated_at timestamp with time zone default timezone('utc'::text, now()) not null
 );
 
 alter table public.bank_deposits
-  add column if not exists entry_type text not null default 'deposit';
+  add column if not exists entry_type text not null default 'deposit',
+  add column if not exists proof_image_url text;
 
 create index if not exists idx_bank_deposits_date on public.bank_deposits(deposited_at desc);
 create index if not exists idx_bank_deposits_entry_type on public.bank_deposits(entry_type);
@@ -1400,6 +1404,25 @@ as $$
     order by total_fine_paid desc, fined_months desc, m.member_code asc
     limit 5
   ),
+  top_payers as (
+    select
+      m.id as member_id,
+      m.member_code,
+      m.full_name,
+      m.profile_image_url,
+      m.designation,
+      coalesce(sum(coalesce(d.amount_paid, 0)), 0) as principal_paid,
+      coalesce(sum(coalesce(d.fine_paid, 0)), 0) as fine_paid,
+      (coalesce(sum(coalesce(d.amount_paid, 0)), 0) + coalesce(sum(coalesce(d.fine_paid, 0)), 0)) as total_paid,
+      count(*) filter (where coalesce(d.amount_paid, 0) > 0 or coalesce(d.fine_paid, 0) > 0) as paid_months
+    from public.members m
+    join public.monthly_dues d on d.member_id = m.id
+    where m.status = 'active'
+    group by m.id, m.member_code, m.full_name, m.profile_image_url, m.designation
+    having (coalesce(sum(coalesce(d.amount_paid, 0)), 0) + coalesce(sum(coalesce(d.fine_paid, 0)), 0)) > 0
+    order by total_paid desc, principal_paid desc, paid_months desc, m.member_code asc
+    limit 5
+  ),
   computed as (
     select
       t.total_principal_collected,
@@ -1432,7 +1455,8 @@ as $$
     'netClubAvailableBalance', c.net_club_available_balance,
     'currentBankBalance', c.current_bank_balance,
     'cashInHandBalance', (c.net_club_available_balance - c.current_bank_balance),
-    'topFineContributors', coalesce((select json_agg(row_to_json(top_fines)) from top_fines), '[]'::json)
+    'topFineContributors', coalesce((select json_agg(row_to_json(top_fines)) from top_fines), '[]'::json),
+    'topPaymentContributors', coalesce((select json_agg(row_to_json(top_payers)) from top_payers), '[]'::json)
   )
   from computed c;
 $$;

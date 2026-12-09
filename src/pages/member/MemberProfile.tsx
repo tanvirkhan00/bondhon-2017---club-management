@@ -2,18 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useClubData } from '../../hooks/useClubData';
 import { useAuth } from '../../hooks/useAuth';
+import { useLiveLocalGreeting } from '../../hooks/useLocalTimeZone';
 import { formatBDT, formatDate, getMonthName } from '../../utils/formatters';
 import { calculateDueBreakdown } from '../../utils/fineCalculator';
 import { BLOOD_GROUPS } from '../../utils/birthdayUtils';
-import { normalizeFacebookInput } from '../../utils/socialUtils';
+import { formatFacebookHandle, getSafeFacebookHref, normalizeFacebookInput } from '../../utils/socialUtils';
 import { StatusBadge } from '../../components/StatusBadge';
-import { MetricCard } from '../../components/MetricCard';
-import { MemberProfileGreetingHero } from '../../components/MemberProfileGreetingHero';
+import { ClubFundOverviewBand } from '../../components/ClubFundOverviewBand';
 import { PersonalBirthdayWishCard } from '../../components/PersonalBirthdayWishCard';
 import { MemberUpcomingBirthdayCard } from '../../components/MemberUpcomingBirthdayCard';
 import { MemberAnalyticsChart } from '../../components/MemberAnalyticsChart';
-import { DashboardClock } from '../../components/DashboardClock';
 import { PaymentReceiptModal } from '../../components/PaymentReceiptModal';
+import { ProofImageModal, ProofImagePreviewTarget } from '../../components/ProofImageModal';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import {
   buildPaymentReceiptPayload,
@@ -32,20 +32,23 @@ import {
   EyeOff,
   Send,
   KeyRound,
-  Wallet,
-  Coins,
-  ShieldCheck,
   Droplets,
   Megaphone,
   QrCode,
   FileText,
-  SlidersHorizontal,
   Facebook,
   Receipt,
   ImageDown,
+  Image as ImageIcon,
+  Phone,
+  Mail,
+  Calendar,
+  Cake,
+  Pencil,
+  BookOpen,
 } from 'lucide-react';
 
-type DeskTab = 'profile' | 'security' | 'treasurer';
+type MarketplaceTab = 'billing' | 'insights' | 'profile' | 'security';
 
 export const MemberProfile: React.FC = () => {
   const { user, updatePassword } = useAuth();
@@ -54,18 +57,20 @@ export const MemberProfile: React.FC = () => {
     myFinancialSummary,
     myDues,
     publicMembers,
+    publicClubHighlights,
     announcements,
     linkMyMemberAccount,
     updateMyMemberProfile,
     logMemberActivity,
   } = useClubData();
+  const greetingInfo = useLiveLocalGreeting();
 
   const [selectedCode, setSelectedCode] = useState('');
   const [linking, setLinking] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
 
-  // Unified Member Desk Tab
-  const [deskTab, setDeskTab] = useState<DeskTab>('profile');
+  const [activeTab, setActiveTab] = useState<MarketplaceTab>('billing');
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   // Change password state
   const [newPassword, setNewPassword] = useState('');
@@ -86,6 +91,7 @@ export const MemberProfile: React.FC = () => {
   const [noticeSending, setNoticeSending] = useState(false);
   const [noticeFeedback, setNoticeFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [receiptDue, setReceiptDue] = useState<MonthlyDue | null>(null);
+  const [proofPreview, setProofPreview] = useState<ProofImagePreviewTarget | null>(null);
 
   useEffect(() => {
     setPhoneInput(myMemberRecord?.phone || '');
@@ -99,9 +105,21 @@ export const MemberProfile: React.FC = () => {
     myMemberRecord?.facebook_url,
   ]);
 
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [myMemberRecord?.id, myMemberRecord?.profile_image_url]);
+
   const recentDues = [...myDues]
     .sort((a, b) => b.year - a.year || b.month - a.month)
     .slice(0, 6);
+
+  const jumpToWorkspaceTab = (tab: MarketplaceTab) => {
+    setActiveTab(tab);
+    const el = document.getElementById('marketplace-account-tabs');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   const handleLinkProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -229,7 +247,7 @@ export const MemberProfile: React.FC = () => {
             <h2 className="text-lg font-bold text-[#0F1B33] dark:text-white">
               Link Member Profile
             </h2>
-            <p className="text-xs text-[#4E5E78] mt-1">
+            <p className="text-xs text-[#4E5E78] dark:text-[#9BB0CD] mt-1">
               Select your profile to view contribution records for {user?.email}.
             </p>
           </div>
@@ -273,273 +291,555 @@ export const MemberProfile: React.FC = () => {
     );
   }
 
+  const totalPersonalContributed = myFinancialSummary.totalPaid + myFinancialSummary.totalFinePaid;
   const paidProgress =
     myFinancialSummary.totalBilled > 0
-      ? Math.min(100, Math.round((myFinancialSummary.totalPaid / myFinancialSummary.totalBilled) * 100))
+      ? Math.min(
+          100,
+          Math.round((totalPersonalContributed / myFinancialSummary.totalBilled) * 100)
+        )
       : 100;
 
+  const firstName = myMemberRecord.full_name.trim().split(/\s+/)[0] || myMemberRecord.full_name;
+  const initials =
+    myMemberRecord.full_name
+      .split(' ')
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() || '')
+      .join('') || 'M';
+  const avatarUrl = !avatarFailed ? myMemberRecord.profile_image_url : null;
+  const safeFacebookHref = getSafeFacebookHref(myMemberRecord.facebook_url);
+
   return (
-    <PageTransition className="space-y-6 sm:space-y-7">
-      {/* 1. Member Workspace Command Bar + Live Local Clock */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-[#DFE6F0] dark:border-[#233452]">
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#60A5FA]">
-            <span>Bondhon 2017 Member Workspace</span>
-            <span className="text-[#4E5E78]" aria-hidden="true">·</span>
-            <span className="text-[#92600A] dark:text-[#F0C56E]">{myMemberRecord.member_code}</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0F1B33] dark:text-white">
-            Personal Dashboard &amp; Financial Ledger
-          </h2>
-          <p className="text-xs sm:text-sm text-[#4E5E78] dark:text-[#9BB0CD]">
-            Track verified monthly contributions, update privacy settings &amp; follow official club notices
-          </p>
-        </div>
-        <DashboardClock />
-      </div>
+    <PageTransition className="space-y-5">
+      {/* 1. FIRST ON PAGE: Watch + Total Club Taka + #1 Top Contributor */}
+      <ClubFundOverviewBand
+        highlights={publicClubHighlights}
+        currentMemberId={myMemberRecord.id}
+      />
 
-      {/* 1B. Personal Birthday Tribute (Shown ONLY on celebrant's own profile, 2 days prior through birthday) */}
+      {/* 2. Contextual Birthday Celebrations (2 Days Prior -> Birthday) */}
       <PersonalBirthdayWishCard member={myMemberRecord} />
-
-      {/* 1C. Peer Club Birthday Celebrations (Shown on all member profiles 2 days prior + WhatsApp direct wish) */}
       <MemberUpcomingBirthdayCard />
 
-      {/* 2. Elevated Identity Hero + Quick Member Utility Strip */}
-      <div className="space-y-3">
-        <MemberProfileGreetingHero
-          member={myMemberRecord}
-          monthlyContribution={myFinancialSummary.monthlyContribution}
-          showEmail
-          showPrivateDob
-        />
+      {/* 3. Organised Marketplace Profile & Account Workspace */}
+      <section
+        aria-label="Member Profile and Marketplace Workspace"
+        className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
+      >
+        {/* Left 4 Cols: Clean Marketplace Member Profile Card */}
+        <aside className="lg:col-span-4 surface-card rounded-2xl overflow-hidden min-w-0">
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#0F1B33] via-[#1D4ED8] to-[#D6AC62]" />
 
-        <div className="surface-card rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-            <span className="font-semibold text-[#0F1B2E] dark:text-slate-200">
-              Account Settlement Progress:
-            </span>
-            <div className="flex items-center gap-2.5">
-              <div className="w-32 h-2 rounded-full bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] overflow-hidden">
-                <div
-                  style={{ width: `${paidProgress}%` }}
-                  className="h-full rounded-full bg-gradient-to-r from-[#1D4ED8] to-[#38BDF8]"
-                />
+          <div className="p-6 space-y-5">
+            {/* Avatar & Identity Header */}
+            <div className="flex items-start gap-4 min-w-0">
+              <div className="w-18 h-18 rounded-2xl overflow-hidden bg-[#EFF3F9] dark:bg-[#17243C] ring-2 ring-[#D6AC62]/70 flex items-center justify-center text-[#1D4ED8] dark:text-[#60A5FA] font-extrabold text-xl shrink-0">
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={myMemberRecord.full_name}
+                    referrerPolicy="no-referrer"
+                    onError={() => setAvatarFailed(true)}
+                    className="w-full h-full object-cover object-top"
+                  />
+                ) : (
+                  <span>{initials}</span>
+                )}
               </div>
-              <span className="font-mono font-bold tabular-nums text-[#1D4ED8] dark:text-[#38BDF8]">
-                {paidProgress}%
-              </span>
-            </div>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to={`/members/${encodeURIComponent(myMemberRecord.member_code)}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] hover:border-[#1D4ED8] text-[#0F1B2E] dark:text-slate-100 font-semibold transition-colors whitespace-nowrap"
-            >
-              <QrCode className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
-              <span>Public QR Card</span>
-            </Link>
-
-            <Link
-              to="/member/payment-history"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] hover:border-[#1D4ED8] text-[#0F1B2E] dark:text-slate-100 font-semibold transition-colors whitespace-nowrap"
-            >
-              <FileText className="w-3.5 h-3.5 text-[#D6AC62]" />
-              <span>Full Payment History</span>
-            </Link>
-
-            <Link
-              to="/constitution"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] font-bold hover:bg-[#1D4ED8]/15 transition-colors whitespace-nowrap"
-            >
-              <span>Club Policy</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Personal Financial Summary KPI Grid */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard
-          label="Total Paid"
-          value={formatBDT(myFinancialSummary.totalPaid)}
-          subLabel={`${myFinancialSummary.totalPaidMonths} months cleared`}
-          icon={Wallet}
-          accent="sapphire"
-          trend={{
-            positive: true,
-            text: `${paidProgress}%`,
-          }}
-        />
-
-        <MetricCard
-          label="Total Outstanding"
-          value={formatBDT(myFinancialSummary.totalOutstanding)}
-          subLabel={`Principal ${formatBDT(myFinancialSummary.principalOutstanding)} · Fine ${formatBDT(myFinancialSummary.totalFinePending)}`}
-          icon={AlertCircle}
-          accent={myFinancialSummary.totalOutstanding > 0 ? 'rose' : 'navy'}
-          trend={{
-            positive: myFinancialSummary.totalOutstanding === 0,
-            text: myFinancialSummary.totalOutstanding === 0 ? 'Cleared' : `${myFinancialSummary.unpaidMonthsCount} mos`,
-          }}
-        />
-
-        <MetricCard
-          label="Fines Paid"
-          value={formatBDT(myFinancialSummary.totalFinePaid)}
-          subLabel={`Total charged: ${formatBDT(myFinancialSummary.totalFineCharged)}`}
-          icon={Coins}
-          accent="gold"
-        />
-
-        <div className="surface-card surface-card-hover rounded-2xl p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[11px] font-semibold tracking-wider uppercase text-[#4E5E78] dark:text-[#9BB0CD]">
-              Account Status
-            </span>
-            <div className="w-9 h-9 rounded-xl bg-[#0F1B33]/8 dark:bg-[#18294A] text-[#0F1B33] dark:text-[#D6AC62] flex items-center justify-center">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3 flex items-center justify-between gap-2">
-            <StatusBadge status={myFinancialSummary.currentStatus} />
-            <span className="text-xs font-mono font-bold tabular-nums text-[#0369A1] dark:text-[#38BDF8]">
-              {formatBDT(myFinancialSummary.monthlyContribution)}/mo
-            </span>
-          </div>
-          <div className="mt-3.5 pt-2.5 border-t border-[#DFE6F0] dark:border-[#233452] text-xs text-[#4E5E78] dark:text-[#9BB0CD] font-mono">
-            Last payment: {myFinancialSummary.lastPaymentDate ? formatDate(myFinancialSummary.lastPaymentDate) : 'None'}
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Interactive Contribution Analytics + Club Announcements Feed */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-8 min-w-0">
-          <MemberAnalyticsChart
-            member={myMemberRecord}
-            ledger={myDues}
-            summary={myFinancialSummary}
-          />
-        </div>
-
-        <div className="lg:col-span-4 surface-card rounded-2xl flex flex-col overflow-hidden min-w-0">
-          <div className="px-5 py-4 border-b border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-[#D6AC62]/15 text-[#92600A] dark:text-[#F0C56E] flex items-center justify-center shrink-0">
-                <Megaphone className="w-4 h-4" />
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8] truncate">
+                  {greetingInfo.celestialEmoji} {greetingInfo.greeting}, {firstName}
+                </p>
+                <h1 className="text-lg font-extrabold tracking-tight text-[#0F1B33] dark:text-white leading-snug truncate">
+                  {myMemberRecord.full_name}
+                </h1>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono">
+                  <span className="font-bold text-[#92600A] dark:text-[#F0C56E]">
+                    {myMemberRecord.member_code}
+                  </span>
+                  <span className="text-[#CBD5E1] dark:text-white/25" aria-hidden="true">·</span>
+                  <span className="font-semibold text-[#4E5E78] dark:text-[#9BB0CD] truncate">
+                    {myMemberRecord.designation || 'Member'}
+                  </span>
+                </div>
               </div>
+            </div>
+
+            {/* Quick Marketplace Profile Links */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link
+                to={`/members/${encodeURIComponent(myMemberRecord.member_code)}`}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-[#E2E9F5] dark:hover:bg-[#1E2F4D] border border-[#DFE6F0] dark:border-[#233452] text-xs font-bold text-[#0F1B33] dark:text-white transition-colors whitespace-nowrap"
+              >
+                <QrCode className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                <span>ID &amp; QR</span>
+              </Link>
+              <Link
+                to="/constitution"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-[#E2E9F5] dark:hover:bg-[#1E2F4D] border border-[#DFE6F0] dark:border-[#233452] text-xs font-bold text-[#0F1B33] dark:text-white transition-colors whitespace-nowrap"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-[#D6AC62]" />
+                <span>Club Bylaws</span>
+              </Link>
+            </div>
+
+            {/* Hairline Profile Details */}
+            <div className="divide-y divide-[#DFE6F0] dark:divide-[#233452] border-y border-[#DFE6F0] dark:border-[#233452] text-xs">
+              {myMemberRecord.father_name && (
+                <div className="py-2.5 flex items-center justify-between gap-3">
+                  <span className="text-[#4E5E78] dark:text-[#9BB0CD] flex items-center gap-1.5 shrink-0">
+                    <User className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                    <span>Father</span>
+                  </span>
+                  <span className="font-semibold text-[#0F1B33] dark:text-slate-100 truncate">
+                    {myMemberRecord.father_name}
+                  </span>
+                </div>
+              )}
+
+              <div className="py-2.5 flex items-center justify-between gap-3">
+                <span className="text-[#4E5E78] dark:text-[#9BB0CD] flex items-center gap-1.5 shrink-0">
+                  <Phone className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                  <span>Phone</span>
+                </span>
+                <span className="font-mono font-semibold text-[#0F1B33] dark:text-slate-100 tabular-nums truncate">
+                  {myMemberRecord.phone || '—'}
+                </span>
+              </div>
+
+              {myMemberRecord.email && (
+                <div className="py-2.5 flex items-center justify-between gap-3">
+                  <span className="text-[#4E5E78] dark:text-[#9BB0CD] flex items-center gap-1.5 shrink-0">
+                    <Mail className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                    <span>Email</span>
+                  </span>
+                  <span className="font-medium text-[#0F1B33] dark:text-slate-100 truncate">
+                    {myMemberRecord.email}
+                  </span>
+                </div>
+              )}
+
+              <div className="py-2.5 flex items-center justify-between gap-3">
+                <span className="text-[#4E5E78] dark:text-[#9BB0CD] flex items-center gap-1.5 shrink-0">
+                  <Calendar className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                  <span>Joined</span>
+                </span>
+                <span className="font-mono font-semibold text-[#0F1B33] dark:text-slate-100 tabular-nums truncate">
+                  {formatDate(myMemberRecord.join_date)} · {myMemberRecord.shares_count}{' '}
+                  {myMemberRecord.shares_count > 1 ? 'shares' : 'share'}
+                </span>
+              </div>
+
+              <div className="py-2.5 flex items-center justify-between gap-3">
+                <span className="text-[#4E5E78] dark:text-[#9BB0CD] flex items-center gap-1.5 shrink-0">
+                  <Droplets className="w-3.5 h-3.5 text-rose-500" />
+                  <span>Blood Group</span>
+                </span>
+                <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
+                  {myMemberRecord.blood_group || 'Not set'}
+                </span>
+              </div>
+
+              <div className="py-2.5 flex items-center justify-between gap-3">
+                <span className="text-[#4E5E78] dark:text-[#9BB0CD] flex items-center gap-1.5 shrink-0">
+                  <Cake className="w-3.5 h-3.5 text-[#D6AC62]" />
+                  <span>Birth Date</span>
+                </span>
+                <span
+                  title="Private — visible only to you & admins"
+                  className="font-mono font-semibold text-[#0F1B33] dark:text-slate-100 inline-flex items-center gap-1.5 truncate"
+                >
+                  <span>
+                    {myMemberRecord.date_of_birth
+                      ? formatDate(myMemberRecord.date_of_birth)
+                      : 'Not set'}
+                  </span>
+                  <Lock className="w-3 h-3 text-[#4E5E78] dark:text-[#9BB0CD] shrink-0" />
+                </span>
+              </div>
+
+              <div className="py-2.5 flex items-center justify-between gap-3">
+                <span className="text-[#4E5E78] dark:text-[#9BB0CD] flex items-center gap-1.5 shrink-0">
+                  <Facebook className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#60A5FA]" />
+                  <span>Facebook</span>
+                </span>
+                {safeFacebookHref ? (
+                  <a
+                    href={safeFacebookHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-[#1877F2] dark:text-[#60A5FA] hover:underline truncate"
+                  >
+                    {formatFacebookHandle(safeFacebookHref)}
+                  </a>
+                ) : (
+                  <span className="text-[#4E5E78] dark:text-[#9BB0CD]">Not linked</span>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => jumpToWorkspaceTab('profile')}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F1B33] hover:bg-[#18294A] dark:bg-[#1D4ED8] dark:hover:bg-[#1E40AF] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              <span>Edit Profile &amp; Social Info</span>
+            </button>
+          </div>
+        </aside>
+
+        {/* Right 8 Cols: Marketplace Financial Summary + Tabbed Account Hub */}
+        <div className="lg:col-span-8 space-y-5 min-w-0">
+          {/* Personal Account Wallet Card */}
+          <div className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="text-sm font-bold text-[#0F1B33] dark:text-white truncate">
-                  Club Announcements
-                </h3>
-                <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] truncate">
-                  Official admin bulletins
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-base sm:text-lg font-extrabold text-[#0F1B33] dark:text-white">
+                    My Contribution Overview
+                  </h2>
+                  <StatusBadge status={myFinancialSummary.currentStatus} size="sm" />
+                </div>
+                <p className="text-xs text-[#4E5E78] dark:text-[#9BB0CD] mt-0.5 font-mono tabular-nums">
+                  Rate: {formatBDT(myFinancialSummary.monthlyContribution)}/mo · Last paid:{' '}
+                  {myFinancialSummary.lastPaymentDate
+                    ? formatDate(myFinancialSummary.lastPaymentDate)
+                    : 'None'}
                 </p>
               </div>
-            </div>
-            <span className="text-xs font-mono font-bold text-[#1D4ED8] dark:text-[#60A5FA] tabular-nums shrink-0">
-              {announcements.length}
-            </span>
-          </div>
 
-          {announcements.length === 0 ? (
-            <div className="flex-1 py-12 px-5 flex flex-col items-center justify-center text-center text-xs text-[#4E5E78] dark:text-[#9BB0CD] space-y-2">
-              <Megaphone className="w-6 h-6 text-[#D6AC62]/60" />
-              <p>No announcements published yet.</p>
+              <Link
+                to="/member/payment-history"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-[#E2E9F5] dark:hover:bg-[#1E2F4D] border border-[#DFE6F0] dark:border-[#233452] text-xs font-bold text-[#1D4ED8] dark:text-[#60A5FA] transition-colors whitespace-nowrap shrink-0"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>Full Ledger</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
-          ) : (
-            <div className="flex-1 divide-y divide-[#DFE6F0] dark:divide-[#233452] overflow-y-auto max-h-[380px]">
-              {announcements.slice(0, 8).map((ann) => (
-                <article
-                  key={ann.id}
-                  className="p-4 sm:px-5 space-y-1.5 hover:bg-[#EFF3F9]/60 dark:hover:bg-[#17243C]/50 transition-colors"
+
+            {/* Clean 3-Stat Marketplace Summary Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#DFE6F0] dark:divide-[#233452] border-y border-[#DFE6F0] dark:border-[#233452] py-3.5 gap-3 sm:gap-0">
+              <div className="sm:pr-4">
+                <span className="text-xs font-medium text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  Total Paid (Principal + Fine)
+                </span>
+                <span className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0369A1] dark:text-[#38BDF8] block mt-0.5">
+                  {formatBDT(totalPersonalContributed)}
+                </span>
+                <span className="text-[11px] font-mono text-[#4E5E78] dark:text-[#9BB0CD] tabular-nums block mt-0.5">
+                  Principal: {formatBDT(myFinancialSummary.totalPaid)}
+                </span>
+              </div>
+
+              <div className="pt-3 sm:pt-0 sm:px-4">
+                <span className="text-xs font-medium text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  Outstanding Due
+                </span>
+                <span
+                  className={`text-xl sm:text-2xl font-extrabold font-mono tabular-nums block mt-0.5 ${
+                    myFinancialSummary.totalOutstanding > 0
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-[#0F1B33] dark:text-white'
+                  }`}
                 >
-                  <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
-                    <span className="font-bold uppercase tracking-wider text-[#92600A] dark:text-[#F0C56E]">
-                      {ann.category}
-                    </span>
-                    <span className="text-[#4E5E78] dark:text-[#9BB0CD]">
-                      {formatDate(ann.created_at)}
-                    </span>
-                  </div>
-                  <h4 className="text-xs font-bold text-[#0F1B33] dark:text-white leading-snug">
-                    {ann.title}
-                  </h4>
-                  <p className="text-[11px] text-[#4E5E78] dark:text-slate-300 leading-relaxed whitespace-pre-line">
-                    {ann.body}
-                  </p>
-                </article>
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
+                  {formatBDT(myFinancialSummary.totalOutstanding)}
+                </span>
+                <span className="text-[11px] font-mono text-[#4E5E78] dark:text-[#9BB0CD] tabular-nums block mt-0.5 truncate">
+                  {myFinancialSummary.totalOutstanding > 0
+                    ? `${myFinancialSummary.unpaidMonthsCount} cycles pending`
+                    : 'All monthly dues cleared'}
+                </span>
+              </div>
 
-      {/* 5. Unified Member Desk (Left 5 Cols) & Recent Billing Ledger (Right 7 Cols) */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Tabbed Self-Service Desk */}
-        <div className="lg:col-span-5 surface-card rounded-2xl overflow-hidden min-w-0">
-          <div className="px-5 py-4 border-b border-[#DFE6F0] dark:border-[#233452] space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
-                  <SlidersHorizontal className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-[#0F1B33] dark:text-white">
-                    Member Account Desk
-                  </h3>
-                  <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
-                    Profile, privacy, password &amp; treasurer contact
-                  </p>
-                </div>
+              <div className="pt-3 sm:pt-0 sm:pl-4">
+                <span className="text-xs font-medium text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  Fines Paid
+                </span>
+                <span className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#92600A] dark:text-[#F0C56E] block mt-0.5">
+                  {formatBDT(myFinancialSummary.totalFinePaid)}
+                </span>
+                <span className="text-[11px] font-mono text-[#4E5E78] dark:text-[#9BB0CD] tabular-nums block mt-0.5">
+                  Charged: {formatBDT(myFinancialSummary.totalFineCharged)}
+                </span>
               </div>
             </div>
 
-            {/* Segmented Desk Switcher */}
-            <div className="grid grid-cols-3 gap-1 p-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[11px] font-semibold">
-              <button
-                type="button"
-                onClick={() => setDeskTab('profile')}
-                className={`py-1.5 px-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap truncate ${
-                  deskTab === 'profile'
-                    ? 'bg-white dark:bg-[#1D4ED8] text-[#0F1B33] dark:text-white shadow-2xs font-bold'
-                    : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B33] dark:hover:text-white'
-                }`}
-              >
-                Profile &amp; Privacy
-              </button>
-              <button
-                type="button"
-                onClick={() => setDeskTab('security')}
-                className={`py-1.5 px-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap truncate ${
-                  deskTab === 'security'
-                    ? 'bg-white dark:bg-[#1D4ED8] text-[#0F1B33] dark:text-white shadow-2xs font-bold'
-                    : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B33] dark:hover:text-white'
-                }`}
-              >
-                Password
-              </button>
-              <button
-                type="button"
-                onClick={() => setDeskTab('treasurer')}
-                className={`py-1.5 px-2 rounded-lg transition-colors cursor-pointer whitespace-nowrap truncate ${
-                  deskTab === 'treasurer'
-                    ? 'bg-white dark:bg-[#1D4ED8] text-[#0F1B33] dark:text-white shadow-2xs font-bold'
-                    : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B33] dark:hover:text-white'
-                }`}
-              >
-                Message Admin
-              </button>
+            {/* Clean Progress Track */}
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums">
+                <span className="font-semibold text-[#0F1B33] dark:text-slate-200">
+                  Settlement Progress · {paidProgress}%
+                </span>
+                <span className="text-[#4E5E78] dark:text-[#9BB0CD]">
+                  {myFinancialSummary.totalPaidMonths} settled · {myFinancialSummary.unpaidMonthsCount} pending · Billed{' '}
+                  {formatBDT(myFinancialSummary.totalBilled)}
+                </span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-[#EFF3F9] dark:bg-[#17243C] overflow-hidden">
+                <div
+                  style={{ width: `${paidProgress}%` }}
+                  className="h-full rounded-full bg-gradient-to-r from-[#1D4ED8] to-[#38BDF8] transition-all duration-500"
+                />
+              </div>
             </div>
           </div>
 
-          <div className="p-5 text-xs">
-            {deskTab === 'profile' && (
-              <form onSubmit={handleUpdatePersonalProfile} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Marketplace Tabbed Workspace */}
+          <div
+            id="marketplace-account-tabs"
+            className="surface-card rounded-2xl overflow-hidden"
+          >
+            {/* Clean Underline Tab Navigation */}
+            <div className="px-5 border-b border-[#DFE6F0] dark:border-[#233452] flex items-center gap-1 overflow-x-auto">
+              <button
+                type="button"
+                onClick={() => setActiveTab('billing')}
+                className={`px-3.5 py-3.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeTab === 'billing'
+                    ? 'border-[#1D4ED8] text-[#1D4ED8] dark:border-[#60A5FA] dark:text-[#60A5FA]'
+                    : 'border-transparent text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B33] dark:hover:text-white'
+                }`}
+              >
+                Recent Billing
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('insights')}
+                className={`px-3.5 py-3.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeTab === 'insights'
+                    ? 'border-[#1D4ED8] text-[#1D4ED8] dark:border-[#60A5FA] dark:text-[#60A5FA]'
+                    : 'border-transparent text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B33] dark:hover:text-white'
+                }`}
+              >
+                Analytics &amp; Notices ({announcements.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('profile')}
+                className={`px-3.5 py-3.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeTab === 'profile'
+                    ? 'border-[#1D4ED8] text-[#1D4ED8] dark:border-[#60A5FA] dark:text-[#60A5FA]'
+                    : 'border-transparent text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B33] dark:hover:text-white'
+                }`}
+              >
+                Profile Settings
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('security')}
+                className={`px-3.5 py-3.5 text-xs font-bold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeTab === 'security'
+                    ? 'border-[#1D4ED8] text-[#1D4ED8] dark:border-[#60A5FA] dark:text-[#60A5FA]'
+                    : 'border-transparent text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B33] dark:hover:text-white'
+                }`}
+              >
+                Password &amp; Message Admin
+              </button>
+            </div>
+
+            {/* Tab 1: Recent Billing Cycles (Clean 6-Column Marketplace Orders Table) */}
+            {activeTab === 'billing' && (
+              <div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-[#9BB0CD] border-b border-[#DFE6F0] dark:border-[#233452]">
+                      <tr>
+                        <th className="py-3 px-5 font-semibold whitespace-nowrap">Period &amp; Payment</th>
+                        <th className="py-3 px-4 font-semibold text-right whitespace-nowrap">Billed</th>
+                        <th className="py-3 px-4 font-semibold text-right whitespace-nowrap">Paid</th>
+                        <th className="py-3 px-4 font-semibold text-right whitespace-nowrap">Due</th>
+                        <th className="py-3 px-4 font-semibold text-center whitespace-nowrap">Status</th>
+                        <th className="py-3 px-5 font-semibold text-right whitespace-nowrap">Receipt &amp; Proof</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#DFE6F0] dark:divide-[#233452]">
+                      {recentDues.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-10 text-center text-[#4E5E78] dark:text-[#9BB0CD]">
+                            No billing records available.
+                          </td>
+                        </tr>
+                      ) : (
+                        recentDues.map((d) => {
+                          const bd = calculateDueBreakdown(d, myMemberRecord.shares_count);
+                          const methodLabel = bd.totalPaid > 0 ? resolvePaymentMethod(d) : null;
+                          return (
+                            <tr
+                              key={d.id}
+                              className="hover:bg-[#EFF3F9]/60 dark:hover:bg-[#17243C]/60 transition-colors"
+                            >
+                              <td className="py-3.5 px-5 whitespace-nowrap">
+                                <span className="font-bold text-[#0F1B33] dark:text-white block">
+                                  {getMonthName(d.month)} {d.year}
+                                </span>
+                                <span className="text-[11px] font-mono text-[#4E5E78] dark:text-[#9BB0CD] block mt-0.5 tabular-nums">
+                                  {d.paid_at ? formatDate(d.paid_at) : 'Unpaid cycle'}
+                                  {methodLabel ? ` · ${methodLabel}` : ''}
+                                </span>
+                              </td>
+                              <td className="py-3.5 px-4 text-right font-mono tabular-nums whitespace-nowrap">
+                                <span className="text-[#0F1B33] dark:text-slate-200 font-semibold block">
+                                  {formatBDT(bd.principalDue)}
+                                </span>
+                                {bd.fineDue > 0 && (
+                                  <span className="text-[10px] text-[#92600A] dark:text-[#F0C56E] block">
+                                    Fine: {formatBDT(bd.fineDue)}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-[#0369A1] dark:text-[#38BDF8] whitespace-nowrap">
+                                {formatBDT(bd.totalPaid)}
+                              </td>
+                              <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-rose-700 dark:text-rose-400 whitespace-nowrap">
+                                {bd.totalOutstanding > 0 ? formatBDT(bd.totalOutstanding) : '—'}
+                              </td>
+                              <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                                <StatusBadge status={d.status} size="sm" />
+                              </td>
+                              <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                                {bd.totalPaid > 0 || d.proof_image_url ? (
+                                  <div className="flex items-center justify-end gap-1.5">
+                                    {d.proof_image_url && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setProofPreview({
+                                            url: d.proof_image_url!,
+                                            title: `Payment Proof — ${getMonthName(d.month)} ${d.year}`,
+                                            subtitle: `${methodLabel || 'Payment'} · ${formatBDT(bd.totalPaid)}`,
+                                          })
+                                        }
+                                        className="p-2 text-[#92600A] dark:text-[#F0C56E] hover:bg-[#D6AC62]/15 rounded-lg cursor-pointer"
+                                        title="View Bank / Transfer Proof Image"
+                                      >
+                                        <ImageIcon className="w-4 h-4" />
+                                      </button>
+                                    )}
+                                    {bd.totalPaid > 0 && (
+                                      <>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            const payload = buildPaymentReceiptPayload(
+                                              d,
+                                              myMemberRecord,
+                                              'Authorized Club Treasurer'
+                                            );
+                                            downloadPaymentReceiptImage(payload, crestImage);
+                                          }}
+                                          className="p-2 text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 dark:hover:bg-[#60A5FA]/15 rounded-lg cursor-pointer"
+                                          title="Download Receipt Image (PNG)"
+                                        >
+                                          <ImageDown className="w-4 h-4" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => setReceiptDue(d)}
+                                          className="p-2 text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#0369A1]/10 dark:hover:bg-[#38BDF8]/15 rounded-lg cursor-pointer"
+                                          title="Preview / Print Official Receipt"
+                                        >
+                                          <Receipt className="w-4 h-4" />
+                                        </button>
+                                      </>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <span className="text-[#4E5E78] dark:text-slate-500">—</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="px-5 py-3.5 border-t border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between gap-2 text-xs">
+                  <span className="text-[#4E5E78] dark:text-[#9BB0CD]">
+                    Showing latest {recentDues.length} billing cycles
+                  </span>
+                  <Link
+                    to="/member/payment-history"
+                    className="inline-flex items-center gap-1 font-bold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline whitespace-nowrap"
+                  >
+                    <span>Open Full History</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              </div>
+            )}
+
+            {/* Tab 2: Analytics Chart & Club Announcements */}
+            {activeTab === 'insights' && (
+              <div className="p-5 sm:p-6 space-y-6">
+                <MemberAnalyticsChart
+                  member={myMemberRecord}
+                  ledger={myDues}
+                  summary={myFinancialSummary}
+                />
+
+                <div className="border-t border-[#DFE6F0] dark:border-[#233452] pt-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Megaphone className="w-4 h-4 text-[#D6AC62]" />
+                      <h3 className="text-sm font-extrabold text-[#0F1B33] dark:text-white">
+                        Club Announcements
+                      </h3>
+                    </div>
+                    <span className="text-xs font-mono text-[#4E5E78] dark:text-[#9BB0CD] tabular-nums">
+                      {announcements.length} bulletins
+                    </span>
+                  </div>
+
+                  {announcements.length === 0 ? (
+                    <div className="py-8 text-center text-xs text-[#4E5E78] dark:text-[#9BB0CD] border-y border-[#DFE6F0] dark:border-[#233452]">
+                      No announcements published yet.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-[#DFE6F0] dark:divide-[#233452] border-y border-[#DFE6F0] dark:border-[#233452]">
+                      {announcements.slice(0, 8).map((ann) => (
+                        <article key={ann.id} className="py-3.5 space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                            <span className="font-bold text-[#92600A] dark:text-[#F0C56E]">
+                              {ann.category}
+                            </span>
+                            <span className="text-[#4E5E78] dark:text-[#9BB0CD] tabular-nums">
+                              {formatDate(ann.created_at)}
+                            </span>
+                          </div>
+                          <h4 className="text-xs font-bold text-[#0F1B33] dark:text-white">
+                            {ann.title}
+                          </h4>
+                          <p className="text-xs text-[#4E5E78] dark:text-slate-300 leading-relaxed whitespace-pre-line">
+                            {ann.body}
+                          </p>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Tab 3: Edit Profile & Privacy */}
+            {activeTab === 'profile' && (
+              <form onSubmit={handleUpdatePersonalProfile} className="p-5 sm:p-6 space-y-4 text-xs">
+                <div>
+                  <h3 className="text-sm font-extrabold text-[#0F1B33] dark:text-white">
+                    Update Personal Contact &amp; Social Info
+                  </h3>
+                  <p className="text-xs text-[#4E5E78] dark:text-[#9BB0CD] mt-0.5">
+                    Phone, Blood Group &amp; Facebook ID appear on the club directory. Birth date remains private.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5">
                       Phone Number
@@ -549,7 +849,7 @@ export const MemberProfile: React.FC = () => {
                       value={phoneInput}
                       onChange={(e) => setPhoneInput(e.target.value)}
                       placeholder="+880 17XX-XXXXXX"
-                      className="w-full px-3 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                      className="w-full px-3.5 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
                     />
                   </div>
 
@@ -561,7 +861,7 @@ export const MemberProfile: React.FC = () => {
                     <select
                       value={bloodGroupInput}
                       onChange={(e) => setBloodGroupInput(e.target.value)}
-                      className="w-full px-3 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
+                      className="w-full px-3.5 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
                     >
                       <option value="">Not specified</option>
                       {BLOOD_GROUPS.map((bg) => (
@@ -573,46 +873,38 @@ export const MemberProfile: React.FC = () => {
                   </div>
                 </div>
 
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <label className="font-semibold text-[#0F1B2E] dark:text-slate-300 flex items-center gap-1.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
                       <Facebook className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#60A5FA]" />
                       <span>Facebook ID / Profile Link</span>
                     </label>
-                    <span className="text-[10px] font-mono text-[#4E5E78] dark:text-[#9BB0CD]">
-                      Username or URL
-                    </span>
+                    <input
+                      type="text"
+                      value={facebookInput}
+                      onChange={(e) => setFacebookInput(e.target.value)}
+                      placeholder="e.g. tanvir.khan or URL"
+                      className="w-full px-3.5 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                    />
                   </div>
-                  <input
-                    type="text"
-                    value={facebookInput}
-                    onChange={(e) => setFacebookInput(e.target.value)}
-                    placeholder="e.g. tanvir.khan or https://facebook.com/tanvir.khan"
-                    className="w-full px-3 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
-                  />
-                </div>
 
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <label className="font-semibold text-[#0F1B2E] dark:text-slate-300 flex items-center gap-1.5">
+                  <div>
+                    <label className="font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
                       <Lock className="w-3.5 h-3.5 text-[#D6AC62]" />
                       <span>Date of Birth (Private)</span>
                     </label>
-                    <span className="text-[10px] font-mono text-[#0369A1] dark:text-[#38BDF8]">
-                      Hidden from public &amp; peers
-                    </span>
+                    <input
+                      type="date"
+                      value={dobInput}
+                      onChange={(e) => setDobInput(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                    />
                   </div>
-                  <input
-                    type="date"
-                    value={dobInput}
-                    onChange={(e) => setDobInput(e.target.value)}
-                    className="w-full px-3 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
-                  />
                 </div>
 
                 {profileFeedback && (
                   <div
-                    className={`p-3 rounded-xl text-[11px] flex items-start gap-2 ${
+                    className={`p-3 rounded-xl text-xs flex items-start gap-2 ${
                       profileFeedback.type === 'success'
                         ? 'bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] border border-[#1D4ED8]/25'
                         : 'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300'
@@ -627,258 +919,153 @@ export const MemberProfile: React.FC = () => {
                   </div>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={profileSaving}
-                  className="w-full py-2.5 px-4 bg-[#0F1B33] hover:bg-[#18294A] dark:bg-[#1D4ED8] dark:hover:bg-[#1E40AF] text-white font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50 transition-colors"
-                >
-                  {profileSaving ? 'Saving Profile...' : 'Save Personal Info'}
-                </button>
+                <div className="pt-1 flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={profileSaving}
+                    className="px-5 py-2.5 bg-[#0F1B33] hover:bg-[#18294A] dark:bg-[#1D4ED8] dark:hover:bg-[#1E40AF] text-white font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50 transition-colors whitespace-nowrap"
+                  >
+                    {profileSaving ? 'Saving Profile...' : 'Save Personal Info'}
+                  </button>
+                </div>
               </form>
             )}
 
-            {deskTab === 'security' && (
-              <form onSubmit={handleChangePassword} className="space-y-4">
-                {passFeedback && (
-                  <div
-                    className={`p-3 rounded-xl text-[11px] flex items-start gap-2 ${
-                      passFeedback.type === 'success'
-                        ? 'bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] border border-[#1D4ED8]/25 dark:border-[#60A5FA]/35'
-                        : 'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300'
-                    }`}
-                  >
-                    {passFeedback.type === 'success' ? (
-                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                    ) : (
-                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
-                    )}
-                    <span>{passFeedback.text}</span>
+            {/* Tab 4: Security & Direct Message Admin */}
+            {activeTab === 'security' && (
+              <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-6 text-xs divide-y md:divide-y-0 md:divide-x divide-[#DFE6F0] dark:divide-[#233452]">
+                {/* Password Section */}
+                <form onSubmit={handleChangePassword} className="space-y-4 md:pr-4">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-[#0F1B33] dark:text-white">
+                      Update Portal Password
+                    </h3>
+                    <p className="text-xs text-[#4E5E78] dark:text-[#9BB0CD] mt-0.5">
+                      Keep your member portal login secure
+                    </p>
                   </div>
-                )}
 
-                <div>
-                  <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5">
-                    New Password
-                  </label>
-                  <div className="relative">
-                    <KeyRound className="w-3.5 h-3.5 text-[#4E5E78] absolute left-3 top-3" />
-                    <input
-                      type={showPass ? 'text' : 'password'}
-                      required
-                      minLength={6}
-                      autoComplete="new-password"
-                      placeholder="Minimum 6 characters"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full pl-9 pr-10 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPass(!showPass)}
-                      aria-label="Toggle password visibility"
-                      className="absolute right-3 top-2.5 text-[#4E5E78] hover:text-[#0F1B33] dark:hover:text-white cursor-pointer"
+                  {passFeedback && (
+                    <div
+                      className={`p-3 rounded-xl text-xs flex items-start gap-2 ${
+                        passFeedback.type === 'success'
+                          ? 'bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] border border-[#1D4ED8]/25 dark:border-[#60A5FA]/35'
+                          : 'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300'
+                      }`}
                     >
-                      {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
+                      {passFeedback.type === 'success' ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                      )}
+                      <span>{passFeedback.text}</span>
+                    </div>
+                  )}
 
-                <div>
-                  <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5">
-                    Confirm Password
-                  </label>
-                  <div className="relative">
-                    <Lock className="w-3.5 h-3.5 text-[#4E5E78] absolute left-3 top-3" />
-                    <input
-                      type={showPass ? 'text' : 'password'}
+                  <div>
+                    <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5">
+                      New Password
+                    </label>
+                    <div className="relative">
+                      <KeyRound className="w-3.5 h-3.5 text-[#4E5E78] absolute left-3.5 top-3" />
+                      <input
+                        type={showPass ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        autoComplete="new-password"
+                        placeholder="Minimum 6 characters"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        className="w-full pl-9 pr-10 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPass(!showPass)}
+                        aria-label="Toggle password visibility"
+                        className="absolute right-3 top-2.5 text-[#4E5E78] hover:text-[#0F1B33] dark:hover:text-white cursor-pointer"
+                      >
+                        {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5">
+                      Confirm Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-3.5 h-3.5 text-[#4E5E78] absolute left-3.5 top-3" />
+                      <input
+                        type={showPass ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        autoComplete="new-password"
+                        placeholder="Re-enter password"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        className="w-full pl-9 pr-3 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={passLoading}
+                    className="w-full py-2.5 px-4 bg-[#0F1B33] hover:bg-[#18294A] dark:bg-[#1D4ED8] dark:hover:bg-[#1E40AF] text-white font-bold rounded-xl shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+                  >
+                    {passLoading ? 'Updating...' : 'Update Password'}
+                  </button>
+                </form>
+
+                {/* Treasurer Messaging Section */}
+                <form onSubmit={handleSendNotice} className="space-y-4 pt-5 md:pt-0 md:pl-4">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-[#0F1B33] dark:text-white">
+                      Message Club Treasurer / Admin
+                    </h3>
+                    <p className="text-xs text-[#4E5E78] dark:text-[#9BB0CD] mt-0.5">
+                      Send bKash / Nagad / Rocket / Bank TrxID references or payment inquiries
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5">
+                      Message / Transaction Reference
+                    </label>
+                    <textarea
                       required
-                      minLength={6}
-                      autoComplete="new-password"
-                      placeholder="Re-enter password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                      rows={4}
+                      value={noticeMessage}
+                      onChange={(e) => setNoticeMessage(e.target.value)}
+                      placeholder="e.g. Sent Nov installment ৳500 via bKash / Nagad / Rocket / Bank Transfer TrxID..."
+                      className="w-full px-3.5 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
                     />
                   </div>
-                </div>
 
-                <button
-                  type="submit"
-                  disabled={passLoading}
-                  className="w-full py-2.5 px-4 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold rounded-xl shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                  {passLoading ? 'Updating...' : 'Update Portal Password'}
-                </button>
-              </form>
-            )}
+                  {noticeFeedback && (
+                    <div
+                      className={`p-3 rounded-xl text-xs flex items-start gap-2 ${
+                        noticeFeedback.type === 'success'
+                          ? 'bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] border border-[#1D4ED8]/25'
+                          : 'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                      <span>{noticeFeedback.text}</span>
+                    </div>
+                  )}
 
-            {deskTab === 'treasurer' && (
-              <form onSubmit={handleSendNotice} className="space-y-4">
-                <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] leading-relaxed">
-                  Send a payment confirmation note, bKash / Nagad / Rocket / Bank TrxID, or correction request directly to the Club Treasurer dashboard.
-                </p>
-
-                <div>
-                  <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5">
-                    Message / Transaction Reference
-                  </label>
-                  <textarea
-                    required
-                    rows={3}
-                    value={noticeMessage}
-                    onChange={(e) => setNoticeMessage(e.target.value)}
-                    placeholder="e.g. Sent Nov installment ৳500 via bKash / Nagad / Rocket TrxID 9X8Y7Z..."
-                    className="w-full px-3 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
-                  />
-                </div>
-
-                {noticeFeedback && (
-                  <div
-                    className={`p-3 rounded-xl text-[11px] flex items-start gap-2 ${
-                      noticeFeedback.type === 'success'
-                        ? 'bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] border border-[#1D4ED8]/25'
-                        : 'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300'
-                    }`}
+                  <button
+                    type="submit"
+                    disabled={noticeSending}
+                    className="w-full py-2.5 px-4 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
                   >
-                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>{noticeFeedback.text}</span>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={noticeSending}
-                  className="w-full py-2.5 px-4 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{noticeSending ? 'Sending...' : 'Send Notice to Treasurer'}</span>
-                </button>
-              </form>
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{noticeSending ? 'Sending...' : 'Send Message to Admin'}</span>
+                  </button>
+                </form>
+              </div>
             )}
-          </div>
-        </div>
-
-        {/* Right: Recent Billing Cycles Table */}
-        <div className="lg:col-span-7 surface-card rounded-2xl overflow-hidden min-w-0">
-          <div className="px-5 py-4 border-b border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm font-bold text-[#0F1B33] dark:text-white">
-                Recent Billing Cycles
-              </h3>
-              <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
-                Latest 6 monthly contribution &amp; fine periods
-              </p>
-            </div>
-            <Link
-              to="/member/payment-history"
-              className="text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
-            >
-              <span>Full Ledger</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-[#9BB0CD] border-b border-[#DFE6F0] dark:border-[#233452]">
-                <tr>
-                  <th className="py-3 px-4 font-semibold">Period</th>
-                  <th className="py-3 px-4 font-semibold text-right">Due (৳)</th>
-                  <th className="py-3 px-4 font-semibold text-right">Fine (৳)</th>
-                  <th className="py-3 px-4 font-semibold text-right">Paid (৳)</th>
-                  <th className="py-3 px-4 font-semibold text-right">Outstanding</th>
-                  <th className="py-3 px-4 font-semibold text-center">Status</th>
-                  <th className="py-3 px-4 font-semibold">Paid Date</th>
-                  <th className="py-3 px-4 font-semibold text-right">Receipt</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#DFE6F0] dark:divide-[#233452]">
-                {recentDues.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="py-10 text-center text-[#4E5E78] dark:text-[#9BB0CD]">
-                      No billing records available.
-                    </td>
-                  </tr>
-                ) : (
-                  recentDues.map((d) => {
-                    const bd = calculateDueBreakdown(d, myMemberRecord.shares_count);
-                    const methodLabel = bd.totalPaid > 0 ? resolvePaymentMethod(d) : null;
-                    return (
-                      <tr key={d.id} className="hover:bg-[#EFF3F9]/60 dark:hover:bg-[#17243C]/60 transition-colors">
-                        <td className="py-3 px-4 font-semibold text-[#0F1B33] dark:text-white whitespace-nowrap">
-                          {getMonthName(d.month)} {d.year}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums text-[#4E5E78] dark:text-slate-300">
-                          {formatBDT(bd.principalDue)}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums text-[#92600A] dark:text-[#F0C56E]">
-                          {bd.fineDue > 0 ? (
-                            <span>
-                              {formatBDT(bd.fineDue)}
-                              {bd.finePaid > 0 && (
-                                <span className="block text-[10px] text-[#0369A1] dark:text-[#38BDF8]">
-                                  Paid: {formatBDT(bd.finePaid)}
-                                </span>
-                              )}
-                            </span>
-                          ) : (
-                            '—'
-                          )}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#0369A1] dark:text-[#38BDF8]">
-                          {formatBDT(bd.totalPaid)}
-                        </td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-rose-700 dark:text-rose-400">
-                          {bd.totalOutstanding > 0 ? formatBDT(bd.totalOutstanding) : '—'}
-                        </td>
-                        <td className="py-3 px-4 text-center whitespace-nowrap">
-                          <StatusBadge status={d.status} size="sm" />
-                        </td>
-                        <td className="py-3 px-4 font-mono text-[#4E5E78] dark:text-[#9BB0CD] whitespace-nowrap tabular-nums">
-                          <span>{d.paid_at ? formatDate(d.paid_at) : '—'}</span>
-                          {methodLabel && (
-                            <span className="block text-[10px] font-sans font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
-                              {methodLabel}
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 text-right whitespace-nowrap">
-                          {bd.totalPaid > 0 ? (
-                            <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  const payload = buildPaymentReceiptPayload(
-                                    d,
-                                    myMemberRecord,
-                                    'Authorized Club Treasurer'
-                                  );
-                                  downloadPaymentReceiptImage(payload, crestImage);
-                                }}
-                                className="p-1.5 text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 dark:hover:bg-[#60A5FA]/15 rounded-lg cursor-pointer"
-                                title="Download Receipt Image (PNG)"
-                              >
-                                <ImageDown className="w-3.5 h-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setReceiptDue(d)}
-                                className="p-1.5 text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#0369A1]/10 dark:hover:bg-[#38BDF8]/15 rounded-lg cursor-pointer"
-                                title="Preview / Print Official Receipt"
-                              >
-                                <Receipt className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="text-[#4E5E78] dark:text-slate-500">—</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
           </div>
         </div>
       </section>
@@ -887,6 +1074,11 @@ export const MemberProfile: React.FC = () => {
         due={receiptDue}
         member={myMemberRecord}
         onClose={() => setReceiptDue(null)}
+      />
+
+      <ProofImageModal
+        target={proofPreview}
+        onClose={() => setProofPreview(null)}
       />
     </PageTransition>
   );
