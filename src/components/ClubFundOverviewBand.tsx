@@ -19,15 +19,15 @@ export const ClubFundOverviewBand: React.FC<ClubFundOverviewBandProps> = ({
   return (
     <section
       aria-label="Live Clock, Club Total Fund, and Top Contributor"
-      className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch"
+      className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4 items-stretch"
     >
       {/* 1st Slot: Live Watch & Local Area Weather */}
-      <div className="lg:col-span-5 min-w-0">
-        <DashboardClock className="h-full lg:w-full justify-between" />
+      <div className="md:col-span-2 xl:col-span-5 min-w-0">
+        <DashboardClock className="h-full xl:w-full justify-between" />
       </div>
 
       {/* 2nd Slot: Only Total Club Balance (No Bank / Expense Clutter) */}
-      <div className="lg:col-span-3 surface-card surface-card-hover rounded-2xl px-5 py-4 flex flex-col justify-between gap-2 min-w-0">
+      <div className="md:col-span-1 xl:col-span-3 surface-card surface-card-hover rounded-2xl px-4 sm:px-5 py-4 flex flex-col justify-between gap-2 min-w-0">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-[#4E5E78] dark:text-[#9BB0CD] truncate">
             ক্লাবের মোট টাকা
@@ -48,7 +48,7 @@ export const ClubFundOverviewBand: React.FC<ClubFundOverviewBandProps> = ({
       </div>
 
       {/* 3rd Slot: Only #1 Top Contributor */}
-      <div className="lg:col-span-4 surface-card surface-card-hover rounded-2xl px-5 py-4 flex flex-col justify-between gap-2 min-w-0">
+      <div className="md:col-span-1 xl:col-span-4 surface-card surface-card-hover rounded-2xl px-4 sm:px-5 py-4 flex flex-col justify-between gap-2 min-w-0">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-[#92600A] dark:text-[#F0C56E] truncate">
             #1 Top Contributor

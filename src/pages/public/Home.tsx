@@ -104,10 +104,10 @@ export const Home: React.FC = () => {
               </p>
 
               {/* CTA Group */}
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
                 <Link
                   to="/members"
-                  className="px-6 py-3.5 text-sm font-bold rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white shadow-sm hover:shadow-md transition-all flex items-center gap-2 group whitespace-nowrap"
+                  className="px-6 py-3.5 text-sm font-bold rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 group whitespace-nowrap"
                 >
                   <Users className="w-4 h-4" />
                   <span>সদস্য তালিকা ({totalMembers})</span>
@@ -116,7 +116,7 @@ export const Home: React.FC = () => {
 
                 <Link
                   to="/constitution"
-                  className="px-5 py-3.5 text-sm font-semibold rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B2E] dark:text-slate-100 hover:border-[#0F1B33]/30 transition-all flex items-center gap-2 whitespace-nowrap"
+                  className="px-5 py-3.5 text-sm font-semibold rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B2E] dark:text-slate-100 hover:border-[#0F1B33]/30 transition-all flex items-center justify-center gap-2 whitespace-nowrap"
                 >
                   <FileText className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
                   <span>গঠনতন্ত্র ও নীতিমালা</span>
@@ -124,7 +124,7 @@ export const Home: React.FC = () => {
 
                 <Link
                   to={isAuthenticated ? (canAccessAdmin ? '/admin/dashboard' : '/member/profile') : '/login'}
-                  className="px-5 py-3.5 text-sm font-semibold rounded-xl bg-[#0F1B33] hover:bg-[#18294A] text-white transition-all flex items-center gap-2 whitespace-nowrap"
+                  className="px-5 py-3.5 text-sm font-semibold rounded-xl bg-[#0F1B33] hover:bg-[#18294A] text-white transition-all flex items-center justify-center gap-2 whitespace-nowrap"
                 >
                   <Lock className="w-4 h-4 text-[#D6AC62]" />
                   <span>{isAuthenticated ? 'পোর্টাল ড্যাশবোর্ড' : 'সদস্য লগইন'}</span>
@@ -165,9 +165,9 @@ export const Home: React.FC = () => {
 
             {/* Right Framed Crest Showcase */}
             <div className="lg:col-span-5 flex justify-center">
-              <div className="relative p-6 sm:p-8">
+              <div className="relative p-4 sm:p-8 max-w-full">
                 {/* Geometric Navy & Gold Medallion Ring */}
-                <div className="relative w-60 h-60 sm:w-76 sm:h-76 rounded-full p-2.5 bg-gradient-to-br from-[#0F1B33] via-[#18294A] to-[#1D4ED8] ring-4 ring-[#D6AC62]/35 shadow-[0_24px_60px_-15px_rgba(20,36,58,0.28)]">
+                <div className="relative w-56 h-56 sm:w-76 sm:h-76 rounded-full p-2.5 bg-gradient-to-br from-[#0F1B33] via-[#18294A] to-[#1D4ED8] ring-4 ring-[#D6AC62]/35 shadow-[0_24px_60px_-15px_rgba(20,36,58,0.28)]">
                   <div className="w-full h-full rounded-full overflow-hidden bg-[#0F1B33] p-1">
                     <img
                       src={crestImage}
@@ -178,28 +178,28 @@ export const Home: React.FC = () => {
                 </div>
 
                 {/* Floating Office Location Card */}
-                <div className="surface-card absolute bottom-1 -left-2 sm:left-0 rounded-2xl p-3.5 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
-                    <MapPin className="w-5 h-5" />
+                <div className="surface-card absolute bottom-1 left-1 sm:left-0 rounded-2xl p-3 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 max-w-[calc(100%-0.5rem)]">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                    <MapPin className="w-4 h-4 sm:w-5 sm:h-5" />
                   </div>
-                  <div>
-                    <span className="text-xs font-bold text-[#0F1B33] dark:text-white block">
+                  <div className="min-w-0">
+                    <span className="text-xs font-bold text-[#0F1B33] dark:text-white block truncate">
                       চরচান্দা খাসমহল বাজার
                     </span>
-                    <span className="text-[11px] text-[#4E5E78] dark:text-slate-400 block">
+                    <span className="text-[11px] text-[#4E5E78] dark:text-slate-400 block truncate">
                       সমিতির স্থায়ী কার্যালয়
                     </span>
                   </div>
                 </div>
 
                 {/* Floating Verified Ledger Card */}
-                <div className="surface-card absolute top-2 -right-2 sm:right-0 rounded-2xl p-3 flex items-center gap-2.5">
+                <div className="surface-card absolute top-2 right-1 sm:right-0 rounded-2xl p-2.5 sm:p-3 flex items-center gap-2 sm:gap-2.5 max-w-[calc(100%-0.5rem)]">
                   <ShieldCheck className="w-5 h-5 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" />
-                  <div>
-                    <span className="text-[11px] font-bold text-[#0F1B33] dark:text-white block">
+                  <div className="min-w-0">
+                    <span className="text-[11px] font-bold text-[#0F1B33] dark:text-white block truncate">
                       স্বচ্ছ আর্থিক হিসাব
                     </span>
-                    <span className="text-[10px] text-[#4E5E78] dark:text-slate-400 block">
+                    <span className="text-[10px] text-[#4E5E78] dark:text-slate-400 block truncate">
                       যাচাইকৃত ডিজিটাল লেজার
                     </span>
                   </div>
@@ -730,17 +730,17 @@ export const Home: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between gap-3">
-              <div>
+            <div className="p-3.5 sm:p-4 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
                 <span className="text-[11px] text-[#4E5E78] dark:text-slate-400 block">মোবাইল ব্যাংকিং নম্বর</span>
-                <span className="text-xl sm:text-2xl font-extrabold font-mono text-[#0F1B33] dark:text-white tracking-wide tabular-nums">
+                <span className="text-lg sm:text-2xl font-extrabold font-mono text-[#0F1B33] dark:text-white tracking-wide tabular-nums block truncate">
                   01959948542
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => handleCopyText('01959948542', 'mobile')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B2E] dark:text-slate-200 hover:border-[#1D4ED8] transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-2 text-xs font-semibold rounded-lg bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B2E] dark:text-slate-200 hover:border-[#1D4ED8] transition-colors cursor-pointer shrink-0"
               >
                 {copiedField === 'mobile' ? (
                   <>
@@ -777,17 +777,17 @@ export const Home: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between gap-3">
+            <div className="p-3.5 sm:p-4 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <span className="text-[11px] text-[#4E5E78] dark:text-slate-400 block">ব্যাংক অ্যাকাউন্ট নম্বর</span>
-                <span className="text-xl sm:text-2xl font-extrabold font-mono text-[#0369A1] dark:text-[#38BDF8] tracking-wide tabular-nums block truncate">
+                <span className="text-lg sm:text-2xl font-extrabold font-mono text-[#0369A1] dark:text-[#38BDF8] tracking-wide tabular-nums block truncate">
                   2102201027292
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => handleCopyText('2102201027292', 'bank')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B2E] dark:text-slate-200 hover:border-[#1D4ED8] transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-2 text-xs font-semibold rounded-lg bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B2E] dark:text-slate-200 hover:border-[#1D4ED8] transition-colors cursor-pointer shrink-0"
               >
                 {copiedField === 'bank' ? (
                   <>

@@ -79,13 +79,13 @@ export const Modal: React.FC<ModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 6 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className={`relative z-10 w-full ${maxWidthClass} bg-white dark:bg-[#111B2E] rounded-2xl border border-[#DFE6F0] dark:border-[#233452] shadow-[0_20px_50px_-12px_rgba(9,16,29,0.4)] overflow-hidden flex flex-col max-h-[92vh]`}
+            className={`relative z-10 w-full ${maxWidthClass} bg-white dark:bg-[#111B2E] rounded-2xl border border-[#DFE6F0] dark:border-[#233452] shadow-[0_20px_50px_-12px_rgba(9,16,29,0.4)] overflow-hidden flex flex-col max-h-[90dvh]`}
           >
             {/* Header */}
-            <div className="flex items-center justify-between gap-3 px-5 sm:px-6 py-4 border-b border-[#DFE6F0] dark:border-[#233452] bg-[#EFF3F9]/80 dark:bg-[#0F1B33]/65 shrink-0">
+            <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-[#DFE6F0] dark:border-[#233452] bg-[#EFF3F9]/80 dark:bg-[#0F1B33]/65 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 {lottieSrc ? (
-                  <div className="w-11 h-11 rounded-xl bg-white dark:bg-slate-100/95 border border-[#DFE6F0] dark:border-[#223862] flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-2xs">
+                  <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white dark:bg-slate-100/95 border border-[#DFE6F0] dark:border-[#223862] flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-2xs">
                     <ModalLottie
                       src={lottieSrc}
                       isSuccess={lottieSuccess}
@@ -108,7 +108,7 @@ export const Modal: React.FC<ModalProps> = ({
                 <div className="min-w-0">
                   <h2
                     id="modal-heading"
-                    className="text-base font-bold text-[#0F1B2E] dark:text-[#F3F6FC] truncate"
+                    className="text-sm sm:text-base font-bold text-[#0F1B2E] dark:text-[#F3F6FC] truncate"
                   >
                     {title}
                   </h2>
@@ -124,14 +124,14 @@ export const Modal: React.FC<ModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="p-2 rounded-lg text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-[#18294A] transition-colors cursor-pointer shrink-0"
+                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-[#18294A] transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Scrollable Content */}
-            <div className="p-5 sm:p-6 overflow-y-auto">{children}</div>
+            <div className="p-4 sm:p-6 overflow-y-auto">{children}</div>
           </motion.div>
         </motion.div>
       )}

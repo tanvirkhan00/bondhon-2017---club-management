@@ -277,14 +277,14 @@ export const AdminPaymentHistory: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
             <select
               value={selectedYearFilter}
               onChange={(e) => {
                 setSelectedYearFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[40px] px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
             >
               <option key="year-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Fiscal Years</option>
               {years.map((y) => (
@@ -298,7 +298,7 @@ export const AdminPaymentHistory: React.FC = () => {
                 setSelectedMonthFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[40px] px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
             >
               <option key="month-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Months</option>
               {MONTH_NAMES.map((name, idx) => (
@@ -312,7 +312,7 @@ export const AdminPaymentHistory: React.FC = () => {
                 setSelectedStatusFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[40px] px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
             >
               <option key="status-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Statuses</option>
               <option key="status-paid" value="paid" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Paid Only</option>
@@ -326,7 +326,7 @@ export const AdminPaymentHistory: React.FC = () => {
                 setSelectedMethodFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[40px] px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
             >
               <option key="method-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Methods</option>
               {PAYMENT_METHOD_OPTIONS.map((m) => (
@@ -340,7 +340,7 @@ export const AdminPaymentHistory: React.FC = () => {
                 setSelectedMemberFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="col-span-2 sm:col-span-1 px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 truncate focus:outline-hidden cursor-pointer"
+              className="col-span-2 lg:col-span-1 min-h-[40px] px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 truncate focus:outline-hidden cursor-pointer"
             >
               <option key="member-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Members ({members.length})</option>
               {members.map((m, idx) => (
@@ -467,7 +467,7 @@ export const AdminPaymentHistory: React.FC = () => {
                       </td>
 
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end gap-1">
                           {bd.totalPaid > 0 && (
                             <>
                               <button
@@ -480,18 +480,18 @@ export const AdminPaymentHistory: React.FC = () => {
                                   );
                                   downloadPaymentReceiptImage(payload, crestImage);
                                 }}
-                                className="p-1.5 text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 dark:hover:bg-[#60A5FA]/15 rounded-lg cursor-pointer"
+                                className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 dark:hover:bg-[#60A5FA]/15 rounded-lg cursor-pointer"
                                 title="Download Receipt Image (PNG)"
                               >
-                                <ImageDown className="w-3.5 h-3.5" />
+                                <ImageDown className="w-4 h-4" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setReceiptDue(due)}
-                                className="p-1.5 text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#0369A1]/10 dark:hover:bg-[#38BDF8]/15 rounded-lg cursor-pointer"
+                                className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#0369A1]/10 dark:hover:bg-[#38BDF8]/15 rounded-lg cursor-pointer"
                                 title="Preview / Print Official Receipt"
                               >
-                                <Receipt className="w-3.5 h-3.5" />
+                                <Receipt className="w-4 h-4" />
                               </button>
                             </>
                           )}
@@ -506,10 +506,10 @@ export const AdminPaymentHistory: React.FC = () => {
                                   subtitle: `${getMonthName(due.month)} ${due.year} · ${resolvePaymentMethod(due)} · ${formatBDT(bd.totalPaid)}`,
                                 })
                               }
-                              className="p-1.5 text-[#92600A] dark:text-[#F0C56E] hover:bg-[#D6AC62]/15 rounded-lg cursor-pointer"
+                              className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#92600A] dark:text-[#F0C56E] hover:bg-[#D6AC62]/15 rounded-lg cursor-pointer"
                               title="View Bank / Transfer Proof Image"
                             >
-                              <ImageIcon className="w-3.5 h-3.5" />
+                              <ImageIcon className="w-4 h-4" />
                             </button>
                           )}
 
@@ -522,10 +522,10 @@ export const AdminPaymentHistory: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setEditDue(due)}
-                                className="p-1.5 text-[#4E5E78] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
+                                className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#4E5E78] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
                                 title="Edit Payment"
                               >
-                                <Edit2 className="w-3.5 h-3.5" />
+                                <Edit2 className="w-4 h-4" />
                               </button>
 
                               {isDeleting ? (
@@ -536,14 +536,14 @@ export const AdminPaymentHistory: React.FC = () => {
                                       deleteDueRecord(due.id);
                                       setDeleteConfirmId(null);
                                     }}
-                                    className="px-2 py-0.5 bg-rose-600 text-white rounded text-[10px] font-semibold cursor-pointer"
+                                    className="min-h-[32px] px-2.5 bg-rose-600 text-white rounded-lg text-[10px] font-semibold cursor-pointer"
                                   >
                                     Confirm
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setDeleteConfirmId(null)}
-                                    className="px-1.5 py-0.5 text-[#4E5E78] text-[10px] cursor-pointer"
+                                    className="min-h-[32px] px-2 text-[#4E5E78] text-[10px] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
                                   >
                                     Cancel
                                   </button>
@@ -552,10 +552,10 @@ export const AdminPaymentHistory: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setDeleteConfirmId(due.id)}
-                                  className="p-1.5 text-[#4E5E78] hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                                  className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#4E5E78] hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
                                   title="Delete Record"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <Trash2 className="w-4 h-4" />
                                 </button>
                               )}
                             </>

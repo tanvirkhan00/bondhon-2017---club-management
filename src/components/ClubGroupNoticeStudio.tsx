@@ -238,11 +238,11 @@ export const ClubGroupNoticeStudio: React.FC<ClubGroupNoticeStudioProps> = ({
         </div>
       </div>
 
-      <div className="p-5 space-y-4 flex-1 flex flex-col">
+      <div className="p-4 sm:p-5 space-y-4 flex-1 flex flex-col">
         {/* Controls Row */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           {mode === 'pre_12' ? (
-            <div className="flex flex-wrap items-center gap-1 bg-[#0D1726]/80 border border-[#233452] rounded-xl p-1">
+            <div className="flex flex-wrap items-center gap-1 bg-[#0D1726]/80 border border-[#233452] rounded-xl p-1 max-w-full overflow-x-auto">
               {PRE_12_STAGES.map((stage) => {
                 const isActive = milestoneDay === stage.day;
                 return (
@@ -253,7 +253,7 @@ export const ClubGroupNoticeStudio: React.FC<ClubGroupNoticeStudioProps> = ({
                       setMilestoneDay(stage.day);
                       setIsCustomEdited(false);
                     }}
-                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`min-h-[34px] px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       isActive
                         ? 'bg-[#17243C] text-[#38BDF8] border border-[#38BDF8]/35'
                         : 'text-[#9BB0CD] hover:text-white'
@@ -265,8 +265,8 @@ export const ClubGroupNoticeStudio: React.FC<ClubGroupNoticeStudioProps> = ({
               })}
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center p-1 bg-[#0D1726]/80 border border-[#233452] rounded-xl">
+            <div className="flex flex-wrap items-center gap-2 max-w-full">
+              <div className="inline-flex items-center p-1 bg-[#0D1726]/80 border border-[#233452] rounded-xl max-w-full overflow-x-auto">
                 <button
                   type="button"
                   onClick={() => {
@@ -433,12 +433,12 @@ export const ClubGroupNoticeStudio: React.FC<ClubGroupNoticeStudioProps> = ({
         </div>
 
         {/* Share & Dispatch Actions */}
-        <div className="pt-3 border-t border-[#233452] flex flex-wrap items-center justify-between gap-2.5">
+        <div className="pt-3 border-t border-[#233452] flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => handleCopyText('copied')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#F3F6FC] bg-[#17243C] hover:bg-[#1E314A] border border-[#233452] rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#F3F6FC] bg-[#17243C] hover:bg-[#1E314A] border border-[#233452] rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 flex-1 sm:flex-initial"
             >
               {copiedState === 'copied' ? (
                 <>
@@ -458,7 +458,7 @@ export const ClubGroupNoticeStudio: React.FC<ClubGroupNoticeStudioProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => handleCopyText('messenger')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl transition-colors whitespace-nowrap shrink-0 flex-1 sm:flex-initial"
               title="Copies notice text to clipboard and opens Messenger"
             >
               {copiedState === 'messenger' ? (
@@ -478,7 +478,7 @@ export const ClubGroupNoticeStudio: React.FC<ClubGroupNoticeStudioProps> = ({
               href={buildWhatsAppGroupShareUrl(activeDraftText)}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-emerald-300 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 rounded-xl transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-bold text-emerald-300 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 rounded-xl transition-colors whitespace-nowrap shrink-0 w-full sm:w-auto"
               title="Opens WhatsApp to select your Bondhon 2017 group"
             >
               <MessageCircle className="w-3.5 h-3.5" />
@@ -490,7 +490,7 @@ export const ClubGroupNoticeStudio: React.FC<ClubGroupNoticeStudioProps> = ({
             <button
               type="button"
               onClick={onOpenIndividualNoticeModal}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#F0C56E] hover:bg-[#17243C] border border-[#D6AC62]/30 rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 text-xs font-semibold text-[#F0C56E] hover:bg-[#17243C] border border-[#D6AC62]/30 rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 w-full sm:w-auto"
             >
               <BellRing className="w-3.5 h-3.5" />
               <span>Send Individual Notices</span>

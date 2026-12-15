@@ -186,7 +186,7 @@ export const AdminNotices: React.FC = () => {
             )}
           </div>
 
-          <div className="flex-1 overflow-y-auto max-h-[620px] divide-y divide-[#233452]">
+          <div className="flex-1 overflow-y-auto max-h-[440px] xl:max-h-[620px] divide-y divide-[#233452]">
             {announcements.length === 0 ? (
               <div className="py-16 px-6 text-center space-y-3">
                 <div className="w-10 h-10 rounded-xl bg-[#17243C] border border-[#233452] text-[#F0C56E] flex items-center justify-center mx-auto">

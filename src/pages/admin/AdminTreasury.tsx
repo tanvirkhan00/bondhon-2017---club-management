@@ -460,7 +460,7 @@ export const AdminTreasury: React.FC = () => {
 
       {/* View Switcher & Export */}
       <div className="surface-card p-3.5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl self-start max-w-full overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl self-start w-full sm:w-auto max-w-full overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('bank')}
@@ -490,7 +490,7 @@ export const AdminTreasury: React.FC = () => {
             <select
               value={bankFilter}
               onChange={(e) => setBankFilter(e.target.value as typeof bankFilter)}
-              className="px-3 py-2 text-xs font-semibold bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[40px] px-3 py-2 text-xs font-semibold bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer flex-1 sm:flex-initial"
             >
               <option value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Bank Entries</option>
               <option value="deposit" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Deposits Only (+)</option>
@@ -504,7 +504,7 @@ export const AdminTreasury: React.FC = () => {
           <button
             type="button"
             onClick={activeTab === 'bank' ? handleExportBankStatementPdf : handleExportClubStatementPdf}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#0F1B2E] dark:text-slate-100 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] hover:border-[#1D4ED8] dark:hover:border-[#60A5FA] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-bold text-[#0F1B2E] dark:text-slate-100 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] hover:border-[#1D4ED8] dark:hover:border-[#60A5FA] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
             <span>Export PDF</span>

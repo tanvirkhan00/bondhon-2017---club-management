@@ -479,7 +479,7 @@ export const AdminMembers: React.FC = () => {
               value={balanceFilter}
               onChange={(e) => setBalanceFilter(e.target.value as BalanceFilter)}
               aria-label="Filter by payment standing"
-              className="px-3 py-2 text-xs font-medium bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="flex-1 sm:flex-initial min-h-[40px] px-3 py-2 text-xs font-medium bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
             >
               <option value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
                 All Balances
@@ -493,13 +493,13 @@ export const AdminMembers: React.FC = () => {
             </select>
 
             {/* Sort Order */}
-            <div className="flex items-center gap-1.5 px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl">
+            <div className="flex-1 sm:flex-initial min-h-[40px] flex items-center gap-1.5 px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl">
               <ArrowUpDown className="w-3.5 h-3.5 text-[#4E5E78] shrink-0" />
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
                 aria-label="Sort members"
-                className="text-xs font-medium bg-transparent text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+                className="w-full text-xs font-medium bg-transparent text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
               >
                 <option value="code" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
                   Sort: Code
@@ -661,39 +661,39 @@ export const AdminMembers: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(member)}
-                          className="p-1.5 text-[#4E5E78] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
+                          className="min-w-[38px] min-h-[38px] flex items-center justify-center text-[#4E5E78] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
                           title="Edit Member"
                         >
-                          <Edit2 className="w-3.5 h-3.5" />
+                          <Edit2 className="w-4 h-4" />
                         </button>
                         <button
                           type="button"
                           onClick={() => toggleMemberStatus(member.id)}
-                          className="p-1.5 text-[#4E5E78] hover:text-[#92600A] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
+                          className="min-w-[38px] min-h-[38px] flex items-center justify-center text-[#4E5E78] hover:text-[#92600A] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
                           title={member.status === 'active' ? 'Deactivate Member' : 'Activate Member'}
                         >
                           {member.status === 'active' ? (
-                            <XCircle className="w-3.5 h-3.5 text-[#92600A] dark:text-[#F0C56E]" />
+                            <XCircle className="w-4 h-4 text-[#92600A] dark:text-[#F0C56E]" />
                           ) : (
-                            <CheckCircle className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                            <CheckCircle className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
                           )}
                         </button>
                         {isDeleting ? (
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => {
                                 deleteMember(member.id);
                                 setDeleteConfirmId(null);
                               }}
-                              className="px-2 py-0.5 bg-rose-600 text-white rounded text-[11px] font-semibold cursor-pointer"
+                              className="min-h-[34px] px-2.5 bg-rose-600 text-white rounded-lg text-[11px] font-semibold cursor-pointer"
                             >
                               Confirm
                             </button>
                             <button
                               type="button"
                               onClick={() => setDeleteConfirmId(null)}
-                              className="px-1.5 py-0.5 text-[#4E5E78] text-[11px] cursor-pointer"
+                              className="min-h-[34px] px-2.5 text-[#4E5E78] text-[11px] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -702,10 +702,10 @@ export const AdminMembers: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setDeleteConfirmId(member.id)}
-                            className="p-1.5 text-[#4E5E78] hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                            className="min-w-[38px] min-h-[38px] flex items-center justify-center text-[#4E5E78] hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
                             title="Delete Member"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         )}
                       </div>
@@ -1012,7 +1012,7 @@ export const AdminMembers: React.FC = () => {
                 <label className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
                   Member Profile Photo
                 </label>
-                <div className="flex items-center gap-4">
+                <div className="flex flex-wrap items-center gap-4">
                   <div className="w-16 h-16 rounded-full bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] overflow-hidden flex items-center justify-center shrink-0">
                     {avatarPreview ? (
                       <img src={avatarPreview} alt="Preview" className="w-full h-full object-cover" />
@@ -1020,7 +1020,7 @@ export const AdminMembers: React.FC = () => {
                       <ImageIcon className="w-6 h-6 text-[#4E5E78]" />
                     )}
                   </div>
-                  <label className="cursor-pointer px-3.5 py-2 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#18294A] flex items-center gap-1.5 transition-colors">
+                  <label className="cursor-pointer min-h-[40px] px-3.5 py-2 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#18294A] flex items-center gap-1.5 transition-colors">
                     <Upload className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
                     <span>Upload Image (Max 3MB)</span>
                     <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
@@ -1028,7 +1028,7 @@ export const AdminMembers: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
                     Member Code
@@ -1143,7 +1143,7 @@ export const AdminMembers: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
                     Joining Date
@@ -1176,7 +1176,7 @@ export const AdminMembers: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="flex items-center gap-1.5 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
                     <Lock className="w-3 h-3 text-[#D6AC62]" />

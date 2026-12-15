@@ -207,7 +207,7 @@ export const CollectionTrendStudio: React.FC<CollectionTrendStudioProps> = memo(
     }, [monthSummaries, monthlyFinesByMonth, yearlyCollections]);
 
     return (
-      <div className="xl:col-span-8 surface-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between min-w-0">
+      <div className="xl:col-span-8 surface-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between min-w-0">
         {/* Top Header + Mode Switcher */}
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-[#DFE6F0] dark:border-[#233452]">
           <div className="min-w-0">
@@ -227,7 +227,7 @@ export const CollectionTrendStudio: React.FC<CollectionTrendStudioProps> = memo(
             </p>
           </div>
 
-          <div className="inline-flex items-center p-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl self-start shrink-0">
+          <div className="inline-flex items-center p-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl self-start shrink-0 max-w-full overflow-x-auto">
             <button
               type="button"
               onClick={() => setChartView('monthly')}
@@ -344,10 +344,10 @@ export const CollectionTrendStudio: React.FC<CollectionTrendStudioProps> = memo(
         </div>
 
         {/* Main Chart Canvas */}
-        <div className="h-64 sm:h-72 w-full mt-1">
+        <div className="h-60 sm:h-72 w-full mt-1">
           {chartView === 'monthly' ? (
             <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={monthlyData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+              <ComposedChart data={monthlyData} margin={{ top: 10, right: 6, left: -12, bottom: 0 }}>
                 <defs>
                   <linearGradient id="sapphireCollectedGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#38BDF8" stopOpacity={0.95} />
@@ -409,7 +409,7 @@ export const CollectionTrendStudio: React.FC<CollectionTrendStudioProps> = memo(
             </ResponsiveContainer>
           ) : chartView === 'trend' ? (
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={monthlyData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+              <LineChart data={monthlyData} margin={{ top: 10, right: 6, left: -12, bottom: 0 }}>
                 <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" vertical={false} />
                 <XAxis
                   dataKey="name"
@@ -465,7 +465,7 @@ export const CollectionTrendStudio: React.FC<CollectionTrendStudioProps> = memo(
             </div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={yearlyData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+              <BarChart data={yearlyData} margin={{ top: 10, right: 6, left: -12, bottom: 0 }}>
                 <defs>
                   <linearGradient id="yearlyPrincipalGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#38BDF8" stopOpacity={0.95} />
@@ -579,7 +579,7 @@ export const PeriodStatusDonut: React.FC<PeriodStatusDonutProps> = memo(
     const hoveredSlice = hoveredIdx !== null ? pieData[hoveredIdx] : null;
 
     return (
-      <div className="xl:col-span-4 surface-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between min-w-0">
+      <div className="xl:col-span-4 surface-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between min-w-0">
         <div>
           <h2 className="text-sm sm:text-base font-bold text-[#0F1B2E] dark:text-[#F3F6FC]">
             Payment Status Ratio
@@ -744,7 +744,7 @@ export const HistoryPieAnalyticsRow: React.FC<HistoryPieAnalyticsRowProps> = mem
     return (
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Card 1: Treasury Fund & Deduction History Donut */}
-        <div className="lg:col-span-6 surface-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between min-w-0">
+        <div className="lg:col-span-6 surface-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between min-w-0">
           <div className="pb-3 border-b border-[#DFE6F0] dark:border-[#233452]">
             <h2 className="text-sm sm:text-base font-bold text-[#0F1B2E] dark:text-[#F3F6FC]">
               Fund Allocation &amp; Expense History
@@ -834,7 +834,7 @@ export const HistoryPieAnalyticsRow: React.FC<HistoryPieAnalyticsRowProps> = mem
         </div>
 
         {/* Card 2: Multi-Year Collection & Revenue Source History Donut */}
-        <div className="lg:col-span-6 surface-card rounded-2xl p-5 sm:p-6 flex flex-col justify-between min-w-0">
+        <div className="lg:col-span-6 surface-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between min-w-0">
           <div className="pb-3 border-b border-[#DFE6F0] dark:border-[#233452] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-bold text-[#0F1B2E] dark:text-[#F3F6FC]">
@@ -847,7 +847,7 @@ export const HistoryPieAnalyticsRow: React.FC<HistoryPieAnalyticsRowProps> = mem
               </p>
             </div>
 
-            <div className="inline-flex items-center p-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl self-start shrink-0">
+            <div className="inline-flex items-center p-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl self-start shrink-0 max-w-full overflow-x-auto">
               <button
                 type="button"
                 onClick={() => {

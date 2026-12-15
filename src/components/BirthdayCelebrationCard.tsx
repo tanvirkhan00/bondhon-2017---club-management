@@ -58,7 +58,7 @@ export const BirthdayCelebrationCard: React.FC = () => {
         {/* Refined Top Accent Rule */}
         <div className="h-[3px] w-full bg-gradient-to-r from-[#C89B4F] via-[#1D4ED8] to-[#0369A1]" />
 
-        <div className="relative p-6 sm:p-8 lg:p-10">
+        <div className="relative p-4 sm:p-8 lg:p-10">
           {/* Editorial Section Bar */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-6 border-b border-[#EAE2D3] dark:border-[#233452]">
             <div className="space-y-1">
@@ -116,7 +116,7 @@ export const BirthdayCelebrationCard: React.FC = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <h3 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0F1B33] dark:text-white leading-[1.12] [text-wrap:balance]">
+                      <h3 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#0F1B33] dark:text-white leading-[1.12] [text-wrap:balance]">
                         {isToday
                           ? `Happy Birthday, ${person.full_name}`
                           : `Early Wishes for ${person.full_name}`}
@@ -153,9 +153,9 @@ export const BirthdayCelebrationCard: React.FC = () => {
 
                   {/* Editorial Portrait & Monolith Date Frame (Right 5 cols) */}
                   <div className="lg:col-span-5 flex items-center justify-center lg:justify-end">
-                    <div className="flex items-end gap-5 sm:gap-6">
+                    <div className="flex flex-wrap xs:flex-nowrap items-end justify-center gap-4 sm:gap-6">
                       {/* Large 4:5 Portrait */}
-                      <div className="relative w-44 h-56 sm:w-52 sm:h-64 rounded-2xl overflow-hidden ring-1 ring-[#D6AC62]/60 shadow-[0_22px_45px_-16px_rgba(15,27,51,0.28)] bg-[#EFF3F9] dark:bg-[#17243C]">
+                      <div className="relative w-36 h-44 sm:w-52 sm:h-64 rounded-2xl overflow-hidden ring-1 ring-[#D6AC62]/60 shadow-[0_22px_45px_-16px_rgba(15,27,51,0.28)] bg-[#EFF3F9] dark:bg-[#17243C] shrink-0">
                         <img
                           src={resolvedAvatar}
                           alt={person.full_name}

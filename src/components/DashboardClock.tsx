@@ -176,7 +176,7 @@ export const DashboardClock: React.FC<DashboardClockProps> = memo(({ className =
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border border-[#DFE6F0] dark:border-[#243757] bg-gradient-to-br from-white via-[#F8FAFD] to-[#EEF3FB] dark:from-[#132038] dark:via-[#0E182B] dark:to-[#0A1221] shadow-[0_12px_32px_-16px_rgba(15,27,51,0.35)] px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 shrink-0 w-full lg:w-auto ${className}`.trim()}
+      className={`relative overflow-hidden rounded-2xl border border-[#DFE6F0] dark:border-[#243757] bg-gradient-to-br from-white via-[#F8FAFD] to-[#EEF3FB] dark:from-[#132038] dark:via-[#0E182B] dark:to-[#0A1221] shadow-[0_12px_32px_-16px_rgba(15,27,51,0.35)] px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 shrink-0 w-full xl:w-auto ${className}`.trim()}
       aria-label={`${activeAreaLabel} live clock: ${displayHours}:${parts.minutes}:${parts.seconds}${
         is24Hour ? '' : ` ${parts.dayPeriod}`
       }, ${parts.dateLabel}`}
@@ -437,7 +437,7 @@ export const DashboardClock: React.FC<DashboardClockProps> = memo(({ className =
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 mt-1.5 text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] whitespace-nowrap">
+          <div className="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
             <span className="font-semibold text-[#0F1B2E] dark:text-slate-200">{parts.dateLabel}</span>
             <span
               className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[10px] font-mono font-semibold leading-none ${periodPillClass}`}
@@ -507,7 +507,7 @@ export const DashboardClock: React.FC<DashboardClockProps> = memo(({ className =
               disabled={weatherLoading}
               aria-label="Refresh weather"
               title="Refresh live temperature"
-              className="p-1.5 rounded-lg text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+              className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] transition-colors cursor-pointer disabled:opacity-50 shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${weatherLoading ? 'animate-spin' : ''}`} />
             </button>

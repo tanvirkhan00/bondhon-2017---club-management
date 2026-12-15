@@ -819,7 +819,7 @@ export const AdminFines: React.FC = () => {
               </label>
 
               {formClearPrincipal && (
-                <div className="flex items-center justify-between gap-3 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <span className="text-[11px] text-[#4E5E78]">Principal Paid (৳):</span>
                   <input
                     type="number"
@@ -841,7 +841,7 @@ export const AdminFines: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
                   Payment Date

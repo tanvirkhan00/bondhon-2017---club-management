@@ -466,25 +466,25 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           </div>
 
           {/* Quick Amount Buttons */}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setAmountPaid(amountDue)}
-              className="flex-1 py-1.5 px-2.5 text-xs font-semibold rounded-lg bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#7EB6FF] hover:bg-[#1D4ED8]/15 border border-[#1D4ED8]/25 dark:border-[#60A5FA]/35 transition-colors cursor-pointer whitespace-nowrap"
+              className="flex-1 min-w-[140px] min-h-[38px] py-1.5 px-2.5 text-xs font-semibold rounded-lg bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#7EB6FF] hover:bg-[#1D4ED8]/15 border border-[#1D4ED8]/25 dark:border-[#60A5FA]/35 transition-colors cursor-pointer whitespace-nowrap"
             >
               Full Principal (৳{amountDue})
             </button>
             <button
               type="button"
               onClick={() => setAmountPaid(500)}
-              className="py-1.5 px-3 text-xs font-semibold rounded-lg bg-[#EFF3F9] dark:bg-[#17243C] text-[#0F1B2E] dark:text-slate-200 border border-[#DFE6F0] dark:border-[#233452] hover:bg-slate-200/70 dark:hover:bg-[#18294A] transition-colors cursor-pointer"
+              className="min-h-[38px] py-1.5 px-3 text-xs font-semibold rounded-lg bg-[#EFF3F9] dark:bg-[#17243C] text-[#0F1B2E] dark:text-slate-200 border border-[#DFE6F0] dark:border-[#233452] hover:bg-slate-200/70 dark:hover:bg-[#18294A] transition-colors cursor-pointer"
             >
               ৳500
             </button>
             <button
               type="button"
               onClick={() => setAmountPaid(0)}
-              className="py-1.5 px-3 text-xs font-semibold rounded-lg bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-[#9BB0CD] border border-[#DFE6F0] dark:border-[#233452] hover:bg-slate-200/70 dark:hover:bg-[#18294A] transition-colors cursor-pointer whitespace-nowrap"
+              className="min-h-[38px] py-1.5 px-3 text-xs font-semibold rounded-lg bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-[#9BB0CD] border border-[#DFE6F0] dark:border-[#233452] hover:bg-slate-200/70 dark:hover:bg-[#18294A] transition-colors cursor-pointer whitespace-nowrap"
             >
               ৳0 (Unpaid)
             </button>
@@ -530,7 +530,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           </div>
 
           {/* Payment Date & Method */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
                 Payment Date

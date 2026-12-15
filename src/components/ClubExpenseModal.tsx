@@ -214,7 +214,7 @@ export const ClubExpenseModal: React.FC<ClubExpenseModalProps> = ({
             <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
               Deduct From (Payment Source)
             </label>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => setPaymentSource('cash')}
@@ -253,7 +253,7 @@ export const ClubExpenseModal: React.FC<ClubExpenseModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
                 Expense Amount (৳)
@@ -284,7 +284,7 @@ export const ClubExpenseModal: React.FC<ClubExpenseModalProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
                 Category

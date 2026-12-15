@@ -629,7 +629,7 @@ export const Login: React.FC = () => {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-          className="lg:col-span-6 p-5 sm:p-8 lg:p-10 flex flex-col justify-center"
+          className="lg:col-span-6 p-4 sm:p-8 lg:p-10 flex flex-col justify-center"
         >
           <AnimatePresence mode="wait">
             {formView === 'login' ? (
@@ -669,7 +669,7 @@ export const Login: React.FC = () => {
                       setResendFeedback(null);
                       setAuthState('idle');
                     }}
-                    className={`min-h-[40px] px-3 rounded-lg text-xs sm:text-[13px] font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[40px] px-2 sm:px-3 rounded-lg text-xs sm:text-[13px] font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                       loginRole === 'member'
                         ? 'bg-white dark:bg-[#111B2E] text-[#1D4ED8] dark:text-[#60A5FA] shadow-xs border border-[#DFE6F0]/80 dark:border-[#223862]'
                         : 'text-[#4E5E78] hover:text-[#0F1B33] dark:hover:text-white'
@@ -690,7 +690,7 @@ export const Login: React.FC = () => {
                       setResendFeedback(null);
                       setAuthState('idle');
                     }}
-                    className={`min-h-[40px] px-3 rounded-lg text-xs sm:text-[13px] font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[40px] px-2 sm:px-3 rounded-lg text-xs sm:text-[13px] font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                       loginRole === 'admin'
                         ? 'bg-[#0F1B33] dark:bg-[#1D4ED8] text-white shadow-xs'
                         : 'text-[#4E5E78] hover:text-[#0F1B33] dark:hover:text-white'

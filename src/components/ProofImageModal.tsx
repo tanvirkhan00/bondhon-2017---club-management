@@ -47,17 +47,17 @@ export const ProofImageModal: React.FC<ProofImageModalProps> = ({ target, onClos
       maxWidthClass="max-w-2xl"
     >
       <div className="space-y-4">
-        <div className="rounded-xl border border-[#DFE6F0] dark:border-[#233452] bg-[#EFF3F9] dark:bg-[#0B1424] overflow-hidden flex items-center justify-center min-h-[240px] max-h-[65vh]">
+        <div className="rounded-xl border border-[#DFE6F0] dark:border-[#233452] bg-[#EFF3F9] dark:bg-[#0B1424] overflow-hidden flex items-center justify-center min-h-[200px] sm:min-h-[240px] max-h-[65dvh]">
           {renderSrc && !loadError ? (
             <img
               src={renderSrc}
               alt={target?.title || 'Bank payment proof'}
               referrerPolicy="no-referrer"
               onError={() => setLoadError(true)}
-              className="max-w-full max-h-[62vh] object-contain"
+              className="max-w-full max-h-[60dvh] object-contain"
             />
           ) : (
-            <div className="p-8 text-center space-y-2.5 max-w-md">
+            <div className="p-6 sm:p-8 text-center space-y-2.5 max-w-md">
               <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
                 <AlertCircle className="w-5 h-5" />
               </div>
@@ -76,11 +76,11 @@ export const ProofImageModal: React.FC<ProofImageModalProps> = ({ target, onClos
             <p className="text-[11px] font-mono text-[#4E5E78] dark:text-slate-400 truncate flex-1 bg-[#EFF3F9] dark:bg-[#17243C] px-3 py-2 rounded-lg border border-[#DFE6F0] dark:border-[#233452]">
               {safeOriginalUrl}
             </p>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handleCopyUrl}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-slate-200/80 dark:hover:bg-[#1E2F4D] border border-[#DFE6F0] dark:border-[#233452] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-slate-200/80 dark:hover:bg-[#1E2F4D] border border-[#DFE6F0] dark:border-[#233452] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Copied' : 'Copy Link'}</span>
@@ -89,7 +89,7 @@ export const ProofImageModal: React.FC<ProofImageModalProps> = ({ target, onClos
                 href={safeOriginalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl transition-colors whitespace-nowrap"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl transition-colors whitespace-nowrap"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>Open Original</span>

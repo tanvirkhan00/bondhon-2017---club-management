@@ -313,7 +313,7 @@ export const AdminDashboard: React.FC = () => {
 
         {/* Single-Line Controls & Primary CTA */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="inline-flex items-center bg-[#111B2E] border border-[#233452] rounded-xl divide-x divide-[#233452] overflow-hidden self-start">
+          <div className="inline-flex items-center bg-[#111B2E] border border-[#233452] rounded-xl divide-x divide-[#233452] overflow-hidden self-start max-w-full">
             <label className="flex items-center gap-1.5 pl-3 pr-2 py-2 cursor-pointer">
               <Calendar className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" />
               <select
@@ -415,14 +415,14 @@ export const AdminDashboard: React.FC = () => {
               type="date"
               value={customStartDate}
               onChange={(e) => setCustomStartDate(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg bg-[#17243C] border border-[#233452] font-mono text-xs text-white"
+              className="w-full sm:w-auto min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#17243C] border border-[#233452] font-mono text-xs text-white"
             />
             <span className="text-[#9BB0CD]">to</span>
             <input
               type="date"
               value={customEndDate}
               onChange={(e) => setCustomEndDate(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg bg-[#17243C] border border-[#233452] font-mono text-xs text-white"
+              className="w-full sm:w-auto min-h-[38px] px-2.5 py-1.5 rounded-lg bg-[#17243C] border border-[#233452] font-mono text-xs text-white"
             />
           </div>
         )}
@@ -660,14 +660,14 @@ export const AdminDashboard: React.FC = () => {
                 return (
                   <div
                     key={due.id}
-                    className="px-5 py-3 flex items-center justify-between text-xs gap-3 hover:bg-[#17243C]/60 transition-colors"
+                    className="px-4 sm:px-5 py-3 flex flex-col xs:flex-row xs:items-center justify-between text-xs gap-2.5 sm:gap-3 hover:bg-[#17243C]/60 transition-colors"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 truncate">
-                        <span className="font-mono text-[11px] font-semibold text-[#9BB0CD]">
+                        <span className="font-mono text-[11px] font-semibold text-[#9BB0CD] shrink-0">
                           {due.member?.member_code}
                         </span>
-                        <span className="text-[#9BB0CD]" aria-hidden="true">
+                        <span className="text-[#9BB0CD] shrink-0" aria-hidden="true">
                           ·
                         </span>
                         <Link
@@ -684,8 +684,8 @@ export const AdminDashboard: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
-                      <div className="text-right">
+                    <div className="flex items-center justify-between xs:justify-end gap-3 shrink-0">
+                      <div className="text-left xs:text-right">
                         <span className="font-mono font-bold text-rose-400 block tabular-nums">
                           {formatBDT(bd.totalOutstanding)}
                         </span>
@@ -700,7 +700,7 @@ export const AdminDashboard: React.FC = () => {
                             setSelectedMemberForPayment(due.member_id);
                             setRecordPaymentModalOpen(true);
                           }}
-                          className="px-3 py-1.5 text-[11px] font-bold text-[#7EB6FF] bg-[#1D4ED8]/15 hover:bg-[#1D4ED8]/25 rounded-lg border border-[#60A5FA]/35 transition-colors cursor-pointer whitespace-nowrap"
+                          className="min-h-[36px] px-3 py-1.5 text-[11px] font-bold text-[#7EB6FF] bg-[#1D4ED8]/15 hover:bg-[#1D4ED8]/25 rounded-lg border border-[#60A5FA]/35 transition-colors cursor-pointer whitespace-nowrap"
                         >
                           + Pay
                         </button>

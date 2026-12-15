@@ -150,7 +150,7 @@ export const AdminLayout: React.FC = () => {
           {isMobile && (
             <button
               onClick={() => setSidebarOpen(false)}
-              className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-[#18294A] cursor-pointer"
+              className="text-slate-400 hover:text-white min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-[#18294A] cursor-pointer"
               aria-label="Close sidebar"
             >
               <X className="w-5 h-5" />
@@ -309,12 +309,12 @@ export const AdminLayout: React.FC = () => {
         {/* Main Column */}
         <div className="flex-1 flex flex-col min-w-0">
           {/* Top bar header */}
-          <header className="h-14 sm:h-16 bg-white/95 dark:bg-[#0D172B]/95 backdrop-blur-md border-b border-[#DFE6F0] dark:border-[#233452] px-4 sm:px-6 flex items-center justify-between gap-4 sticky top-0 z-30">
-            <div className="flex items-center gap-2.5 min-w-0">
+          <header className="h-14 sm:h-16 bg-white/95 dark:bg-[#0D172B]/95 backdrop-blur-md border-b border-[#DFE6F0] dark:border-[#233452] px-3 sm:px-6 flex items-center justify-between gap-3 sm:gap-4 sticky top-0 z-30">
+            <div className="flex items-center gap-2 min-w-0">
               {/* Mobile Hamburger */}
               <button
                 onClick={() => setSidebarOpen(true)}
-                className="lg:hidden p-2 -ml-1 rounded-lg text-[#0F1B2E] dark:text-slate-200 hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] cursor-pointer"
+                className="lg:hidden min-w-[44px] min-h-[44px] -ml-1.5 flex items-center justify-center rounded-lg text-[#0F1B2E] dark:text-slate-200 hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] cursor-pointer shrink-0"
                 aria-label="Open sidebar"
               >
                 <Menu className="w-5 h-5" />
@@ -365,8 +365,8 @@ export const AdminLayout: React.FC = () => {
           </header>
 
           {/* Viewport content */}
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-            <div className="max-w-[1440px] mx-auto space-y-5">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden min-w-0 p-3.5 sm:p-6 lg:p-8">
+            <div className="max-w-[1440px] mx-auto space-y-5 min-w-0">
               {isViewer && (
                 <div className="rounded-xl bg-[#111B2E] border border-[#D6AC62]/35 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2 text-slate-200 min-w-0">

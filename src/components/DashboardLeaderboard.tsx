@@ -237,13 +237,13 @@ export const DashboardLeaderboard: React.FC<DashboardLeaderboardProps> = ({
       className="surface-card rounded-2xl overflow-hidden"
     >
       {/* Top Header + Segmented Category Switcher */}
-      <div className="px-5 py-4 sm:px-6 border-b border-[#233452] flex flex-col xl:flex-row xl:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="px-4 py-4 sm:px-6 border-b border-[#233452] flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0F1B33] to-[#1D4ED8]/40 border border-[#D6AC62]/40 text-[#F0C56E] flex items-center justify-center shrink-0">
             <Trophy className="w-5 h-5" />
           </div>
-          <div>
-            <h2 className="text-sm sm:text-base font-bold text-[#F3F6FC] flex items-center gap-2">
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-base font-bold text-[#F3F6FC] flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span>Club Financial Leaderboards</span>
               <span className="text-[11px] font-mono font-normal text-[#9BB0CD]">
                 · Live Member Rankings
@@ -256,7 +256,7 @@ export const DashboardLeaderboard: React.FC<DashboardLeaderboardProps> = ({
         </div>
 
         {/* 4 Category Switcher Tabs */}
-        <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#09101D]/70 border border-[#233452] rounded-xl self-start xl:self-auto">
+        <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#09101D]/70 border border-[#233452] rounded-xl self-start xl:self-auto max-w-full overflow-x-auto">
           {CATEGORY_META.map((cat) => {
             const Icon = cat.icon;
             const isSelected = activeCategory === cat.id;

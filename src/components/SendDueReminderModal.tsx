@@ -413,7 +413,7 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
             </select>
           </div>
 
-          <div className="lg:col-span-7 flex items-center gap-1.5 bg-[#EFF3F9]/85 dark:bg-[#17243C]/80 border border-[#DFE6F0] dark:border-[#233452] rounded-xl p-1">
+          <div className="lg:col-span-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 bg-[#EFF3F9]/85 dark:bg-[#17243C]/80 border border-[#DFE6F0] dark:border-[#233452] rounded-xl p-1">
             <button
               type="button"
               onClick={() => {
@@ -421,13 +421,13 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
                 setStatusFilter('all');
                 setFeedback(null);
               }}
-              className={`flex-1 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
+              className={`flex-1 min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5 ${
                 includePreviousMonths
                   ? 'bg-[#1D4ED8] text-white shadow-xs'
                   : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white'
               }`}
             >
-              <Layers className="w-3.5 h-3.5" />
+              <Layers className="w-3.5 h-3.5 shrink-0" />
               <span>Combined: Prev Fines + Current</span>
             </button>
             <button
@@ -437,7 +437,7 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
                 setStatusFilter('all');
                 setFeedback(null);
               }}
-              className={`flex-1 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`flex-1 min-h-[36px] px-3 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 !includePreviousMonths
                   ? 'bg-[#1D4ED8] text-white shadow-xs'
                   : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white'
@@ -565,7 +565,7 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
               />
             </div>
 
-            <div className="flex items-center gap-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl p-1 overflow-x-auto">
+            <div className="flex items-center gap-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl p-1 max-w-full overflow-x-auto">
               {(
                 [
                   { id: 'all', label: `All (${unpaidTargets.length})` },
@@ -629,7 +629,7 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
                 return (
                   <div
                     key={target.member.id}
-                    className={`px-3.5 py-2.5 flex items-center justify-between gap-3 transition-colors ${
+                    className={`px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 transition-colors ${
                       isChecked
                         ? 'bg-[#EFF3F9]/45 dark:bg-[#17243C]/45'
                         : 'hover:bg-[#EFF3F9]/40 dark:hover:bg-[#17243C]/40 opacity-75'
@@ -691,8 +691,8 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
                       </div>
                     </label>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <div className="text-right tabular-nums mr-1">
+                    <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 w-full sm:w-auto pl-7 sm:pl-0">
+                      <div className="text-left sm:text-right tabular-nums mr-1">
                         <span className="font-mono font-bold text-rose-600 dark:text-rose-400 block leading-tight">
                           {formatBDT(target.grandTotalOutstanding)}
                         </span>
@@ -707,48 +707,50 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
                         </span>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => handleCopyIndividualNotice(target.member.id)}
-                        title="Copy personalized notice for this member"
-                        className="p-1.5 rounded-lg text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] transition-colors cursor-pointer"
-                      >
-                        {isRowCopied ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-500" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
-                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleCopyIndividualNotice(target.member.id)}
+                          title="Copy personalized notice for this member"
+                          className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] transition-colors cursor-pointer"
+                        >
+                          {isRowCopied ? (
+                            <Check className="w-3.5 h-3.5 text-emerald-500" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                        </button>
 
-                      <a
-                        href={buildWhatsAppDueReminderUrl({
-                          target,
-                          milestone: activeMilestone,
-                          customNote,
-                        })}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() =>
-                          setWhatsappSentIds((prev) => new Set(prev).add(target.member.id))
-                        }
-                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap ${
-                          isWaSent
-                            ? 'bg-emerald-500/15 text-[#15803D] dark:text-[#4ADE80] border-emerald-500/40'
-                            : 'text-[#15803D] dark:text-[#4ADE80] hover:bg-emerald-500/10 border-emerald-500/25'
-                        }`}
-                        title={
-                          hasPhone
-                            ? 'Open WhatsApp with full consolidated breakdown'
-                            : 'Open WhatsApp share text (no phone saved)'
-                        }
-                      >
-                        {isWaSent ? (
-                          <Check className="w-3.5 h-3.5" />
-                        ) : (
-                          <MessageCircle className="w-3.5 h-3.5" />
-                        )}
-                        <span>{isWaSent ? 'Sent' : 'WhatsApp'}</span>
-                      </a>
+                        <a
+                          href={buildWhatsAppDueReminderUrl({
+                            target,
+                            milestone: activeMilestone,
+                            customNote,
+                          })}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() =>
+                            setWhatsappSentIds((prev) => new Set(prev).add(target.member.id))
+                          }
+                          className={`inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors whitespace-nowrap ${
+                            isWaSent
+                              ? 'bg-emerald-500/15 text-[#15803D] dark:text-[#4ADE80] border-emerald-500/40'
+                              : 'text-[#15803D] dark:text-[#4ADE80] hover:bg-emerald-500/10 border-emerald-500/25'
+                          }`}
+                          title={
+                            hasPhone
+                              ? 'Open WhatsApp with full consolidated breakdown'
+                              : 'Open WhatsApp share text (no phone saved)'
+                          }
+                        >
+                          {isWaSent ? (
+                            <Check className="w-3.5 h-3.5" />
+                          ) : (
+                            <MessageCircle className="w-3.5 h-3.5" />
+                          )}
+                          <span>{isWaSent ? 'Sent' : 'WhatsApp'}</span>
+                        </a>
+                      </div>
                     </div>
                   </div>
                 );
@@ -865,7 +867,7 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
             type="button"
             disabled={selectedTargets.length === 0 || sending}
             onClick={handleDispatchInApp}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl disabled:opacity-50 cursor-pointer whitespace-nowrap ml-auto"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl disabled:opacity-50 cursor-pointer whitespace-nowrap w-full sm:w-auto sm:ml-auto"
           >
             <Send className="w-3.5 h-3.5" />
             <span>

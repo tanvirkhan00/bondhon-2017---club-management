@@ -101,14 +101,14 @@ export const About: React.FC = () => {
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link
             to="/constitution"
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
+            className="inline-flex items-center justify-center gap-2 min-h-[40px] px-5 py-2.5 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
           >
             <FileText className="w-4 h-4" />
             <span>অফিসিয়াল গঠনতন্ত্র ও নীতিমালা পড়ুন</span>
           </Link>
           <Link
             to="/members"
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:border-[#1D4ED8] text-[#0F1B2E] dark:text-slate-200 rounded-xl text-xs font-semibold transition-colors"
+            className="inline-flex items-center justify-center gap-2 min-h-[40px] px-5 py-2.5 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:border-[#1D4ED8] text-[#0F1B2E] dark:text-slate-200 rounded-xl text-xs font-semibold transition-colors"
           >
             <Users className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
             <span>সদস্য তালিকা</span>
@@ -269,7 +269,7 @@ export const About: React.FC = () => {
 
       {/* Mission & Vision */}
       <RevealSection className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <div className="surface-card p-8 rounded-2xl space-y-3">
+        <div className="surface-card p-5 sm:p-8 rounded-2xl space-y-3">
           <div className="w-10 h-10 rounded-xl bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center font-bold">
             <Compass className="w-5 h-5" />
           </div>
@@ -279,7 +279,7 @@ export const About: React.FC = () => {
           </p>
         </div>
 
-        <div className="surface-card p-8 rounded-2xl space-y-3">
+        <div className="surface-card p-5 sm:p-8 rounded-2xl space-y-3">
           <div className="w-10 h-10 rounded-xl bg-[#D6AC62]/15 text-[#92600A] dark:text-[#F0C56E] flex items-center justify-center font-bold">
             <Award className="w-5 h-5" />
           </div>
@@ -291,7 +291,7 @@ export const About: React.FC = () => {
       </RevealSection>
 
       {/* Call to action */}
-      <RevealSection className="text-center p-8 sm:p-10 bg-[#0F1B33] text-white rounded-3xl border border-[#18294A] space-y-4">
+      <RevealSection className="text-center p-6 sm:p-10 bg-[#0F1B33] text-white rounded-3xl border border-[#18294A] space-y-4">
         <h3 className="text-xl font-bold">
           সমিতির গঠনতন্ত্র ও পূর্ণাঙ্গ বিধিমালা দেখতে চান?
         </h3>
@@ -300,7 +300,7 @@ export const About: React.FC = () => {
         </p>
         <Link
           to="/constitution"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-xs transition-colors shadow-sm"
+          className="inline-flex items-center justify-center gap-2 min-h-[40px] px-5 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-xs transition-colors shadow-sm"
         >
           <span>পূর্ণাঙ্গ গঠনতন্ত্র পড়ুন</span>
           <ArrowRight className="w-4 h-4" />

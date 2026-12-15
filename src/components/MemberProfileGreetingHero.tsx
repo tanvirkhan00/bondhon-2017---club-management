@@ -52,7 +52,7 @@ export const MemberProfileGreetingHero: React.FC<MemberProfileGreetingHeroProps>
         className="pointer-events-none absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-[#D6AC62]/8 dark:bg-[#D6AC62]/6 blur-2xl"
       />
 
-      <div className="relative p-6 sm:p-8 flex flex-col md:flex-row items-center md:items-start gap-6 text-center md:text-left">
+      <div className="relative p-4 sm:p-8 flex flex-col md:flex-row items-center md:items-start gap-5 sm:gap-6 text-center md:text-left">
         {/* Member Profile Image */}
         <motion.div
           initial={{ opacity: 0, scale: 0.94 }}
@@ -74,7 +74,7 @@ export const MemberProfileGreetingHero: React.FC<MemberProfileGreetingHeroProps>
         </motion.div>
 
         {/* Greeting & Member Metadata */}
-        <div className="flex-1 space-y-2.5 min-w-0">
+        <div className="flex-1 space-y-2.5 min-w-0 max-w-full">
           {/* Dynamic Time Greeting Kicker */}
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-2.5 gap-y-1 text-xs">
             <span className="inline-flex items-center gap-1.5 font-semibold text-[#0369A1] dark:text-[#38BDF8]">
@@ -101,7 +101,7 @@ export const MemberProfileGreetingHero: React.FC<MemberProfileGreetingHeroProps>
           </div>
 
           {/* Personalized Greeting Headline for Viewed Member */}
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F1B2E] dark:text-white leading-tight">
+          <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-[#0F1B2E] dark:text-white leading-tight break-words">
             {greetingInfo.greeting},{' '}
             <span className="text-[#1D4ED8] dark:text-[#60A5FA]">{member.full_name}!</span>
           </h1>

@@ -233,7 +233,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ scope = 
             setOpen(next);
             if (next) handleRefresh();
           }}
-          className="relative p-2 rounded-xl text-[#0F1B2E] dark:text-slate-200 hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] border border-transparent hover:border-[#DFE6F0] dark:hover:border-[#233452] transition-colors cursor-pointer"
+          className="relative min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-[#0F1B2E] dark:text-slate-200 hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] border border-transparent hover:border-[#DFE6F0] dark:hover:border-[#233452] transition-colors cursor-pointer"
           aria-label="Notifications"
           title={scope === 'admin' ? 'Admin Activity & Notices' : 'My Notifications & Receipts'}
         >
@@ -266,26 +266,26 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ scope = 
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 4, scale: 0.98 }}
               transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute right-0 mt-2 w-[320px] sm:w-[400px] bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-2xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.45)] z-50 overflow-hidden"
+              className="fixed left-3 right-3 top-[60px] sm:top-auto sm:left-auto sm:right-0 sm:absolute sm:mt-2 sm:w-[400px] bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-2xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.45)] z-50 overflow-hidden"
             >
               {/* Header */}
-              <div className="px-4 py-3 border-b border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between bg-[#EFF3F9]/80 dark:bg-[#0F1B33]/75">
-                <div>
-                  <h3 className="text-xs font-bold text-[#0F1B2E] dark:text-[#F3F6FC] tabular-nums">
+              <div className="px-4 py-3 border-b border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between gap-2 bg-[#EFF3F9]/80 dark:bg-[#0F1B33]/75">
+                <div className="min-w-0">
+                  <h3 className="text-xs font-bold text-[#0F1B2E] dark:text-[#F3F6FC] tabular-nums truncate">
                     {scope === 'admin' ? 'Admin Alerts' : 'My Notifications'} ({activeUnreadCount} unread)
                   </h3>
-                  <p className="text-[10px] text-[#4E5E78] dark:text-[#9BB0CD]">
+                  <p className="text-[10px] text-[#4E5E78] dark:text-[#9BB0CD] truncate">
                     {scope === 'admin'
                       ? 'Member logins, profile edits, member messages & broadcasts'
                       : 'Personal receipts, dues notices, announcements & birthdays'}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 shrink-0">
                   <button
                     type="button"
                     onClick={handleRefresh}
-                    className="p-1.5 rounded-lg text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-[#18294A] cursor-pointer"
+                    className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] hover:bg-white dark:hover:bg-[#18294A] cursor-pointer"
                     title="Refresh"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
@@ -294,7 +294,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ scope = 
                     <button
                       type="button"
                       onClick={() => markAllNotificationsAsRead(scope)}
-                      className="p-1.5 rounded-lg text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 cursor-pointer"
+                      className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 cursor-pointer"
                       title="Mark all as read"
                     >
                       <CheckCheck className="w-3.5 h-3.5" />
@@ -304,7 +304,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ scope = 
                     <button
                       type="button"
                       onClick={clearNotifications}
-                      className="p-1.5 rounded-lg text-[#4E5E78] dark:text-[#9BB0CD] hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                      className="min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-[#4E5E78] dark:text-[#9BB0CD] hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
                       title="Clear admin logs"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -314,7 +314,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ scope = 
               </div>
 
               {/* Filter Tabs */}
-              <div className="px-3 py-2 border-b border-[#DFE6F0] dark:border-[#233452] flex items-center gap-1 overflow-x-auto bg-[#F6F7FB] dark:bg-[#0D172B]">
+              <div className="px-3 py-2 border-b border-[#DFE6F0] dark:border-[#233452] flex items-center gap-1.5 overflow-x-auto bg-[#F6F7FB] dark:bg-[#0D172B]">
                 {(
                   [
                     { id: 'all', label: 'All' },
@@ -350,7 +350,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ scope = 
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
+                    className={`px-2.5 py-1.5 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap tabular-nums shrink-0 ${
                       activeTab === tab.id
                         ? 'bg-[#1D4ED8] text-white'
                         : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white'
@@ -362,7 +362,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ scope = 
               </div>
 
               {/* List */}
-              <div className="max-h-80 overflow-y-auto divide-y divide-[#DFE6F0] dark:divide-[#233452]">
+              <div className="max-h-[65dvh] sm:max-h-80 overflow-y-auto divide-y divide-[#DFE6F0] dark:divide-[#233452]">
                 {filteredNotifications.length === 0 ? (
                   <div className="py-10 px-4 text-center space-y-1.5">
                     <Bell className="w-7 h-7 text-slate-300 dark:text-slate-600 mx-auto" />
@@ -638,7 +638,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ scope = 
                 </div>
               )}
 
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#DFE6F0] dark:border-[#233452]">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[#DFE6F0] dark:border-[#233452]">
               <span className="text-[11px] font-mono text-[#4E5E78] dark:text-[#9BB0CD]">
                 {formatTimeAgo(selectedPaymentNotif.created_at)}
               </span>
@@ -649,7 +649,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ scope = 
                   setSelectedPaymentNotif(null);
                   navigate(scope === 'admin' ? '/admin/payments' : '/member/payment-history');
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] cursor-pointer whitespace-nowrap"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] cursor-pointer whitespace-nowrap"
               >
                 <span>
                   {scope === 'admin' ? 'Open Monthly Dues' : 'View My Payment History'}

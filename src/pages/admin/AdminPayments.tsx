@@ -186,7 +186,7 @@ export const AdminPayments: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-xl px-3 py-2 shadow-2xs">
+          <div className="flex items-center gap-1.5 min-h-[40px] bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-xl px-3 py-2 shadow-2xs">
             <Calendar className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" />
             <select
               value={selectedMonth}
@@ -208,7 +208,7 @@ export const AdminPayments: React.FC = () => {
           <select
             value={selectedYear}
             onChange={(e) => setSelectedYear(Number(e.target.value))}
-            className="text-xs font-semibold font-mono tabular-nums text-[#0F1B2E] dark:text-slate-100 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-xl px-3 py-2 shadow-2xs focus:outline-hidden cursor-pointer"
+            className="min-h-[40px] text-xs font-semibold font-mono tabular-nums text-[#0F1B2E] dark:text-slate-100 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-xl px-3 py-2 shadow-2xs focus:outline-hidden cursor-pointer"
           >
             {FISCAL_YEARS.map((yr) => (
               <option
@@ -228,7 +228,7 @@ export const AdminPayments: React.FC = () => {
                   setTargetMemberForRecord(undefined);
                   setRecordModalOpen(true);
                 }}
-                className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl shadow-xs transition-all shrink-0 cursor-pointer whitespace-nowrap"
+                className="flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl shadow-xs transition-all shrink-0 cursor-pointer whitespace-nowrap"
               >
                 <CreditCard className="w-3.5 h-3.5" />
                 <span>Record Payment</span>
@@ -236,7 +236,7 @@ export const AdminPayments: React.FC = () => {
 
               <button
                 onClick={() => setGenerateModalOpen(true)}
-                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl transition-colors shrink-0 cursor-pointer whitespace-nowrap"
+                className="flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl transition-colors shrink-0 cursor-pointer whitespace-nowrap"
               >
                 <PlusCircle className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
                 <span>Generate Dues</span>
@@ -244,7 +244,7 @@ export const AdminPayments: React.FC = () => {
 
               <button
                 onClick={() => setDueReminderModalOpen(true)}
-                className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl transition-colors shrink-0 cursor-pointer whitespace-nowrap"
+                className="flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl transition-colors shrink-0 cursor-pointer whitespace-nowrap"
                 title="Send unpaid dues notice (in-app & email)"
               >
                 <BellRing className="w-3.5 h-3.5 text-amber-500" />

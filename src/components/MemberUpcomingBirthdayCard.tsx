@@ -139,10 +139,10 @@ export const MemberUpcomingBirthdayCard: React.FC = () => {
           return (
             <div
               key={person.id}
-              className="bg-white dark:bg-[#111B2E] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5 hover:bg-[#F8FAFD] dark:hover:bg-[#152138] transition-colors"
+              className="bg-white dark:bg-[#111B2E] p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-5 hover:bg-[#F8FAFD] dark:hover:bg-[#152138] transition-colors"
             >
-              <div className="flex items-center gap-4 sm:gap-5 min-w-0">
-                <div className="w-18 h-22 sm:w-20 sm:h-24 rounded-2xl overflow-hidden ring-1 ring-[#D6AC62]/65 bg-[#EFF3F9] dark:bg-[#17243C] shrink-0 shadow-xs">
+              <div className="flex items-center gap-3.5 sm:gap-5 min-w-0">
+                <div className="w-16 h-20 sm:w-20 sm:h-24 rounded-2xl overflow-hidden ring-1 ring-[#D6AC62]/65 bg-[#EFF3F9] dark:bg-[#17243C] shrink-0 shadow-xs">
                   <img
                     src={resolvedAvatar}
                     alt={person.full_name}
@@ -173,7 +173,7 @@ export const MemberUpcomingBirthdayCard: React.FC = () => {
                     </span>
                   </div>
 
-                  <h4 className="text-lg font-extrabold text-[#0F1B33] dark:text-white truncate">
+                  <h4 className="text-base sm:text-lg font-extrabold text-[#0F1B33] dark:text-white truncate">
                     {person.full_name}
                   </h4>
 
@@ -183,10 +183,10 @@ export const MemberUpcomingBirthdayCard: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 shrink-0">
+              <div className="flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 shrink-0">
                 <Link
                   to={`/members/${encodeURIComponent(person.member_code)}`}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#1D4ED8] dark:hover:text-white transition-colors whitespace-nowrap px-2 py-2"
+                  className="inline-flex items-center justify-center gap-1 min-h-[40px] text-xs font-semibold text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#1D4ED8] dark:hover:text-white transition-colors whitespace-nowrap px-3 py-2 rounded-xl border border-[#DFE6F0] dark:border-[#233452] sm:border-transparent"
                 >
                   <span>Profile</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -196,7 +196,7 @@ export const MemberUpcomingBirthdayCard: React.FC = () => {
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold shadow-xs transition-all whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold shadow-xs transition-all whitespace-nowrap shrink-0 flex-1 sm:flex-initial"
                 >
                   <MessageCircle className="w-4 h-4 shrink-0" />
                   <span>Wish on WhatsApp</span>

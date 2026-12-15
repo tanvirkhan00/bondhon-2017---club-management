@@ -336,7 +336,7 @@ export const BankEntryModal: React.FC<BankEntryModalProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
                 Transaction Date

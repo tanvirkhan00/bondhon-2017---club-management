@@ -153,14 +153,14 @@ export const PublicMembers: React.FC = () => {
               />
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1.5 px-2.5 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+              <div className="flex items-center gap-1.5 px-2.5 min-h-[40px] bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl">
                 <Droplets className="w-3.5 h-3.5 text-rose-500 shrink-0" />
                 <select
                   value={bloodFilter}
                   onChange={(e) => setBloodFilter(e.target.value)}
                   aria-label="Filter by blood group"
-                  className="text-xs font-mono bg-transparent text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+                  className="text-xs font-mono bg-transparent text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer py-1.5"
                 >
                   <option value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
                     All Blood
@@ -173,13 +173,13 @@ export const PublicMembers: React.FC = () => {
                 </select>
               </div>
 
-              <div className="flex items-center gap-1.5 flex-1 sm:flex-initial">
+              <div className="flex items-center gap-1.5 flex-1 sm:flex-initial min-w-[150px]">
                 <ArrowUpDown className="w-3.5 h-3.5 text-[#4E5E78] shrink-0" />
                 <select
                   value={sortOrder}
                   onChange={(e) => setSortOrder(e.target.value as 'code-asc' | 'alpha-asc' | 'alpha-desc')}
                   aria-label="Sort members"
-                  className="w-full sm:w-auto text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl px-3 py-2 text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+                  className="w-full sm:w-auto min-h-[40px] text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl px-3 py-2 text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
                 >
                   <option value="code-asc" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">সিরিয়াল কোড (BND-001)</option>
                   <option value="alpha-asc" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">নাম (A → Z)</option>
@@ -232,9 +232,9 @@ export const PublicMembers: React.FC = () => {
                   onClick={() => setPinnedQrId(isPinned ? null : member.id)}
                   aria-label={isPinned ? `Close QR for ${member.full_name}` : `Show QR for ${member.full_name}`}
                   title="QR Profile Card"
-                  className="absolute top-3 right-3 z-20 p-1.5 rounded-lg bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] hover:border-[#1D4ED8]/40 transition-colors cursor-pointer"
+                  className="absolute top-2.5 right-2.5 z-20 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] hover:border-[#1D4ED8]/40 transition-colors cursor-pointer"
                 >
-                  {isPinned ? <X className="w-3.5 h-3.5" /> : <QrCode className="w-3.5 h-3.5" />}
+                  {isPinned ? <X className="w-4 h-4" /> : <QrCode className="w-4 h-4" />}
                 </button>
 
                 <div className="w-full flex flex-col items-center">

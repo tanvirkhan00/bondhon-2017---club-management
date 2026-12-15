@@ -151,7 +151,7 @@ export const MemberPaymentHistory: React.FC = () => {
             <select
               value={selectedYearFilter}
               onChange={(e) => setSelectedYearFilter(e.target.value)}
-              className="px-2.5 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[40px] px-2.5 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
             >
               <option key="member-year-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Years</option>
               {years.map(y => (
@@ -162,7 +162,7 @@ export const MemberPaymentHistory: React.FC = () => {
             <select
               value={selectedMonthFilter}
               onChange={(e) => setSelectedMonthFilter(e.target.value)}
-              className="px-2.5 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[40px] px-2.5 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
             >
               <option key="member-month-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Months</option>
               {MONTH_NAMES.map((name, idx) => (
@@ -173,7 +173,7 @@ export const MemberPaymentHistory: React.FC = () => {
             <select
               value={selectedStatusFilter}
               onChange={(e) => setSelectedStatusFilter(e.target.value)}
-              className="px-2.5 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[40px] px-2.5 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
             >
               <option key="member-status-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Statuses</option>
               <option key="member-status-paid" value="paid" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Paid Only</option>
@@ -184,7 +184,7 @@ export const MemberPaymentHistory: React.FC = () => {
             <select
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value as 'desc' | 'asc')}
-              className="px-2.5 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[40px] px-2.5 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
             >
               <option key="sort-desc" value="desc" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Newest First</option>
               <option key="sort-asc" value="asc" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Oldest First</option>
@@ -288,10 +288,10 @@ export const MemberPaymentHistory: React.FC = () => {
                                     subtitle: `${methodLabel || 'Payment'} · ${formatBDT(bd.totalPaid)}`,
                                   })
                                 }
-                                className="p-1.5 text-[#92600A] dark:text-[#F0C56E] hover:bg-[#D6AC62]/15 rounded-lg cursor-pointer"
+                                className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#92600A] dark:text-[#F0C56E] hover:bg-[#D6AC62]/15 rounded-lg cursor-pointer"
                                 title="View Payment Proof Image"
                               >
-                                <ImageIcon className="w-3.5 h-3.5" />
+                                <ImageIcon className="w-4 h-4" />
                               </button>
                             )}
                             {bd.totalPaid > 0 && (
@@ -306,18 +306,18 @@ export const MemberPaymentHistory: React.FC = () => {
                                     );
                                     downloadPaymentReceiptImage(payload, crestImage);
                                   }}
-                                  className="p-1.5 text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 dark:hover:bg-[#60A5FA]/15 rounded-lg cursor-pointer"
+                                  className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 dark:hover:bg-[#60A5FA]/15 rounded-lg cursor-pointer"
                                   title="Download Receipt Image (PNG)"
                                 >
-                                  <ImageDown className="w-3.5 h-3.5" />
+                                  <ImageDown className="w-4 h-4" />
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setReceiptDue(d)}
-                                  className="p-1.5 text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#0369A1]/10 dark:hover:bg-[#38BDF8]/15 rounded-lg cursor-pointer"
+                                  className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#0369A1]/10 dark:hover:bg-[#38BDF8]/15 rounded-lg cursor-pointer"
                                   title="Preview / Print Official Receipt"
                                 >
-                                  <Receipt className="w-3.5 h-3.5" />
+                                  <Receipt className="w-4 h-4" />
                                 </button>
                               </>
                             )}

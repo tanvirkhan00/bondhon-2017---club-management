@@ -298,7 +298,7 @@ export const PublicMemberProfile: React.FC = () => {
                 <dt className="col-span-5 text-xs uppercase tracking-wider font-mono text-[#4E5E78] dark:text-[#9BB0CD]">
                   Member Serial
                 </dt>
-                <dd className="col-span-7 text-sm font-mono font-bold text-[#0F1B33] dark:text-white tabular-nums text-right sm:text-left">
+                <dd className="col-span-7 min-w-0 text-sm font-mono font-bold text-[#0F1B33] dark:text-white tabular-nums text-right sm:text-left break-words">
                   {member.member_code}
                 </dd>
               </div>
@@ -307,7 +307,7 @@ export const PublicMemberProfile: React.FC = () => {
                 <dt className="col-span-5 text-xs uppercase tracking-wider font-mono text-[#4E5E78] dark:text-[#9BB0CD]">
                   Blood Group
                 </dt>
-                <dd className="col-span-7 text-right sm:text-left">
+                <dd className="col-span-7 min-w-0 text-right sm:text-left">
                   <span className="inline-flex items-center gap-1.5 text-sm font-mono font-extrabold text-rose-600 dark:text-rose-400">
                     <Droplets className="w-4 h-4 shrink-0" />
                     <span>{member.blood_group || 'Not Listed'}</span>
@@ -319,7 +319,7 @@ export const PublicMemberProfile: React.FC = () => {
                 <dt className="col-span-5 text-xs uppercase tracking-wider font-mono text-[#4E5E78] dark:text-[#9BB0CD]">
                   Committee Wing
                 </dt>
-                <dd className="col-span-7 text-sm font-semibold text-[#0F1B33] dark:text-slate-100 text-right sm:text-left">
+                <dd className="col-span-7 min-w-0 text-sm font-semibold text-[#0F1B33] dark:text-slate-100 text-right sm:text-left break-words">
                   {isExecutive ? 'Executive Committee (নির্বাহী পরিষদ)' : 'General Member (সাধারণ সদস্য)'}
                 </dd>
               </div>
@@ -328,7 +328,7 @@ export const PublicMemberProfile: React.FC = () => {
                 <dt className="col-span-5 text-xs uppercase tracking-wider font-mono text-[#4E5E78] dark:text-[#9BB0CD]">
                   Chapter Location
                 </dt>
-                <dd className="col-span-7 text-sm font-medium text-[#0F1B33] dark:text-slate-200 inline-flex items-center justify-end sm:justify-start gap-1.5">
+                <dd className="col-span-7 min-w-0 text-sm font-medium text-[#0F1B33] dark:text-slate-200 inline-flex items-center justify-end sm:justify-start gap-1.5 text-right sm:text-left break-words">
                   <MapPin className="w-3.5 h-3.5 text-[#D6AC62] shrink-0 hidden sm:inline" />
                   <span>Char Chanda Khasmahal Bazar, Shariatpur</span>
                 </dd>
@@ -342,15 +342,15 @@ export const PublicMemberProfile: React.FC = () => {
                     <dt className="col-span-5 text-xs uppercase tracking-wider font-mono text-[#4E5E78] dark:text-[#9BB0CD]">
                       Facebook Profile
                     </dt>
-                    <dd className="col-span-7 text-right sm:text-left">
+                    <dd className="col-span-7 min-w-0 text-right sm:text-left">
                       <a
                         href={fbHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1877F2] dark:text-[#60A5FA] hover:underline"
+                        className="inline-flex items-center gap-1.5 max-w-full text-sm font-semibold text-[#1877F2] dark:text-[#60A5FA] hover:underline"
                       >
                         <Facebook className="w-4 h-4 shrink-0" />
-                        <span>{formatFacebookHandle(fbHref)}</span>
+                        <span className="truncate">{formatFacebookHandle(fbHref)}</span>
                         <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
                       </a>
                     </dd>
@@ -366,7 +366,7 @@ export const PublicMemberProfile: React.FC = () => {
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white hover:border-[#1D4ED8] transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 text-xs font-semibold rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white hover:border-[#1D4ED8] transition-colors cursor-pointer whitespace-nowrap"
               >
                 {copied ? (
                   <>
@@ -384,7 +384,7 @@ export const PublicMemberProfile: React.FC = () => {
               <button
                 type="button"
                 onClick={handleShare}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white hover:border-[#1D4ED8] transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 text-xs font-semibold rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white hover:border-[#1D4ED8] transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Share2 className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
                 <span>Share Card</span>

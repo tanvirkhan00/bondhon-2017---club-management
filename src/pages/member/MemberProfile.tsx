@@ -332,10 +332,10 @@ export const MemberProfile: React.FC = () => {
         <aside className="lg:col-span-4 surface-card rounded-2xl overflow-hidden min-w-0">
           <div className="h-1.5 w-full bg-gradient-to-r from-[#0F1B33] via-[#1D4ED8] to-[#D6AC62]" />
 
-          <div className="p-6 space-y-5">
+          <div className="p-4 sm:p-6 space-y-5">
             {/* Avatar & Identity Header */}
-            <div className="flex items-start gap-4 min-w-0">
-              <div className="w-18 h-18 rounded-2xl overflow-hidden bg-[#EFF3F9] dark:bg-[#17243C] ring-2 ring-[#D6AC62]/70 flex items-center justify-center text-[#1D4ED8] dark:text-[#60A5FA] font-extrabold text-xl shrink-0">
+            <div className="flex items-start gap-3.5 sm:gap-4 min-w-0">
+              <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl overflow-hidden bg-[#EFF3F9] dark:bg-[#17243C] ring-2 ring-[#D6AC62]/70 flex items-center justify-center text-[#1D4ED8] dark:text-[#60A5FA] font-extrabold text-xl shrink-0">
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
@@ -353,7 +353,7 @@ export const MemberProfile: React.FC = () => {
                 <p className="text-[11px] font-semibold text-[#0369A1] dark:text-[#38BDF8] truncate">
                   {greetingInfo.celestialEmoji} {greetingInfo.greeting}, {firstName}
                 </p>
-                <h1 className="text-lg font-extrabold tracking-tight text-[#0F1B33] dark:text-white leading-snug truncate">
+                <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-[#0F1B33] dark:text-white leading-snug truncate">
                   {myMemberRecord.full_name}
                 </h1>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono">
@@ -372,14 +372,14 @@ export const MemberProfile: React.FC = () => {
             <div className="grid grid-cols-2 gap-2.5">
               <Link
                 to={`/members/${encodeURIComponent(myMemberRecord.member_code)}`}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-[#E2E9F5] dark:hover:bg-[#1E2F4D] border border-[#DFE6F0] dark:border-[#233452] text-xs font-bold text-[#0F1B33] dark:text-white transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-[#E2E9F5] dark:hover:bg-[#1E2F4D] border border-[#DFE6F0] dark:border-[#233452] text-xs font-bold text-[#0F1B33] dark:text-white transition-colors whitespace-nowrap"
               >
                 <QrCode className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
                 <span>ID &amp; QR</span>
               </Link>
               <Link
                 to="/constitution"
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-[#E2E9F5] dark:hover:bg-[#1E2F4D] border border-[#DFE6F0] dark:border-[#233452] text-xs font-bold text-[#0F1B33] dark:text-white transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-[#E2E9F5] dark:hover:bg-[#1E2F4D] border border-[#DFE6F0] dark:border-[#233452] text-xs font-bold text-[#0F1B33] dark:text-white transition-colors whitespace-nowrap"
               >
                 <BookOpen className="w-3.5 h-3.5 text-[#D6AC62]" />
                 <span>Club Bylaws</span>
@@ -411,12 +411,12 @@ export const MemberProfile: React.FC = () => {
               </div>
 
               {myMemberRecord.email && (
-                <div className="py-2.5 flex items-center justify-between gap-3">
+                <div className="py-2.5 flex items-center justify-between gap-3 min-w-0">
                   <span className="text-[#4E5E78] dark:text-[#9BB0CD] flex items-center gap-1.5 shrink-0">
                     <Mail className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
                     <span>Email</span>
                   </span>
-                  <span className="font-medium text-[#0F1B33] dark:text-slate-100 truncate">
+                  <span className="font-medium text-[#0F1B33] dark:text-slate-100 truncate min-w-0">
                     {myMemberRecord.email}
                   </span>
                 </div>
@@ -484,7 +484,7 @@ export const MemberProfile: React.FC = () => {
             <button
               type="button"
               onClick={() => jumpToWorkspaceTab('profile')}
-              className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F1B33] hover:bg-[#18294A] dark:bg-[#1D4ED8] dark:hover:bg-[#1E40AF] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+              className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F1B33] hover:bg-[#18294A] dark:bg-[#1D4ED8] dark:hover:bg-[#1E40AF] text-white text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
             >
               <Pencil className="w-3.5 h-3.5" />
               <span>Edit Profile &amp; Social Info</span>
@@ -495,7 +495,7 @@ export const MemberProfile: React.FC = () => {
         {/* Right 8 Cols: Marketplace Financial Summary + Tabbed Account Hub */}
         <div className="lg:col-span-8 space-y-5 min-w-0">
           {/* Personal Account Wallet Card */}
-          <div className="surface-card rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="surface-card rounded-2xl p-4 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -595,7 +595,7 @@ export const MemberProfile: React.FC = () => {
             className="surface-card rounded-2xl overflow-hidden"
           >
             {/* Clean Underline Tab Navigation */}
-            <div className="px-5 border-b border-[#DFE6F0] dark:border-[#233452] flex items-center gap-1 overflow-x-auto">
+            <div className="px-4 sm:px-5 border-b border-[#DFE6F0] dark:border-[#233452] flex items-center gap-1 max-w-full overflow-x-auto">
               <button
                 type="button"
                 onClick={() => setActiveTab('billing')}
@@ -714,7 +714,7 @@ export const MemberProfile: React.FC = () => {
                                             subtitle: `${methodLabel || 'Payment'} · ${formatBDT(bd.totalPaid)}`,
                                           })
                                         }
-                                        className="p-2 text-[#92600A] dark:text-[#F0C56E] hover:bg-[#D6AC62]/15 rounded-lg cursor-pointer"
+                                        className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-[#92600A] dark:text-[#F0C56E] hover:bg-[#D6AC62]/15 rounded-lg cursor-pointer"
                                         title="View Bank / Transfer Proof Image"
                                       >
                                         <ImageIcon className="w-4 h-4" />
@@ -732,7 +732,7 @@ export const MemberProfile: React.FC = () => {
                                             );
                                             downloadPaymentReceiptImage(payload, crestImage);
                                           }}
-                                          className="p-2 text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 dark:hover:bg-[#60A5FA]/15 rounded-lg cursor-pointer"
+                                          className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 dark:hover:bg-[#60A5FA]/15 rounded-lg cursor-pointer"
                                           title="Download Receipt Image (PNG)"
                                         >
                                           <ImageDown className="w-4 h-4" />
@@ -740,7 +740,7 @@ export const MemberProfile: React.FC = () => {
                                         <button
                                           type="button"
                                           onClick={() => setReceiptDue(d)}
-                                          className="p-2 text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#0369A1]/10 dark:hover:bg-[#38BDF8]/15 rounded-lg cursor-pointer"
+                                          className="min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#0369A1]/10 dark:hover:bg-[#38BDF8]/15 rounded-lg cursor-pointer"
                                           title="Preview / Print Official Receipt"
                                         >
                                           <Receipt className="w-4 h-4" />
@@ -760,7 +760,7 @@ export const MemberProfile: React.FC = () => {
                   </table>
                 </div>
 
-                <div className="px-5 py-3.5 border-t border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between gap-2 text-xs">
+                <div className="px-4 sm:px-5 py-3.5 border-t border-[#DFE6F0] dark:border-[#233452] flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="text-[#4E5E78] dark:text-[#9BB0CD]">
                     Showing latest {recentDues.length} billing cycles
                   </span>
@@ -777,7 +777,7 @@ export const MemberProfile: React.FC = () => {
 
             {/* Tab 2: Analytics Chart & Club Announcements */}
             {activeTab === 'insights' && (
-              <div className="p-5 sm:p-6 space-y-6">
+              <div className="p-4 sm:p-6 space-y-6">
                 <MemberAnalyticsChart
                   member={myMemberRecord}
                   ledger={myDues}
@@ -829,7 +829,7 @@ export const MemberProfile: React.FC = () => {
 
             {/* Tab 3: Edit Profile & Privacy */}
             {activeTab === 'profile' && (
-              <form onSubmit={handleUpdatePersonalProfile} className="p-5 sm:p-6 space-y-4 text-xs">
+              <form onSubmit={handleUpdatePersonalProfile} className="p-4 sm:p-6 space-y-4 text-xs">
                 <div>
                   <h3 className="text-sm font-extrabold text-[#0F1B33] dark:text-white">
                     Update Personal Contact &amp; Social Info
@@ -923,7 +923,7 @@ export const MemberProfile: React.FC = () => {
                   <button
                     type="submit"
                     disabled={profileSaving}
-                    className="px-5 py-2.5 bg-[#0F1B33] hover:bg-[#18294A] dark:bg-[#1D4ED8] dark:hover:bg-[#1E40AF] text-white font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50 transition-colors whitespace-nowrap"
+                    className="w-full sm:w-auto min-h-[42px] px-5 py-2.5 bg-[#0F1B33] hover:bg-[#18294A] dark:bg-[#1D4ED8] dark:hover:bg-[#1E40AF] text-white font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50 transition-colors whitespace-nowrap"
                   >
                     {profileSaving ? 'Saving Profile...' : 'Save Personal Info'}
                   </button>
@@ -933,7 +933,7 @@ export const MemberProfile: React.FC = () => {
 
             {/* Tab 4: Security & Direct Message Admin */}
             {activeTab === 'security' && (
-              <div className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-6 text-xs divide-y md:divide-y-0 md:divide-x divide-[#DFE6F0] dark:divide-[#233452]">
+              <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-6 text-xs divide-y md:divide-y-0 md:divide-x divide-[#DFE6F0] dark:divide-[#233452]">
                 {/* Password Section */}
                 <form onSubmit={handleChangePassword} className="space-y-4 md:pr-4">
                   <div>
@@ -982,7 +982,7 @@ export const MemberProfile: React.FC = () => {
                         type="button"
                         onClick={() => setShowPass(!showPass)}
                         aria-label="Toggle password visibility"
-                        className="absolute right-3 top-2.5 text-[#4E5E78] hover:text-[#0F1B33] dark:hover:text-white cursor-pointer"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-[#4E5E78] hover:text-[#0F1B33] dark:hover:text-white cursor-pointer"
                       >
                         {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -1011,7 +1011,7 @@ export const MemberProfile: React.FC = () => {
                   <button
                     type="submit"
                     disabled={passLoading}
-                    className="w-full py-2.5 px-4 bg-[#0F1B33] hover:bg-[#18294A] dark:bg-[#1D4ED8] dark:hover:bg-[#1E40AF] text-white font-bold rounded-xl shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
+                    className="w-full min-h-[42px] py-2.5 px-4 bg-[#0F1B33] hover:bg-[#18294A] dark:bg-[#1D4ED8] dark:hover:bg-[#1E40AF] text-white font-bold rounded-xl shadow-xs transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     {passLoading ? 'Updating...' : 'Update Password'}
                   </button>

@@ -342,7 +342,7 @@ export const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ due, onClose
                 setAmountDue(standardDue);
                 setAmountPaid(standardDue);
               }}
-              className="flex-1 py-1.5 px-2.5 text-xs font-semibold bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#7EB6FF] rounded-lg hover:bg-[#1D4ED8]/15 border border-[#1D4ED8]/25 dark:border-[#60A5FA]/35 transition-colors cursor-pointer whitespace-nowrap"
+              className="flex-1 min-h-[38px] py-1.5 px-2.5 text-xs font-semibold bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#7EB6FF] rounded-lg hover:bg-[#1D4ED8]/15 border border-[#1D4ED8]/25 dark:border-[#60A5FA]/35 transition-colors cursor-pointer whitespace-nowrap"
             >
               Full Principal (৳{standardDue})
             </button>
@@ -352,7 +352,7 @@ export const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ due, onClose
                 setAmountPaid(0);
                 setFinePaid(0);
               }}
-              className="py-1.5 px-3 text-xs font-semibold bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-slate-300 border border-[#DFE6F0] dark:border-[#233452] rounded-lg hover:bg-slate-200/70 dark:hover:bg-[#18294A] transition-colors cursor-pointer whitespace-nowrap"
+              className="min-h-[38px] py-1.5 px-3 text-xs font-semibold bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-slate-300 border border-[#DFE6F0] dark:border-[#233452] rounded-lg hover:bg-slate-200/70 dark:hover:bg-[#18294A] transition-colors cursor-pointer whitespace-nowrap"
             >
               ৳0 (Unpaid)
             </button>
@@ -370,14 +370,14 @@ export const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ due, onClose
                 <button
                   type="button"
                   onClick={applyWithFine}
-                  className="px-2.5 py-1 text-[10px] font-bold rounded-md bg-[#D6AC62] text-[#0F1B33] hover:bg-[#c59a50] transition-colors cursor-pointer whitespace-nowrap"
+                  className="min-h-[32px] px-2.5 py-1 text-[10px] font-bold rounded-md bg-[#D6AC62] text-[#0F1B33] hover:bg-[#c59a50] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Apply Fine (৳{standardFine})
                 </button>
                 <button
                   type="button"
                   onClick={applyWithoutFine}
-                  className="px-2.5 py-1 text-[10px] font-bold rounded-md bg-[#0F1B33] dark:bg-[#18294A] dark:border dark:border-[#223862] text-white hover:bg-[#18294A] dark:hover:bg-[#223862] transition-colors cursor-pointer whitespace-nowrap"
+                  className="min-h-[32px] px-2.5 py-1 text-[10px] font-bold rounded-md bg-[#0F1B33] dark:bg-[#18294A] dark:border dark:border-[#223862] text-white hover:bg-[#18294A] dark:hover:bg-[#223862] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   No Fine (৳0)
                 </button>
@@ -500,18 +500,18 @@ export const EditPaymentModal: React.FC<EditPaymentModalProps> = ({ due, onClose
             }
           />
 
-          <div className="flex justify-end gap-2.5 pt-3 border-t border-[#DFE6F0] dark:border-[#233452]">
+          <div className="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-[#DFE6F0] dark:border-[#233452]">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-[#4E5E78] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#17243C] rounded-xl transition-colors cursor-pointer"
+              className="min-h-[40px] px-4 py-2 text-xs font-semibold text-[#4E5E78] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#17243C] rounded-xl transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading || feedback?.type === 'success'}
-              className="px-5 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl disabled:opacity-50 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              className="flex-1 sm:flex-initial min-h-[40px] px-5 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl disabled:opacity-50 flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>{loading ? 'Updating...' : 'Save Changes'}</span>

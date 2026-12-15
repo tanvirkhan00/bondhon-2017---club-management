@@ -23,12 +23,12 @@ export const PublicLayout: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F6F7FB] dark:bg-[#09101D] text-[#0F1B2E] dark:text-[#F3F6FC]">
+    <div className="min-h-screen flex flex-col overflow-x-hidden bg-[#F6F7FB] dark:bg-[#09101D] text-[#0F1B2E] dark:text-[#F3F6FC]">
       <WebsiteWelcomePreloader />
       {/* Top Bar Contract (3 cleanly separated zones) */}
       <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#111B2E]/95 backdrop-blur-md border-b border-[#DFE6F0] dark:border-[#233452] print:hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-6 h-16">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between gap-4 sm:gap-6 h-14 sm:h-16">
             {/* Zone 1: Single-line Brand Wordmark */}
             <Link
               to="/"

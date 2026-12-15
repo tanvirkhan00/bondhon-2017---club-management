@@ -382,14 +382,14 @@ export const AdminReports: React.FC = () => {
                 type="date"
                 value={customStartDate}
                 onChange={(e) => setCustomStartDate(e.target.value)}
-                className="px-3 py-1.5 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] font-mono text-[#0F1B2E] dark:text-slate-100"
+                className="w-full sm:w-auto min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] font-mono text-[#0F1B2E] dark:text-slate-100"
               />
               <span className="text-[#4E5E78]">to</span>
               <input
                 type="date"
                 value={customEndDate}
                 onChange={(e) => setCustomEndDate(e.target.value)}
-                className="px-3 py-1.5 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] font-mono text-[#0F1B2E] dark:text-slate-100"
+                className="w-full sm:w-auto min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] font-mono text-[#0F1B2E] dark:text-slate-100"
               />
             </div>
 

@@ -51,14 +51,14 @@ export const Constitution: React.FC = () => {
             <button
               type="button"
               onClick={handlePrint}
-              className="flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-[#EFF3F9] hover:bg-slate-200/80 dark:bg-[#17243C] dark:hover:bg-[#18294A] text-[#0F1B2E] dark:text-slate-200 border border-[#DFE6F0] dark:border-[#233452] rounded-xl transition-colors cursor-pointer"
+              className="flex items-center gap-2 min-h-[40px] px-4 py-2 text-xs font-semibold bg-[#EFF3F9] hover:bg-slate-200/80 dark:bg-[#17243C] dark:hover:bg-[#18294A] text-[#0F1B2E] dark:text-slate-200 border border-[#DFE6F0] dark:border-[#233452] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
             >
               <Printer className="w-4 h-4" />
               <span>প্রিন্ট / PDF ডাউনলোড</span>
             </button>
             <Link
               to="/members"
-              className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold bg-[#1D4ED8] hover:bg-[#1E40AF] text-white rounded-xl transition-colors shadow-xs"
+              className="flex items-center gap-1.5 min-h-[40px] px-4 py-2 text-xs font-semibold bg-[#1D4ED8] hover:bg-[#1E40AF] text-white rounded-xl transition-colors shadow-xs whitespace-nowrap"
             >
               <Users className="w-4 h-4" />
               <span>সদস্য তালিকা</span>
@@ -335,23 +335,23 @@ export const Constitution: React.FC = () => {
       </div>
 
       {/* Footer Banner */}
-      <div className="p-6 sm:p-8 bg-[#0F1B33] text-white rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-4 print:hidden">
+      <div className="p-5 sm:p-8 bg-[#0F1B33] text-white rounded-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
         <div>
           <h3 className="font-bold text-base">সদস্য ডিরেক্টরি ও আর্থিক হিসাব বিবরণী</h3>
           <p className="text-xs text-slate-300 mt-0.5">
             সমিতির সকল ২১ জন সদস্যের প্রোফাইল ও আর্থিক বিবরণী দেখার জন্য ডিরেক্টরিতে যান।
           </p>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-3 shrink-0 w-full sm:w-auto">
           <Link
             to="/members"
-            className="px-4 py-2 text-xs font-semibold bg-[#1D4ED8] hover:bg-[#1E40AF] text-white rounded-xl transition-colors"
+            className="inline-flex items-center justify-center min-h-[40px] px-4 py-2 text-xs font-semibold bg-[#1D4ED8] hover:bg-[#1E40AF] text-white rounded-xl transition-colors flex-1 sm:flex-initial whitespace-nowrap"
           >
             সদস্য ডিরেক্টরি
           </Link>
           <Link
             to="/login"
-            className="px-4 py-2 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white rounded-xl transition-colors"
+            className="inline-flex items-center justify-center min-h-[40px] px-4 py-2 text-xs font-semibold bg-white/10 hover:bg-white/20 text-white rounded-xl transition-colors flex-1 sm:flex-initial whitespace-nowrap"
           >
             সদস্য লগইন
           </Link>
