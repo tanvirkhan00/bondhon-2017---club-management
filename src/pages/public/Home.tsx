@@ -2,7 +2,14 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useClubData } from '../../hooks/useClubData';
 import { useAuth } from '../../hooks/useAuth';
-import { formatBDT } from '../../utils/formatters';
+import { ClubProject } from '../../types';
+import { formatBDT, formatDate } from '../../utils/formatters';
+import { resolveRenderableProofImageUrl } from '../../utils/proofImageUtils';
+import {
+  getProjectNetProfitLoss,
+  PROJECT_CATEGORY_META,
+  PROJECT_STATUS_META,
+} from '../../utils/projectAccounting';
 import { PageTransition, RevealSection, AnimatedNumber } from '../../components/ui/MotionPrimitives';
 import {
   Users,
@@ -15,7 +22,6 @@ import {
   Coins,
   Crown,
   ChevronRight,
-  Calculator,
   Lock,
   Banknote,
   Landmark,
@@ -24,14 +30,19 @@ import {
   Copy,
   Check,
   Info,
+  Briefcase,
+  Eye,
 } from 'lucide-react';
 import crestImage from '../../assets/images/bondhon_club_crest_1793703027252.jpg';
 import { BirthdayCelebrationCard } from '../../components/BirthdayCelebrationCard';
+import { ProjectDetailModal } from '../../components/ProjectDetailModal';
 
 export const Home: React.FC = () => {
-  const { publicMembers, publicClubHighlights } = useClubData();
-  const { isAuthenticated, canAccessAdmin } = useAuth();
+  const { publicMembers, publicClubHighlights, clubProjects } = useClubData();
+  const { isAuthenticated, canAccessAdmin, isAdmin } = useAuth();
   const [copiedField, setCopiedField] = useState<'mobile' | 'bank' | null>(null);
+  const [selectedProject, setSelectedProject] = useState<ClubProject | null>(null);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   const handleCopyText = async (text: string, field: 'mobile' | 'bank') => {
     try {
@@ -43,9 +54,6 @@ export const Home: React.FC = () => {
     }
   };
 
-  // Joint savings calculator duration state (in months)
-  const [calcMonths, setCalcMonths] = useState<number>(12);
-
   // Executive Committee members
   const executiveMembers = useMemo(() => {
     return publicMembers.filter(
@@ -53,15 +61,9 @@ export const Home: React.FC = () => {
     );
   }, [publicMembers]);
 
-  // Savings projection calculation based on 34 shares across 21 members
   const totalMembers = publicMembers.length || 21;
-  const totalShares = publicClubHighlights.totalActiveShares || 34;
-  const monthlyFeePerShare = 500;
-  const monthlyTotal = (totalShares || 34) * monthlyFeePerShare;
-  const projectedTotal = monthlyTotal * calcMonths;
-  const investmentPool = Math.round(projectedTotal * 0.7);
-  const welfarePool = Math.round(projectedTotal * 0.2);
-  const reservePool = Math.round(projectedTotal * 0.1);
+  const activeProjCapital = publicClubHighlights.activeProjectsCapital || 0;
+  const realizedProjPL = publicClubHighlights.realizedProjectNetPL || 0;
 
   return (
     <PageTransition className="space-y-16 sm:space-y-24 pb-16">
@@ -165,7 +167,7 @@ export const Home: React.FC = () => {
 
             {/* Right Framed Crest Showcase */}
             <div className="lg:col-span-5 flex justify-center">
-              <div className="relative p-4 sm:p-8 max-w-full">
+              <div className="relative p-2 sm:p-8 max-w-full flex flex-col items-center">
                 {/* Geometric Navy & Gold Medallion Ring */}
                 <div className="relative w-56 h-56 sm:w-76 sm:h-76 rounded-full p-2.5 bg-gradient-to-br from-[#0F1B33] via-[#18294A] to-[#1D4ED8] ring-4 ring-[#D6AC62]/35 shadow-[0_24px_60px_-15px_rgba(20,36,58,0.28)]">
                   <div className="w-full h-full rounded-full overflow-hidden bg-[#0F1B33] p-1">
@@ -177,31 +179,36 @@ export const Home: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Floating Office Location Card */}
-                <div className="surface-card absolute bottom-1 left-1 sm:left-0 rounded-2xl p-3 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 max-w-[calc(100%-0.5rem)]">
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
-                    <MapPin className="w-4 h-4 sm:w-5 sm:h-5" />
+                {/* Floating Cards (clean stacked/2-col below crest on < sm, corner-floating on sm+) */}
+                <div className="mt-4 w-full grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5 sm:contents">
+                  {/* Office Location Card */}
+                  <div className="surface-card sm:absolute sm:bottom-1 sm:left-0 rounded-2xl p-2.5 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 min-w-0">
+                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                      <MapPin className="w-4 h-4 sm:w-5 sm:h-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[11px] sm:text-xs font-bold text-[#0F1B33] dark:text-white block truncate">
+                        চরচান্দা খাসমহল বাজার
+                      </span>
+                      <span className="text-[10px] sm:text-[11px] text-[#4E5E78] dark:text-slate-400 block truncate">
+                        সমিতির স্থায়ী কার্যালয়
+                      </span>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <span className="text-xs font-bold text-[#0F1B33] dark:text-white block truncate">
-                      চরচান্দা খাসমহল বাজার
-                    </span>
-                    <span className="text-[11px] text-[#4E5E78] dark:text-slate-400 block truncate">
-                      সমিতির স্থায়ী কার্যালয়
-                    </span>
-                  </div>
-                </div>
 
-                {/* Floating Verified Ledger Card */}
-                <div className="surface-card absolute top-2 right-1 sm:right-0 rounded-2xl p-2.5 sm:p-3 flex items-center gap-2 sm:gap-2.5 max-w-[calc(100%-0.5rem)]">
-                  <ShieldCheck className="w-5 h-5 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" />
-                  <div className="min-w-0">
-                    <span className="text-[11px] font-bold text-[#0F1B33] dark:text-white block truncate">
-                      স্বচ্ছ আর্থিক হিসাব
-                    </span>
-                    <span className="text-[10px] text-[#4E5E78] dark:text-slate-400 block truncate">
-                      যাচাইকৃত ডিজিটাল লেজার
-                    </span>
+                  {/* Verified Ledger Card */}
+                  <div className="surface-card sm:absolute sm:top-2 sm:right-0 rounded-2xl p-2.5 sm:p-3 flex items-center gap-2 sm:gap-2.5 min-w-0">
+                    <div className="w-8 h-8 sm:w-auto sm:h-auto rounded-xl bg-[#1D4ED8]/10 sm:bg-transparent flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-bold text-[#0F1B33] dark:text-white block truncate">
+                        স্বচ্ছ আর্থিক হিসাব
+                      </span>
+                      <span className="text-[10px] text-[#4E5E78] dark:text-slate-400 block truncate">
+                        যাচাইকৃত ডিজিটাল লেজার
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -255,25 +262,40 @@ export const Home: React.FC = () => {
               </p>
               {(publicClubHighlights.totalBankCharges > 0 ||
                 publicClubHighlights.totalClubExpenses > 0 ||
-                publicClubHighlights.totalBankInterest > 0) && (
-                <p className="text-[11px] text-[#4E5E78] dark:text-slate-400 mt-1 font-mono tabular-nums">
+                publicClubHighlights.totalBankInterest > 0 ||
+                activeProjCapital > 0 ||
+                realizedProjPL !== 0) && (
+                <p className="text-[11px] text-[#4E5E78] dark:text-slate-400 mt-1 font-mono tabular-nums leading-relaxed">
                   {publicClubHighlights.totalBankInterest > 0 && (
                     <span className="text-[#0369A1] dark:text-[#38BDF8] font-semibold">
-                      +মুনাফা: {formatBDT(publicClubHighlights.totalBankInterest)}
+                      +মুনাফা: {formatBDT(publicClubHighlights.totalBankInterest)}{' '}
                     </span>
                   )}
-                  {publicClubHighlights.totalBankInterest > 0 &&
-                    (publicClubHighlights.totalBankCharges > 0 ||
-                      publicClubHighlights.totalClubExpenses > 0) &&
-                    ' · '}
                   {(publicClubHighlights.totalBankCharges > 0 ||
                     publicClubHighlights.totalClubExpenses > 0) && (
                     <span className="text-rose-600 dark:text-rose-400 font-semibold">
-                      -চার্জ ও খরচ:{' '}
+                      -খরচ ও চার্জ:{' '}
                       {formatBDT(
                         publicClubHighlights.totalBankCharges +
                           publicClubHighlights.totalClubExpenses
-                      )}
+                      )}{' '}
+                    </span>
+                  )}
+                  {activeProjCapital > 0 && (
+                    <span className="text-[#92600A] dark:text-[#F0C56E] font-semibold">
+                      -প্রজেক্ট বিনিয়োগ: {formatBDT(activeProjCapital)}{' '}
+                    </span>
+                  )}
+                  {realizedProjPL !== 0 && (
+                    <span
+                      className={`font-semibold ${
+                        realizedProjPL >= 0
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-rose-600 dark:text-rose-400'
+                      }`}
+                    >
+                      {realizedProjPL >= 0 ? '+প্রজেক্ট লাভ: ' : '-প্রজেক্ট ক্ষতি: '}
+                      {formatBDT(Math.abs(realizedProjPL))}
                     </span>
                   )}
                 </p>
@@ -441,117 +463,209 @@ export const Home: React.FC = () => {
         </div>
       </RevealSection>
 
-      {/* 4. INTERACTIVE JOINT SAVINGS PROJECTION CALCULATOR */}
-      <RevealSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-3xl bg-[#0F1B33] text-white p-6 sm:p-10 shadow-[0_24px_60px_-20px_rgba(20,36,58,0.45)] border border-[#18294A]">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Left Controls */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 text-[#D6AC62] text-xs font-mono font-bold uppercase tracking-wider">
-                <Calculator className="w-4 h-4" />
-                <span>যৌথ সঞ্চয় ও মূলধন প্রক্ষেপণ ক্যালকুলেটর</span>
-              </div>
-
-              <div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                  ২১ সদস্যের সম্মিলিত সঞ্চয়ের শক্তি
-                </h2>
-                <p className="text-sm text-slate-300 mt-2 leading-relaxed">
-                  প্রতি শেয়ারে মাসে <strong className="text-white">৫০০ ৳</strong> সঞ্চয়ের মাধ্যমে ৩৪টি নামে কীভাবে একটি সমৃদ্ধ ও শক্তিশালী সমবায় মূলধন গঠন করা সম্ভব, তা নিচে সময়কাল নির্বাচন করে দেখুন।
-                </p>
-              </div>
-
-              {/* Timeframe Selector */}
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-300 uppercase tracking-wider block">
-                  সময়কাল নির্বাচন করুন:
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  {[
-                    { label: '৬ মাস', months: 6 },
-                    { label: '১ বছর (১২ মাস)', months: 12 },
-                    { label: '২ বছর (২৪ মাস)', months: 24 },
-                    { label: '৩ বছর (৩৬ মাস)', months: 36 },
-                    { label: '৫ বছর (৬০ মাস)', months: 60 },
-                  ].map((item) => (
-                    <button
-                      key={item.months}
-                      type="button"
-                      onClick={() => setCalcMonths(item.months)}
-                      className={`px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                        calcMonths === item.months
-                          ? 'bg-[#1D4ED8] text-white ring-2 ring-[#D6AC62]/60 shadow-md'
-                          : 'bg-[#18294A] hover:bg-[#223862] text-slate-200'
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="p-3.5 bg-[#09101D]/60 rounded-xl border border-[#223862] text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
-                <span>মাসিক যৌথ জমা: ৩৪টি নাম/শেয়ার × ৫০০ ৳ =</span>
-                <span className="font-mono font-bold text-[#D6AC62] text-sm tabular-nums">
-                  ৳১৭,০০০ / মাস
-                </span>
-              </div>
+      {/* 4. OUR PROJECTS — CLUB JOINT INVESTMENTS & ASSETS */}
+      <RevealSection id="our-projects" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-mono font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#60A5FA] mb-1">
+              <Briefcase className="w-4 h-4" />
+              <span>আমাদের প্রজেক্ট ও বিনিয়োগ · Our Projects</span>
             </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0F1B33] dark:text-white tracking-tight">
+              আমাদের যৌথ প্রজেক্টসমূহ ({clubProjects.length})
+            </h2>
+            <p className="text-sm text-[#4E5E78] dark:text-slate-400 mt-1">
+              ক্লাবের তহবিল থেকে ক্রয়কৃত সম্পদ ও ব্যবসাভিত্তিক যৌথ বিনিয়োগের স্বচ্ছ হিসাব — বিস্তারিত দেখতে প্রজেক্টে ক্লিক করুন
+            </p>
+          </div>
 
-            {/* Right Projected Capital Card */}
-            <div className="lg:col-span-5 bg-[#09101D]/90 rounded-2xl p-6 border border-[#18294A] space-y-5">
-              <div className="border-b border-[#18294A] pb-4">
-                <span className="text-xs uppercase tracking-wider text-slate-400 font-medium">
-                  {calcMonths} মাসে আনুমানিক মোট সংগৃহীত মূলধন
-                </span>
-                <div className="text-3xl sm:text-4xl font-extrabold font-mono text-[#38BDF8] mt-1 tabular-nums">
-                  {formatBDT(projectedTotal)}
-                </div>
-                <span className="text-[11px] text-slate-400 mt-1 block">
-                  (২১ জন সদস্যের মোট ৩৪টি নামের নিয়মিত কিস্তির ভিত্তিতে)
-                </span>
-              </div>
+          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+            <Link
+              to={isAuthenticated ? '/member/projects' : '/login'}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:border-[#1D4ED8] text-xs font-bold text-[#0F1B33] dark:text-slate-100 transition-colors whitespace-nowrap"
+            >
+              <TrendingUp className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
+              <span>লাভ ও খরচ পোর্টাল (P&amp;L)</span>
+              <ChevronRight className="w-4 h-4" />
+            </Link>
 
-              <div className="space-y-3">
-                <span className="text-xs font-semibold text-slate-300 block">
-                  পরিকল্পিত তহবিল বণ্টন রূপরেখা:
-                </span>
-
-                <div className="space-y-2 text-xs">
-                  <div className="flex justify-between items-center text-slate-200">
-                    <span className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-sm bg-[#1D4ED8]" />
-                      <span>উৎপাদনমুখী যৌথ বিনিয়োগ (৭০%)</span>
-                    </span>
-                    <span className="font-mono font-bold tabular-nums">{formatBDT(investmentPool)}</span>
-                  </div>
-
-                  <div className="flex justify-between items-center text-slate-200">
-                    <span className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-sm bg-[#D6AC62]" />
-                      <span>জরুরি সামাজিক কল্যাণ তহবিল (২০%)</span>
-                    </span>
-                    <span className="font-mono font-bold tabular-nums">{formatBDT(welfarePool)}</span>
-                  </div>
-
-                  <div className="flex justify-between items-center text-slate-200">
-                    <span className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-sm bg-slate-400" />
-                      <span>রিজার্ভ ও জরুরি ব্যাকআপ (১০%)</span>
-                    </span>
-                    <span className="font-mono font-bold tabular-nums">{formatBDT(reservePool)}</span>
-                  </div>
-                </div>
-
-                <div className="w-full bg-[#18294A] rounded-full h-2.5 flex overflow-hidden mt-2">
-                  <div style={{ width: '70%' }} className="bg-[#1D4ED8]" />
-                  <div style={{ width: '20%' }} className="bg-[#D6AC62]" />
-                  <div style={{ width: '10%' }} className="bg-slate-400" />
-                </div>
-              </div>
-            </div>
+            {isAdmin && (
+              <Link
+                to="/admin/projects"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-bold transition-colors whitespace-nowrap"
+              >
+                <span>প্রজেক্ট পরিচালনা করুন</span>
+              </Link>
+            )}
           </div>
         </div>
+
+        {/* Summary Strip */}
+        {clubProjects.length > 0 && (
+          <div className="surface-card rounded-2xl px-5 py-4 grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono tabular-nums">
+            <div>
+              <span className="text-[11px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+                মোট বিনিয়োগ (Total Invested)
+              </span>
+              <span className="text-base sm:text-lg font-extrabold text-[#0F1B33] dark:text-white">
+                {formatBDT(publicClubHighlights.totalProjectInvested || 0)}
+              </span>
+            </div>
+            <div>
+              <span className="text-[11px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+                চলমান বিনিয়োগ (Active Capital)
+              </span>
+              <span className="text-base sm:text-lg font-extrabold text-[#92600A] dark:text-[#F0C56E]">
+                {formatBDT(publicClubHighlights.activeProjectsCapital || 0)}
+              </span>
+            </div>
+            <div>
+              <span className="text-[11px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+                মোট বিক্রয় / আয় (Returns)
+              </span>
+              <span className="text-base sm:text-lg font-extrabold text-[#0369A1] dark:text-[#38BDF8]">
+                {formatBDT(publicClubHighlights.totalProjectRevenue || 0)}
+              </span>
+            </div>
+            <div>
+              <span className="text-[11px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+                নিট লাভ / ক্ষতি (Net P&amp;L)
+              </span>
+              <span
+                className={`text-base sm:text-lg font-extrabold ${
+                  realizedProjPL >= 0
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-rose-600 dark:text-rose-400'
+                }`}
+              >
+                {realizedProjPL >= 0
+                  ? `+${formatBDT(realizedProjPL)}`
+                  : `-${formatBDT(Math.abs(realizedProjPL))}`}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Project Cards Grid */}
+        {clubProjects.length === 0 ? (
+          <div className="surface-card rounded-3xl p-8 sm:p-10 text-center space-y-3">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center">
+              <Briefcase className="w-7 h-7" />
+            </div>
+            <h3 className="text-lg font-bold text-[#0F1B33] dark:text-white">
+              যৌথ বিনিয়োগ প্রজেক্ট শীঘ্রই যুক্ত হচ্ছে
+            </h3>
+            <p className="text-xs sm:text-sm text-[#4E5E78] dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
+              বন্ধুত্ব সমবায় সমিতির তহবিল থেকে গরু পালন, কৃষি বা ব্যবসাভিত্তিক কোনো প্রজেক্ট শুরু হলে এখানে তার ছবি, ক্রয়ের তারিখ, মূল্য এবং লাভ-ক্ষতির সম্পূর্ণ হিসাব প্রকাশিত হবে।
+            </p>
+            {isAdmin && (
+              <Link
+                to="/admin/projects"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-bold transition-colors"
+              >
+                <span>অ্যাডমিন প্যানেল থেকে প্রথম প্রজেক্ট যোগ করুন</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {clubProjects.map((project) => {
+              const m = getProjectNetProfitLoss(project);
+              const catMeta = PROJECT_CATEGORY_META[project.category] || PROJECT_CATEGORY_META.other;
+              const stMeta = PROJECT_STATUS_META[project.status] || PROJECT_STATUS_META.active;
+              const rawImg = project.image_url?.trim() || '';
+              const renderImg = rawImg.startsWith('data:image/')
+                ? rawImg
+                : resolveRenderableProofImageUrl(rawImg);
+
+              return (
+                <button
+                  key={project.id}
+                  type="button"
+                  onClick={() => setSelectedProject(project)}
+                  className="surface-card surface-card-hover rounded-2xl overflow-hidden text-left flex flex-col justify-between group cursor-pointer"
+                >
+                  <div>
+                    <div className="relative aspect-[16/10] bg-[#EFF3F9] dark:bg-[#17243C] overflow-hidden flex items-center justify-center">
+                      {renderImg && !failedImages[project.id] ? (
+                        <img
+                          src={renderImg}
+                          alt={project.name}
+                          referrerPolicy="no-referrer"
+                          onError={() => setFailedImages((prev) => ({ ...prev, [project.id]: true }))}
+                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center gap-2 text-[#4E5E78] dark:text-[#9BB0CD]">
+                          <Briefcase className="w-8 h-8 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                          <span className="text-xs font-semibold">{catMeta.bnLabel}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="p-5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                        <span className="text-[#4E5E78] dark:text-[#9BB0CD] truncate">
+                          {catMeta.bnLabel} · {formatDate(project.purchase_date)}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-md border font-bold shrink-0 ${stMeta.toneClass}`}>
+                          {stMeta.bnLabel}
+                        </span>
+                      </div>
+
+                      <h3 className="text-base sm:text-lg font-extrabold text-[#0F1B33] dark:text-white group-hover:text-[#1D4ED8] dark:group-hover:text-[#60A5FA] transition-colors line-clamp-1">
+                        {project.name}
+                      </h3>
+
+                      <p className="text-xs sm:text-sm text-[#4E5E78] dark:text-slate-300 line-clamp-2 leading-relaxed min-h-[38px]">
+                        {project.description || 'বিস্তারিত বিবরণ ও খরচের হিসাব দেখতে ক্লিক করুন।'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="px-5 py-3.5 border-t border-[#DFE6F0] dark:border-[#233452] bg-[#EFF3F9]/55 dark:bg-[#0D172B]/55 flex items-center justify-between gap-3 font-mono tabular-nums">
+                    <div>
+                      <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+                        ক্রয় ও মোট খরচ
+                      </span>
+                      <span className="text-sm font-extrabold text-[#0F1B33] dark:text-white">
+                        {formatBDT(m.totalCost)}
+                      </span>
+                    </div>
+
+                    <div className="text-right">
+                      {m.isSettled ? (
+                        <>
+                          <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+                            নিট লাভ / ক্ষতি
+                          </span>
+                          <span
+                            className={`text-sm font-extrabold ${
+                              m.netProfitLoss >= 0
+                                ? 'text-emerald-600 dark:text-emerald-400'
+                                : 'text-rose-600 dark:text-rose-400'
+                            }`}
+                          >
+                            {m.netProfitLoss >= 0
+                              ? `+${formatBDT(m.netProfitLoss)}`
+                              : `-${formatBDT(Math.abs(m.netProfitLoss))}`}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-xs font-sans font-bold text-[#1D4ED8] dark:text-[#60A5FA]">
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>বিস্তারিত দেখুন</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </RevealSection>
 
       {/* 5. PUBLIC MEMBER ROSTER PREVIEW */}
@@ -865,6 +979,12 @@ export const Home: React.FC = () => {
           </div>
         </div>
       </RevealSection>
+
+      <ProjectDetailModal
+        project={selectedProject}
+        onClose={() => setSelectedProject(null)}
+      />
     </PageTransition>
   );
 };
+

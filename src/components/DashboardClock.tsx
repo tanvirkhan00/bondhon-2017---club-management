@@ -455,7 +455,7 @@ export const DashboardClock: React.FC<DashboardClockProps> = memo(({ className =
       {/* Right: Integrated Live Temperature & Auto-Detected Near Thana/Upazila */}
       <div className="pt-2.5 sm:pt-0 border-t sm:border-t-0 sm:border-l border-[#DFE6F0] dark:border-[#233452] sm:pl-4 flex items-center justify-between gap-2.5 min-w-0">
         {weatherLoading && !weather ? (
-          <div className="flex items-center gap-2.5 animate-pulse">
+          <div className="flex items-center gap-2.5 opacity-75">
             <div className="w-9 h-9 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C]" />
             <div className="space-y-1.5">
               <div className="h-3.5 w-16 rounded bg-[#EFF3F9] dark:bg-[#17243C]" />

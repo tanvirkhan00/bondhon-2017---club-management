@@ -15,6 +15,8 @@ export const AdminAnalytics: React.FC = () => {
     totalBankInterest,
     totalBankCharges,
     totalClubExpenses,
+    activeProjectsCapital,
+    realizedProjectNetPL,
     currentBankBalance,
     pendingBankDeposit,
   } = useClubData();
@@ -69,9 +71,11 @@ export const AdminAnalytics: React.FC = () => {
         cashInHandBalance={pendingBankDeposit}
         totalClubExpenses={totalClubExpenses}
         totalBankCharges={totalBankCharges}
+        activeProjectsCapital={activeProjectsCapital}
         totalClubPrincipalCollected={totalClubPrincipalCollected}
         totalClubFineCollected={totalClubFineCollected}
         totalBankInterest={totalBankInterest}
+        realizedProjectNetPL={realizedProjectNetPL}
         yearlyCollections={yearlyMemberCollections}
       />
     </PageTransition>

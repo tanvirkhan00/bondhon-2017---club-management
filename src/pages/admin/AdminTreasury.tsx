@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useClubData } from '../../hooks/useClubData';
 import { useAuth } from '../../hooks/useAuth';
 import { BankDeposit, BankEntryType, ClubExpense } from '../../types';
 import { formatBDT, formatDate } from '../../utils/formatters';
+import { getProjectTotalCost } from '../../utils/projectAccounting';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
 import { MetricCard } from '../../components/MetricCard';
 import { BankEntryModal } from '../../components/BankEntryModal';
@@ -25,6 +27,7 @@ import {
   Scale,
   Coins,
   Image as ImageIcon,
+  Briefcase,
 } from 'lucide-react';
 
 const BANK_TYPE_LABELS: Record<BankEntryType, { label: string; isCredit: boolean; badge: string }> = {
@@ -59,12 +62,14 @@ const EXPENSE_CATEGORY_LABELS: Record<string, string> = {
   other: 'Other',
 };
 
+type StatementEntryType = BankEntryType | 'bank_expense' | 'project_outflow' | 'project_return';
+
 interface UnifiedBankRow {
   id: string;
   date: string;
   sortKey: string;
-  kind: 'bank_entry' | 'bank_expense';
-  entryType: BankEntryType | 'bank_expense';
+  kind: 'bank_entry' | 'bank_expense' | 'project_entry';
+  entryType: StatementEntryType;
   label: string;
   note: string;
   refNo: string;
@@ -80,6 +85,7 @@ export const AdminTreasury: React.FC = () => {
     monthlyDues,
     bankDeposits,
     clubExpenses,
+    clubProjects,
     totalClubPrincipalCollected,
     totalClubFineCollected,
     totalClubCollected,
@@ -87,6 +93,10 @@ export const AdminTreasury: React.FC = () => {
     totalBankInterest,
     totalBankCharges,
     totalClubExpenses,
+    totalProjectInvested,
+    totalProjectRevenue,
+    activeProjectsCapital,
+    realizedProjectNetPL,
     netClubAvailableBalance,
     currentBankBalance,
     cashInHandBalance,
@@ -96,7 +106,7 @@ export const AdminTreasury: React.FC = () => {
   } = useClubData();
 
   const [activeTab, setActiveTab] = useState<'bank' | 'club'>('bank');
-  const [bankFilter, setBankFilter] = useState<'all' | BankEntryType | 'bank_expense'>('all');
+  const [bankFilter, setBankFilter] = useState<'all' | StatementEntryType>('all');
 
   // Modals
   const [bankModalOpen, setBankModalOpen] = useState(false);
@@ -149,6 +159,41 @@ export const AdminTreasury: React.FC = () => {
         });
       });
 
+    clubProjects.forEach((p) => {
+      const totalCost = getProjectTotalCost(p);
+      if (p.funding_source === 'bank' && totalCost > 0) {
+        const pDate = (p.purchase_date || '').substring(0, 10);
+        combined.push({
+          id: `proj-out-${p.id}`,
+          date: pDate,
+          sortKey: `${pDate}_${p.created_at || ''}_out`,
+          kind: 'project_entry',
+          entryType: 'project_outflow',
+          label: 'Project Investment (Bank)',
+          note: `${p.name} (Purchase + Project Expenses)`,
+          refNo: p.status.toUpperCase(),
+          signedAmount: -totalCost,
+        });
+      }
+
+      const saleAmt = Math.max(0, Number(p.sale_amount || 0));
+      const returnDest = p.return_destination || p.funding_source;
+      if (saleAmt > 0 && returnDest === 'bank') {
+        const sDate = (p.sale_date || p.purchase_date || '').substring(0, 10);
+        combined.push({
+          id: `proj-in-${p.id}`,
+          date: sDate,
+          sortKey: `${sDate}_${p.updated_at || p.created_at || ''}_in`,
+          kind: 'project_entry',
+          entryType: 'project_return',
+          label: 'Project Sale Return',
+          note: `${p.name} (Sale Proceeds Credited)`,
+          refNo: p.status.toUpperCase(),
+          signedAmount: saleAmt,
+        });
+      }
+    });
+
     // Sort oldest -> newest to compute exact running bank balance
     combined.sort((a, b) => a.sortKey.localeCompare(b.sortKey));
     let running = 0;
@@ -159,7 +204,7 @@ export const AdminTreasury: React.FC = () => {
 
     // Display newest -> oldest in table
     return withBalance.reverse();
-  }, [bankDeposits, clubExpenses]);
+  }, [bankDeposits, clubExpenses, clubProjects]);
 
   const filteredBankRows = useMemo(() => {
     if (bankFilter === 'all') return bankStatementRows;
@@ -298,6 +343,27 @@ export const AdminTreasury: React.FC = () => {
       ]);
     });
 
+    if (totalProjectInvested > 0) {
+      rows.push([
+        todayIso,
+        'Project Outflow',
+        `Total Project Purchases & Expenses (${clubProjects.length} projects)`,
+        'Club Investments',
+        '-',
+        `-BDT ${Math.round(totalProjectInvested).toLocaleString('en-US')}`,
+      ]);
+    }
+    if (totalProjectRevenue > 0) {
+      rows.push([
+        todayIso,
+        'Project Return',
+        'Total Project Sales & Realized Returns',
+        'Club Investments',
+        '-',
+        `+BDT ${Math.round(totalProjectRevenue).toLocaleString('en-US')}`,
+      ]);
+    }
+
     downloadClubTablePdf({
       filename: `Bondhon_2017_Club_Treasury_Cashbook_${todayIso}.pdf`,
       title: 'Club Total Cash & Expense Reconciliation Statement',
@@ -435,7 +501,7 @@ export const AdminTreasury: React.FC = () => {
         <span className="font-bold text-[#0F1B2E] dark:text-slate-100 uppercase tracking-wider text-[11px] shrink-0">
           Reconciliation Formula
         </span>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono tabular-nums">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono tabular-nums">
           <span className="text-[#0F1B2E] dark:text-slate-200">
             Collections <strong className="text-[#38BDF8]">{formatBDT(totalClubCollected)}</strong>
           </span>
@@ -445,15 +511,23 @@ export const AdminTreasury: React.FC = () => {
           </span>
           <span className="text-[#4E5E78]">−</span>
           <span className="text-[#0F1B2E] dark:text-slate-200">
-            Bank Fees <strong className="text-rose-500 dark:text-rose-400">{formatBDT(totalBankCharges)}</strong>
+            Fees &amp; Expenses <strong className="text-rose-500 dark:text-rose-400">{formatBDT(totalBankCharges + totalClubExpenses)}</strong>
           </span>
-          <span className="text-[#4E5E78]">−</span>
-          <span className="text-[#0F1B2E] dark:text-slate-200">
-            Expenses <strong className="text-rose-500 dark:text-rose-400">{formatBDT(totalClubExpenses)}</strong>
-          </span>
+          {(totalProjectInvested > 0 || totalProjectRevenue > 0) && (
+            <>
+              <span className="text-[#4E5E78]">−</span>
+              <span className="text-[#0F1B2E] dark:text-slate-200">
+                Projects Cost <strong className="text-[#F0C56E]">{formatBDT(totalProjectInvested)}</strong>
+              </span>
+              <span className="text-[#4E5E78]">+</span>
+              <span className="text-[#0F1B2E] dark:text-slate-200">
+                Returns <strong className="text-emerald-500 dark:text-emerald-400">{formatBDT(totalProjectRevenue)}</strong>
+              </span>
+            </>
+          )}
           <span className="text-[#4E5E78]">=</span>
           <span className="font-extrabold text-[#1D4ED8] dark:text-[#38BDF8] border-l border-[#DFE6F0] dark:border-[#233452] pl-3">
-            Net {formatBDT(netClubAvailableBalance)}
+            Available {formatBDT(netClubAvailableBalance)}
           </span>
         </div>
       </div>
@@ -495,9 +569,11 @@ export const AdminTreasury: React.FC = () => {
               <option value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Bank Entries</option>
               <option value="deposit" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Deposits Only (+)</option>
               <option value="interest" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Bank Interest Only (+)</option>
+              <option value="project_return" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Project Returns (+)</option>
               <option value="charge" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Bank Charges / VAT / TDS (-)</option>
               <option value="withdrawal" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Withdrawals (-)</option>
               <option value="bank_expense" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Expenses Paid via Bank (-)</option>
+              <option value="project_outflow" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Project Investments (-)</option>
             </select>
           )}
 
@@ -560,8 +636,10 @@ export const AdminTreasury: React.FC = () => {
                   filteredBankRows.map((row) => {
                     const isDeleting = confirmDeleteId === row.id;
                     const badgeClass =
-                      row.entryType === 'bank_expense'
+                      row.entryType === 'bank_expense' || row.entryType === 'project_outflow'
                         ? 'bg-rose-500/12 text-rose-700 dark:text-rose-400 border-rose-500/30'
+                        : row.entryType === 'project_return'
+                        ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
                         : BANK_TYPE_LABELS[row.entryType].badge;
 
                     return (
@@ -620,54 +698,65 @@ export const AdminTreasury: React.FC = () => {
                         </td>
                         {canEditAdmin && (
                           <td className="py-3 px-4 text-right whitespace-nowrap">
-                            <div className="inline-flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  row.kind === 'bank_entry' && row.rawBank
-                                    ? openBankModal((row.rawBank.entry_type || 'deposit') as BankEntryType, row.rawBank)
-                                    : row.rawExpense && openExpenseModal(row.rawExpense)
-                                }
-                                className="p-1.5 text-[#4E5E78] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
-                                title="Edit Entry"
+                            {row.kind === 'project_entry' ? (
+                              <Link
+                                to="/admin/projects"
+                                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] rounded-lg"
+                                title="Manage in Projects Portal"
                               >
-                                <Edit2 className="w-3.5 h-3.5" />
-                              </button>
-                              {isDeleting ? (
-                                <div className="inline-flex items-center gap-1">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (row.kind === 'bank_entry' && row.rawBank) {
-                                        deleteBankDeposit(row.rawBank.id);
-                                      } else if (row.rawExpense) {
-                                        deleteClubExpense(row.rawExpense.id);
-                                      }
-                                      setConfirmDeleteId(null);
-                                    }}
-                                    className="px-2 py-0.5 bg-rose-600 text-white rounded text-[10px] font-bold cursor-pointer"
-                                  >
-                                    Delete
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setConfirmDeleteId(null)}
-                                    className="px-1.5 py-0.5 text-[#4E5E78] text-[10px] cursor-pointer"
-                                  >
-                                    Cancel
-                                  </button>
-                                </div>
-                              ) : (
+                                <Briefcase className="w-3 h-3" />
+                                <span>Project</span>
+                              </Link>
+                            ) : (
+                              <div className="inline-flex items-center gap-1">
                                 <button
                                   type="button"
-                                  onClick={() => setConfirmDeleteId(row.id)}
-                                  className="p-1.5 text-[#4E5E78] hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
-                                  title="Delete Entry"
+                                  onClick={() =>
+                                    row.kind === 'bank_entry' && row.rawBank
+                                      ? openBankModal((row.rawBank.entry_type || 'deposit') as BankEntryType, row.rawBank)
+                                      : row.rawExpense && openExpenseModal(row.rawExpense)
+                                  }
+                                  className="p-1.5 text-[#4E5E78] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
+                                  title="Edit Entry"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <Edit2 className="w-3.5 h-3.5" />
                                 </button>
-                              )}
-                            </div>
+                                {isDeleting ? (
+                                  <div className="inline-flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (row.kind === 'bank_entry' && row.rawBank) {
+                                          deleteBankDeposit(row.rawBank.id);
+                                        } else if (row.rawExpense) {
+                                          deleteClubExpense(row.rawExpense.id);
+                                        }
+                                        setConfirmDeleteId(null);
+                                      }}
+                                      className="px-2 py-0.5 bg-rose-600 text-white rounded text-[10px] font-bold cursor-pointer"
+                                    >
+                                      Delete
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteId(null)}
+                                      className="px-1.5 py-0.5 text-[#4E5E78] text-[10px] cursor-pointer"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteId(row.id)}
+                                    className="p-1.5 text-[#4E5E78] hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                                    title="Delete Entry"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
+                            )}
                           </td>
                         )}
                       </tr>
@@ -755,6 +844,46 @@ export const AdminTreasury: React.FC = () => {
                   </span>
                   <span className="font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums">
                     -{formatBDT(totalClubExpenses)}
+                  </span>
+                </div>
+              )}
+
+              {activeProjectsCapital > 0 && (
+                <div className="px-5 py-2.5 flex items-center justify-between bg-[#D6AC62]/8">
+                  <span className="font-semibold text-[#92600A] dark:text-[#F0C56E]">
+                    Active Projects Deployed Capital
+                  </span>
+                  <span className="font-mono font-bold text-[#92600A] dark:text-[#F0C56E] tabular-nums">
+                    -{formatBDT(activeProjectsCapital)}
+                  </span>
+                </div>
+              )}
+
+              {realizedProjectNetPL !== 0 && (
+                <div
+                  className={`px-5 py-2.5 flex items-center justify-between ${
+                    realizedProjectNetPL >= 0 ? 'bg-emerald-500/8' : 'bg-rose-500/8'
+                  }`}
+                >
+                  <span
+                    className={`font-semibold ${
+                      realizedProjectNetPL >= 0
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-rose-700 dark:text-rose-400'
+                    }`}
+                  >
+                    Realized Project {realizedProjectNetPL >= 0 ? 'Profit' : 'Loss'}
+                  </span>
+                  <span
+                    className={`font-mono font-bold tabular-nums ${
+                      realizedProjectNetPL >= 0
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-rose-600 dark:text-rose-400'
+                    }`}
+                  >
+                    {realizedProjectNetPL >= 0
+                      ? `+${formatBDT(realizedProjectNetPL)}`
+                      : `-${formatBDT(Math.abs(realizedProjectNetPL))}`}
                   </span>
                 </div>
               )}

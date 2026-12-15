@@ -390,7 +390,7 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
               className="flex-1 px-2.5 py-2 text-xs font-semibold bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
             >
               {MONTH_NAMES.map((name, idx) => (
-                <option key={idx + 1} value={idx + 1}>
+                <option key={idx + 1} value={idx + 1} className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
                   {name}
                 </option>
               ))}
@@ -406,7 +406,7 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
               className="w-22 px-2.5 py-2 text-xs font-mono font-semibold tabular-nums bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
             >
               {FISCAL_YEARS.map((yr) => (
-                <option key={yr} value={yr}>
+                <option key={yr} value={yr} className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
                   {yr}
                 </option>
               ))}

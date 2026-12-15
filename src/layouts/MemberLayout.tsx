@@ -2,7 +2,7 @@ import React from 'react';
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useClubData } from '../hooks/useClubData';
-import { User, History, LogOut, ArrowLeft, ShieldCheck } from 'lucide-react';
+import { User, History, LogOut, ArrowLeft, ShieldCheck, Briefcase } from 'lucide-react';
 import crestImage from '../assets/images/bondhon_club_crest_1793703027252.jpg';
 import { WelcomePreloader } from '../components/WelcomePreloader';
 import { NotificationCenter } from '../components/NotificationCenter';
@@ -117,6 +117,20 @@ export const MemberLayout: React.FC = () => {
             >
               <History className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               <span>Payment History</span>
+            </NavLink>
+
+            <NavLink
+              to="/member/projects"
+              className={({ isActive }) =>
+                `flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                  isActive
+                    ? 'border-[#1D4ED8] text-[#1D4ED8] dark:border-[#60A5FA] dark:text-[#60A5FA]'
+                    : 'border-transparent text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B33] dark:hover:text-white'
+                }`
+              }
+            >
+              <Briefcase className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <span>Projects &amp; P&amp;L</span>
             </NavLink>
 
             <Link

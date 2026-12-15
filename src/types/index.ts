@@ -266,6 +266,45 @@ export interface TopPaymentContributor {
   paid_months: number;
 }
 
+export type ProjectStatus = 'active' | 'sold' | 'completed' | 'loss';
+
+export type ProjectCategory =
+  | 'livestock'
+  | 'agriculture'
+  | 'real_estate'
+  | 'trade'
+  | 'welfare'
+  | 'other';
+
+export interface ProjectExpenseItem {
+  id: string;
+  title: string;
+  amount: number;
+  date: string;
+  notes?: string | null;
+}
+
+export interface ClubProject {
+  id: string;
+  name: string;
+  category: ProjectCategory;
+  description: string;
+  image_url?: string | null;
+  purchase_date: string;
+  purchase_price: number;
+  quantity_label?: string | null;
+  funding_source: ExpensePaymentSource;
+  return_destination?: ExpensePaymentSource | null;
+  project_expenses: ProjectExpenseItem[];
+  status: ProjectStatus;
+  sale_date?: string | null;
+  sale_amount: number;
+  notes?: string | null;
+  recorded_by?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface PublicClubHighlights {
   totalPrincipalCollected: number;
   totalFineCollected: number;
@@ -278,6 +317,13 @@ export interface PublicClubHighlights {
   totalClubExpenses: number;
   totalCashExpenses: number;
   totalBankExpenses: number;
+  totalProjectPurchaseCost?: number;
+  totalProjectExtraExpenses?: number;
+  totalProjectInvested?: number;
+  activeProjectsCapital?: number;
+  totalProjectRevenue?: number;
+  realizedProjectNetPL?: number;
+  totalProjectCashImpact?: number;
   netClubAvailableBalance: number;
   currentBankBalance: number;
   cashInHandBalance: number;
@@ -285,3 +331,4 @@ export interface PublicClubHighlights {
   topPaymentContributors?: TopPaymentContributor[];
   updatedAt?: string;
 }
+

@@ -149,7 +149,7 @@ export const LoginLottieStage: React.FC<LoginLottieStageProps> = ({ role, authSt
         ) : !activeSrc ? (
           <div
             aria-label="Loading authentication illustration"
-            className="w-24 h-24 lg:w-44 lg:h-44 rounded-full bg-slate-200/70 animate-pulse"
+            className="w-24 h-24 lg:w-44 lg:h-44 rounded-full bg-slate-200/70 opacity-75"
           />
         ) : (
           <AnimatePresence mode="wait">

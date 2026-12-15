@@ -64,3 +64,57 @@ export async function deleteMemberAvatar(fileUrl: string): Promise<boolean> {
     return false;
   }
 }
+
+export async function uploadProjectImage(
+  file: File
+): Promise<{ success: boolean; url?: string; error?: string }> {
+  const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+  if (!validTypes.includes(file.type)) {
+    return { success: false, error: 'Invalid file format. Please upload a JPG, PNG, or WebP image.' };
+  }
+
+  if (file.size > 4 * 1024 * 1024) {
+    return { success: false, error: 'File size exceeds 4MB limit. Please upload a smaller image.' };
+  }
+
+  const client = getSupabaseClient();
+  if (!isSupabaseConfigured() || !client) {
+    // Convert to Data URL in local mode so it persists in localStorage cleanly across reloads
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Failed to read image file'));
+      reader.readAsDataURL(file);
+    });
+    return { success: true, url: dataUrl };
+  }
+
+  try {
+    const fileExt = file.name.split('.').pop() || 'jpg';
+    const filePath = `projects/proj_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.${fileExt}`;
+
+    // Try project-images bucket first, fallback to existing member-avatars bucket
+    for (const bucket of ['project-images', BUCKET_NAME]) {
+      const { error: uploadError } = await client.storage
+        .from(bucket)
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: true,
+        });
+
+      if (!uploadError) {
+        const { data } = client.storage.from(bucket).getPublicUrl(filePath);
+        return { success: true, url: data.publicUrl };
+      }
+    }
+
+    return {
+      success: false,
+      error: 'Storage upload failed. Please paste a dynamic Image URL link instead.',
+    };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { success: false, error: msg };
+  }
+}
+

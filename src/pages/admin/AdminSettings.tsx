@@ -25,6 +25,9 @@ export const AdminSettings: React.FC = () => {
     setDefaultDueAmount,
     members,
     monthlyDues,
+    bankDeposits,
+    clubExpenses,
+    clubProjects,
     resetDemoData,
     refreshData,
   } = useClubData();
@@ -86,6 +89,9 @@ export const AdminSettings: React.FC = () => {
       currency: 'BDT (৳)',
       members,
       monthly_dues: monthlyDues,
+      bank_deposits: bankDeposits,
+      club_expenses: clubExpenses,
+      club_projects: clubProjects,
     };
 
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(backupData, null, 2));

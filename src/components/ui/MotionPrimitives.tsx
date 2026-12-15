@@ -26,12 +26,14 @@ export const PageTransition: React.FC<PageTransitionProps> = ({ children, classN
 };
 
 interface RevealSectionProps {
+  id?: string;
   children: React.ReactNode;
   className?: string;
   delay?: number;
 }
 
 export const RevealSection: React.FC<RevealSectionProps> = ({
+  id,
   children,
   className = '',
   delay = 0,
@@ -39,11 +41,16 @@ export const RevealSection: React.FC<RevealSectionProps> = ({
   const prefersReduced = useReducedMotion();
 
   if (prefersReduced) {
-    return <div className={className}>{children}</div>;
+    return (
+      <div id={id} className={className}>
+        {children}
+      </div>
+    );
   }
 
   return (
     <motion.div
+      id={id}
       initial={{ opacity: 0, y: 14 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.08 }}

@@ -46,6 +46,7 @@ import {
   Cake,
   Pencil,
   BookOpen,
+  Briefcase,
 } from 'lucide-react';
 
 type MarketplaceTab = 'billing' | 'insights' | 'profile' | 'security';
@@ -59,6 +60,14 @@ export const MemberProfile: React.FC = () => {
     publicMembers,
     publicClubHighlights,
     announcements,
+    totalClubCollected,
+    totalClubExpenses,
+    totalBankCharges,
+    totalBankInterest,
+    activeProjectsCapital,
+    realizedProjectNetPL,
+    netClubAvailableBalance,
+    clubProjects,
     linkMyMemberAccount,
     updateMyMemberProfile,
     logMemberActivity,
@@ -292,6 +301,18 @@ export const MemberProfile: React.FC = () => {
   }
 
   const totalPersonalContributed = myFinancialSummary.totalPaid + myFinancialSummary.totalFinePaid;
+  const totalActiveSharesSafe = Math.max(1, publicClubHighlights.totalActiveShares || 34);
+  const myShares = Math.max(1, myMemberRecord.shares_count || 1);
+  const shareRatio = myShares / totalActiveSharesSafe;
+  const myClubExpenseShare = Math.round((totalClubExpenses + totalBankCharges) * shareRatio);
+  const myBankInterestShare = Math.round(totalBankInterest * shareRatio);
+  const myProjectPLShare = Math.round(realizedProjectNetPL * shareRatio);
+  const myActiveProjectAllocation = Math.round(activeProjectsCapital * shareRatio);
+  const myNetAvailableBalance = Math.max(
+    0,
+    totalPersonalContributed - myClubExpenseShare + myBankInterestShare + myProjectPLShare
+  );
+
   const paidProgress =
     myFinancialSummary.totalBilled > 0
       ? Math.min(
@@ -512,33 +533,57 @@ export const MemberProfile: React.FC = () => {
                 </p>
               </div>
 
-              <Link
-                to="/member/payment-history"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-[#E2E9F5] dark:hover:bg-[#1E2F4D] border border-[#DFE6F0] dark:border-[#233452] text-xs font-bold text-[#1D4ED8] dark:text-[#60A5FA] transition-colors whitespace-nowrap shrink-0"
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Full Ledger</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Link
+                  to="/member/projects"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0F1B33] hover:bg-[#18294A] dark:bg-[#1D4ED8] dark:hover:bg-[#1E40AF] text-xs font-bold text-white transition-colors whitespace-nowrap"
+                >
+                  <Briefcase className="w-3.5 h-3.5 text-[#F0C56E]" />
+                  <span>Projects ({clubProjects.length})</span>
+                </Link>
+                <Link
+                  to="/member/payment-history"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-[#E2E9F5] dark:hover:bg-[#1E2F4D] border border-[#DFE6F0] dark:border-[#233452] text-xs font-bold text-[#1D4ED8] dark:text-[#60A5FA] transition-colors whitespace-nowrap"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Full Ledger</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
             </div>
 
             {/* Clean 3-Stat Marketplace Summary Row */}
             <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#DFE6F0] dark:divide-[#233452] border-y border-[#DFE6F0] dark:border-[#233452] py-3.5 gap-3 sm:gap-0">
               <div className="sm:pr-4">
                 <span className="text-xs font-medium text-[#4E5E78] dark:text-[#9BB0CD] block">
-                  Total Paid (Principal + Fine)
+                  Collected From You (Paid)
                 </span>
                 <span className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0369A1] dark:text-[#38BDF8] block mt-0.5">
                   {formatBDT(totalPersonalContributed)}
                 </span>
                 <span className="text-[11px] font-mono text-[#4E5E78] dark:text-[#9BB0CD] tabular-nums block mt-0.5">
-                  Principal: {formatBDT(myFinancialSummary.totalPaid)}
+                  Principal {formatBDT(myFinancialSummary.totalPaid)} · Fine {formatBDT(myFinancialSummary.totalFinePaid)}
                 </span>
               </div>
 
               <div className="pt-3 sm:pt-0 sm:px-4">
                 <span className="text-xs font-medium text-[#4E5E78] dark:text-[#9BB0CD] block">
-                  Outstanding Due
+                  Net Available Balance ({myShares} sh)
+                </span>
+                <span className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0F1B33] dark:text-white block mt-0.5">
+                  {formatBDT(myNetAvailableBalance)}
+                </span>
+                <span className="text-[11px] font-mono text-[#4E5E78] dark:text-[#9BB0CD] tabular-nums block mt-0.5 truncate">
+                  After -{formatBDT(myClubExpenseShare)} club exp share
+                  {myProjectPLShare !== 0
+                    ? ` & ${myProjectPLShare > 0 ? '+' : ''}${formatBDT(myProjectPLShare)} P&L`
+                    : ''}
+                </span>
+              </div>
+
+              <div className="pt-3 sm:pt-0 sm:pl-4">
+                <span className="text-xs font-medium text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  Outstanding Monthly Due
                 </span>
                 <span
                   className={`text-xl sm:text-2xl font-extrabold font-mono tabular-nums block mt-0.5 ${
@@ -555,16 +600,44 @@ export const MemberProfile: React.FC = () => {
                     : 'All monthly dues cleared'}
                 </span>
               </div>
+            </div>
 
-              <div className="pt-3 sm:pt-0 sm:pl-4">
-                <span className="text-xs font-medium text-[#4E5E78] dark:text-[#9BB0CD] block">
-                  Fines Paid
+            {/* Club Collected vs Available & Share Equity Reconciliation */}
+            <div className="rounded-xl bg-[#EFF3F9]/85 dark:bg-[#17243C]/85 border border-[#DFE6F0] dark:border-[#233452] px-3.5 py-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-mono tabular-nums">
+              <div>
+                <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  Club Collected (All Members)
                 </span>
-                <span className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#92600A] dark:text-[#F0C56E] block mt-0.5">
-                  {formatBDT(myFinancialSummary.totalFinePaid)}
+                <span className="font-bold text-[#0F1B33] dark:text-white">
+                  {formatBDT(totalClubCollected)}
                 </span>
-                <span className="text-[11px] font-mono text-[#4E5E78] dark:text-[#9BB0CD] tabular-nums block mt-0.5">
-                  Charged: {formatBDT(myFinancialSummary.totalFineCharged)}
+              </div>
+              <div>
+                <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  Club Available Fund
+                </span>
+                <span className="font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                  {formatBDT(netClubAvailableBalance)}
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  Your Expense Share ({myShares}/{totalActiveSharesSafe})
+                </span>
+                <span className="font-bold text-rose-600 dark:text-rose-400">
+                  -{formatBDT(myClubExpenseShare)}
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  Interest &amp; Project Share
+                </span>
+                <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                  {myBankInterestShare + myProjectPLShare >= 0 ? '+' : ''}
+                  {formatBDT(myBankInterestShare + myProjectPLShare)}
+                  {myActiveProjectAllocation > 0
+                    ? ` (${formatBDT(myActiveProjectAllocation)} inv.)`
+                    : ''}
                 </span>
               </div>
             </div>

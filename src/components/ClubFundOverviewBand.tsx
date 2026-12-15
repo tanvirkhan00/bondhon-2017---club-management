@@ -26,24 +26,48 @@ export const ClubFundOverviewBand: React.FC<ClubFundOverviewBandProps> = ({
         <DashboardClock className="h-full xl:w-full justify-between" />
       </div>
 
-      {/* 2nd Slot: Only Total Club Balance (No Bank / Expense Clutter) */}
+      {/* 2nd Slot: Club Available Fund vs Members Collected */}
       <div className="md:col-span-1 xl:col-span-3 surface-card surface-card-hover rounded-2xl px-4 sm:px-5 py-4 flex flex-col justify-between gap-2 min-w-0">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-[#4E5E78] dark:text-[#9BB0CD] truncate">
-            ক্লাবের মোট টাকা
+            ক্লাব অবশিষ্ট তহবিল (Available)
           </span>
           <div className="w-8 h-8 rounded-lg bg-[#0369A1]/10 dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#38BDF8] flex items-center justify-center shrink-0">
             <Landmark className="w-4 h-4" />
           </div>
         </div>
 
-        <div>
-          <div className="text-2xl sm:text-[1.65rem] font-extrabold font-mono tabular-nums tracking-tight text-[#0F1B33] dark:text-white leading-tight truncate">
+        <div className="space-y-1.5">
+          <div className="text-2xl sm:text-[1.6rem] font-extrabold font-mono tabular-nums tracking-tight text-[#0F1B33] dark:text-white leading-tight truncate">
             {formatBDT(highlights.netClubAvailableBalance)}
           </div>
-          <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] mt-0.5 truncate">
-            Total Club Fund
-          </p>
+          <div className="pt-1.5 border-t border-[#DFE6F0] dark:border-[#233452] flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] font-mono tabular-nums">
+            <span className="text-[#4E5E78] dark:text-[#9BB0CD] truncate">
+              Collected: <strong className="text-[#0F1B33] dark:text-slate-100">{formatBDT(highlights.totalCollected)}</strong>
+            </span>
+            {(() => {
+              const activeInv = highlights.activeProjectsCapital ?? 0;
+              const projPL = highlights.realizedProjectNetPL ?? 0;
+              return (
+                <span
+                  className={`truncate ${
+                    projPL > 0
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : projPL < 0
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-[#92600A] dark:text-[#F0C56E]'
+                  }`}
+                >
+                  Exp: -{formatBDT(highlights.totalClubExpenses + highlights.totalBankCharges)}
+                  {activeInv > 0
+                    ? ` · Inv: ${formatBDT(activeInv)}`
+                    : projPL !== 0
+                      ? ` · P&L: ${projPL > 0 ? '+' : ''}${formatBDT(projPL)}`
+                      : ''}
+                </span>
+              );
+            })()}
+          </div>
         </div>
       </div>
 

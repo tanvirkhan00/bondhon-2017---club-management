@@ -669,9 +669,11 @@ interface HistoryPieAnalyticsRowProps {
   cashInHandBalance: number;
   totalClubExpenses: number;
   totalBankCharges: number;
+  activeProjectsCapital?: number;
   totalClubPrincipalCollected: number;
   totalClubFineCollected: number;
   totalBankInterest: number;
+  realizedProjectNetPL?: number;
   yearlyCollections: YearlyCollectionItem[];
 }
 
@@ -683,9 +685,11 @@ export const HistoryPieAnalyticsRow: React.FC<HistoryPieAnalyticsRowProps> = mem
     cashInHandBalance,
     totalClubExpenses,
     totalBankCharges,
+    activeProjectsCapital = 0,
     totalClubPrincipalCollected,
     totalClubFineCollected,
     totalBankInterest,
+    realizedProjectNetPL = 0,
     yearlyCollections,
   }) => {
     const [fundHoverIdx, setFundHoverIdx] = useState<number | null>(null);
@@ -698,10 +702,11 @@ export const HistoryPieAnalyticsRow: React.FC<HistoryPieAnalyticsRowProps> = mem
         [
           { name: 'Sonali Bank Cash', value: Math.max(0, currentBankBalance), color: '#1D4ED8' },
           { name: 'Cash in Hand', value: Math.max(0, cashInHandBalance), color: '#0EA5E9' },
+          { name: 'Active Project Capital', value: Math.max(0, activeProjectsCapital), color: '#6366F1' },
           { name: 'Club Expenses', value: Math.max(0, totalClubExpenses), color: '#D6AC62' },
           { name: 'Bank Fees & VAT', value: Math.max(0, totalBankCharges), color: '#E11D48' },
         ].filter((s) => s.value > 0),
-      [currentBankBalance, cashInHandBalance, totalClubExpenses, totalBankCharges]
+      [currentBankBalance, cashInHandBalance, activeProjectsCapital, totalClubExpenses, totalBankCharges]
     );
 
     const fundTotal = useMemo(
@@ -728,8 +733,9 @@ export const HistoryPieAnalyticsRow: React.FC<HistoryPieAnalyticsRowProps> = mem
           { name: 'Monthly Dues', value: totalClubPrincipalCollected, color: '#1D4ED8' },
           { name: 'Late Fines', value: totalClubFineCollected, color: '#D6AC62' },
           { name: 'Bank Interest', value: totalBankInterest, color: '#0EA5E9' },
+          { name: 'Project Net Profit', value: Math.max(0, realizedProjectNetPL), color: '#10B981' },
         ].filter((s) => s.value > 0),
-      [totalClubPrincipalCollected, totalClubFineCollected, totalBankInterest]
+      [totalClubPrincipalCollected, totalClubFineCollected, totalBankInterest, realizedProjectNetPL]
     );
 
     const activeHistorySlices = historyMode === 'years' ? yearSlices : revenueMixSlices;

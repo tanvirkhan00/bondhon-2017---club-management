@@ -311,10 +311,10 @@ export const AdminNotices: React.FC = () => {
                   onChange={(e) => setAnnCategory(e.target.value as AnnouncementCategory)}
                   className="w-full px-3 py-2 bg-[#17243C] border border-[#233452] rounded-xl text-xs text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
                 >
-                  <option value="general">General Notice</option>
-                  <option value="finance">Financial / Dues Notice</option>
-                  <option value="event">Club Event / Gathering</option>
-                  <option value="urgent">Urgent Alert</option>
+                  <option value="general" className="bg-[#111B2E] text-slate-100">General Notice</option>
+                  <option value="finance" className="bg-[#111B2E] text-slate-100">Financial / Dues Notice</option>
+                  <option value="event" className="bg-[#111B2E] text-slate-100">Club Event / Gathering</option>
+                  <option value="urgent" className="bg-[#111B2E] text-slate-100">Urgent Alert</option>
                 </select>
               </div>
 

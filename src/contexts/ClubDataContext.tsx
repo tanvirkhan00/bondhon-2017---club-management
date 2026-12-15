@@ -22,6 +22,10 @@ import {
   TopFineContributor,
   TopPaymentContributor,
   PublicClubHighlights,
+  ClubProject,
+  ProjectCategory,
+  ProjectExpenseItem,
+  ProjectStatus,
 } from '../types';
 import { getSupabaseClient, isSupabaseConfigured } from '../services/supabase/client';
 import {
@@ -55,6 +59,10 @@ import {
 } from '../utils/dueReminderUtils';
 import { normalizeFacebookInput } from '../utils/socialUtils';
 import { sanitizeProofImageUrl } from '../utils/proofImageUtils';
+import {
+  aggregateClubProjects,
+  normalizeProjectExpenses,
+} from '../utils/projectAccounting';
 
 interface LogActivityParams {
   actorUserId?: string | null;
@@ -87,6 +95,7 @@ interface ClubDataContextType {
   adminUnreadNotificationCount: number;
   bankDeposits: BankDeposit[];
   clubExpenses: ClubExpense[];
+  clubProjects: ClubProject[];
   totalClubPrincipalCollected: number;
   totalClubFineCollected: number;
   totalClubCollected: number;
@@ -97,6 +106,13 @@ interface ClubDataContextType {
   totalClubExpenses: number;
   totalCashExpenses: number;
   totalBankExpenses: number;
+  totalProjectPurchaseCost: number;
+  totalProjectExtraExpenses: number;
+  totalProjectInvested: number;
+  activeProjectsCapital: number;
+  totalProjectRevenue: number;
+  realizedProjectNetPL: number;
+  totalProjectCashImpact: number;
   netClubAvailableBalance: number;
   currentBankBalance: number;
   cashInHandBalance: number;
@@ -264,6 +280,44 @@ interface ClubDataContextType {
   ) => Promise<{ success: boolean; error?: string }>;
   deleteClubExpense: (id: string) => Promise<{ success: boolean; error?: string }>;
 
+  // Admin club investment projects (assets, project expenses & profit/loss)
+  addClubProject: (params: {
+    name: string;
+    category: ProjectCategory;
+    description: string;
+    image_url?: string | null;
+    purchase_date: string;
+    purchase_price: number;
+    quantity_label?: string | null;
+    funding_source: ExpensePaymentSource;
+    return_destination?: ExpensePaymentSource | null;
+    project_expenses?: ProjectExpenseItem[];
+    status?: ProjectStatus;
+    sale_date?: string | null;
+    sale_amount?: number;
+    notes?: string | null;
+  }) => Promise<{ success: boolean; project?: ClubProject; error?: string }>;
+  updateClubProject: (
+    id: string,
+    updates: {
+      name: string;
+      category: ProjectCategory;
+      description: string;
+      image_url?: string | null;
+      purchase_date: string;
+      purchase_price: number;
+      quantity_label?: string | null;
+      funding_source: ExpensePaymentSource;
+      return_destination?: ExpensePaymentSource | null;
+      project_expenses: ProjectExpenseItem[];
+      status: ProjectStatus;
+      sale_date?: string | null;
+      sale_amount: number;
+      notes?: string | null;
+    }
+  ) => Promise<{ success: boolean; error?: string }>;
+  deleteClubProject: (id: string) => Promise<{ success: boolean; error?: string }>;
+
   resetDemoData: () => void;
 }
 
@@ -277,6 +331,7 @@ const NOTIF_READS_STORAGE_KEY = 'bondhon_local_notif_reads_v1';
 const BANK_DEPOSITS_STORAGE_KEY = 'bondhon_local_bank_deposits_v1';
 const BANK_LOCAL_EXTRAS_KEY = 'bondhon_local_bank_extras_v1';
 const CLUB_EXPENSES_STORAGE_KEY = 'bondhon_local_club_expenses_v1';
+const CLUB_PROJECTS_STORAGE_KEY = 'bondhon_local_club_projects_v1';
 const PUBLIC_HIGHLIGHTS_CACHE_KEY = 'bondhon_public_highlights_v1';
 const PROOF_LINKS_STORAGE_KEY = 'bondhon_proof_links_v1';
 
@@ -324,6 +379,13 @@ const DEFAULT_PUBLIC_HIGHLIGHTS: PublicClubHighlights = {
   totalClubExpenses: 0,
   totalCashExpenses: 0,
   totalBankExpenses: 0,
+  totalProjectPurchaseCost: 0,
+  totalProjectExtraExpenses: 0,
+  totalProjectInvested: 0,
+  activeProjectsCapital: 0,
+  totalProjectRevenue: 0,
+  realizedProjectNetPL: 0,
+  totalProjectCashImpact: 0,
   netClubAvailableBalance: 0,
   currentBankBalance: 0,
   cashInHandBalance: 0,
@@ -430,6 +492,24 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return [];
   });
 
+  const [clubProjects, setClubProjects] = useState<ClubProject[]>(() => {
+    const saved = localStorage.getItem(CLUB_PROJECTS_STORAGE_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.map((row) => ({
+            ...(row as ClubProject),
+            purchase_price: Number((row as ClubProject).purchase_price || 0),
+            sale_amount: Number((row as ClubProject).sale_amount || 0),
+            project_expenses: normalizeProjectExpenses((row as ClubProject).project_expenses),
+          }));
+        }
+      } catch { /* ignore */ }
+    }
+    return [];
+  });
+
   const [proofLinksMap, setProofLinksMap] = useState<Record<string, string>>(() =>
     readProofLinksMap()
   );
@@ -447,10 +527,12 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           const totalWd = Number(parsed.totalBankWithdrawals || 0);
           const totalExp = Number(parsed.totalClubExpenses || 0);
           const totalBankExp = Number(parsed.totalBankExpenses || 0);
+          const projInvested = Number(parsed.totalProjectInvested || 0);
+          const projRevenue = Number(parsed.totalProjectRevenue || 0);
           const netAvail =
             parsed.netClubAvailableBalance !== undefined
               ? Number(parsed.netClubAvailableBalance)
-              : totalCol + totalInt - totalChg - totalExp;
+              : totalCol + totalInt - totalChg - totalExp - projInvested + projRevenue;
           const curBank =
             parsed.currentBankBalance !== undefined
               ? Number(parsed.currentBankBalance)
@@ -463,6 +545,16 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             totalClubExpenses: totalExp,
             totalCashExpenses: Number(parsed.totalCashExpenses || 0),
             totalBankExpenses: totalBankExp,
+            totalProjectPurchaseCost: Number(parsed.totalProjectPurchaseCost || 0),
+            totalProjectExtraExpenses: Number(parsed.totalProjectExtraExpenses || 0),
+            totalProjectInvested: projInvested,
+            activeProjectsCapital: Number(parsed.activeProjectsCapital || 0),
+            totalProjectRevenue: projRevenue,
+            realizedProjectNetPL: Number(parsed.realizedProjectNetPL || 0),
+            totalProjectCashImpact:
+              parsed.totalProjectCashImpact !== undefined
+                ? Number(parsed.totalProjectCashImpact)
+                : projRevenue - projInvested,
             netClubAvailableBalance: netAvail,
             currentBankBalance: curBank,
             cashInHandBalance:
@@ -485,6 +577,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [supabaseAnnouncementsAvailable, setSupabaseAnnouncementsAvailable] = useState<boolean>(false);
   const [supabaseBankAvailable, setSupabaseBankAvailable] = useState<boolean>(false);
   const [supabaseExpensesAvailable, setSupabaseExpensesAvailable] = useState<boolean>(false);
+  const [supabaseProjectsAvailable, setSupabaseProjectsAvailable] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const syncedBirthdayKeysRef = useRef<Set<string>>(new Set());
@@ -552,6 +645,12 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       localStorage.setItem(CLUB_EXPENSES_STORAGE_KEY, JSON.stringify(clubExpenses));
     }
   }, [clubExpenses, supabaseExpensesAvailable]);
+
+  useEffect(() => {
+    if (!supabaseProjectsAvailable) {
+      localStorage.setItem(CLUB_PROJECTS_STORAGE_KEY, JSON.stringify(clubProjects));
+    }
+  }, [clubProjects, supabaseProjectsAvailable]);
 
   useEffect(() => {
     localStorage.setItem('bondhon_default_due_amount', String(defaultDueAmount));
@@ -750,14 +849,33 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           const totalExpensesVal = Number(raw.totalClubExpenses || 0);
           const totalCashExpensesVal = Number(raw.totalCashExpenses || 0);
           const totalBankExpensesVal = Number(raw.totalBankExpenses || 0);
+          const totalProjectPurchaseCostVal = Number(raw.totalProjectPurchaseCost || 0);
+          const totalProjectExtraExpensesVal = Number(raw.totalProjectExtraExpenses || 0);
+          const totalProjectInvestedVal = Number(raw.totalProjectInvested || 0);
+          const activeProjectsCapitalVal = Number(raw.activeProjectsCapital || 0);
+          const totalProjectRevenueVal = Number(raw.totalProjectRevenue || 0);
+          const realizedProjectNetPLVal = Number(raw.realizedProjectNetPL || 0);
+          const totalProjectCashImpactVal =
+            raw.totalProjectCashImpact !== undefined
+              ? Number(raw.totalProjectCashImpact)
+              : totalProjectRevenueVal - totalProjectInvestedVal;
           const netClubAvailVal =
             raw.netClubAvailableBalance !== undefined
               ? Number(raw.netClubAvailableBalance)
-              : totalCollectedVal + totalInterestVal - totalChargesVal - totalExpensesVal;
+              : totalCollectedVal +
+                totalInterestVal -
+                totalChargesVal -
+                totalExpensesVal -
+                totalProjectInvestedVal +
+                totalProjectRevenueVal;
           const curBankVal =
             raw.currentBankBalance !== undefined
               ? Number(raw.currentBankBalance)
-              : totalDepositedVal + totalInterestVal - totalChargesVal - totalWithdrawalsVal - totalBankExpensesVal;
+              : totalDepositedVal +
+                totalInterestVal -
+                totalChargesVal -
+                totalWithdrawalsVal -
+                totalBankExpensesVal;
           const cashInHandVal =
             raw.cashInHandBalance !== undefined
               ? Number(raw.cashInHandBalance)
@@ -775,6 +893,13 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             totalClubExpenses: totalExpensesVal,
             totalCashExpenses: totalCashExpensesVal,
             totalBankExpenses: totalBankExpensesVal,
+            totalProjectPurchaseCost: totalProjectPurchaseCostVal,
+            totalProjectExtraExpenses: totalProjectExtraExpensesVal,
+            totalProjectInvested: totalProjectInvestedVal,
+            activeProjectsCapital: activeProjectsCapitalVal,
+            totalProjectRevenue: totalProjectRevenueVal,
+            realizedProjectNetPL: realizedProjectNetPLVal,
+            totalProjectCashImpact: totalProjectCashImpactVal,
             netClubAvailableBalance: netClubAvailVal,
             currentBankBalance: curBankVal,
             cashInHandBalance: cashInHandVal,
@@ -801,6 +926,29 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
       } catch {
         // RPC may not be deployed yet; fallback gracefully
+      }
+
+      // 4B. Fetch Club Projects & Joint Investments (publicly readable for Landing Page & Member Portal)
+      try {
+        const { data: projData, error: projErr } = await client
+          .from('club_projects')
+          .select('*')
+          .order('purchase_date', { ascending: false })
+          .order('created_at', { ascending: false });
+
+        if (!projErr && Array.isArray(projData)) {
+          setSupabaseProjectsAvailable(true);
+          setClubProjects(
+            projData.map((row) => ({
+              ...(row as ClubProject),
+              purchase_price: Number((row as ClubProject).purchase_price || 0),
+              sale_amount: Number((row as ClubProject).sale_amount || 0),
+              project_expenses: normalizeProjectExpenses((row as ClubProject).project_expenses),
+            }))
+          );
+        }
+      } catch {
+        // keep local clubProjects fallback if migration hasn't run yet
       }
 
       // 5. Fetch notifications & announcements for ANY authenticated user (Admin & Member)
@@ -2060,21 +2208,33 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
     const totalClubExpensesLocal = totalCashExpensesLocal + totalBankExpensesLocal;
 
+    const projAgg = aggregateClubProjects(clubProjects);
+
     const totalCollected = totalPrincipalCollected + totalFineCollected;
     const netClubAvailableBalance =
-      totalCollected + totalBankInterestLocal - totalBankChargesLocal - totalClubExpensesLocal;
+      totalCollected +
+      totalBankInterestLocal -
+      totalBankChargesLocal -
+      totalClubExpensesLocal -
+      projAgg.totalProjectInvested +
+      projAgg.totalProjectRevenue;
     const currentBankBalance =
       totalBankDepositedLocal +
       totalBankInterestLocal -
       totalBankChargesLocal -
       totalBankWithdrawalsLocal -
-      totalBankExpensesLocal;
+      totalBankExpensesLocal -
+      projAgg.bankProjectCosts +
+      projAgg.bankProjectSales;
     const cashInHandBalance = netClubAvailableBalance - currentBankBalance;
 
     return {
       totalPrincipalCollected,
       totalFineCollected,
       totalCollected,
+      totalActiveShares: members
+        .filter((m) => m.status === 'active')
+        .reduce((sum, m) => sum + (m.shares_count || 1), 0),
       totalBankDeposited: totalBankDepositedLocal,
       totalBankInterest: totalBankInterestLocal,
       totalBankCharges: totalBankChargesLocal,
@@ -2082,13 +2242,20 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       totalClubExpenses: totalClubExpensesLocal,
       totalCashExpenses: totalCashExpensesLocal,
       totalBankExpenses: totalBankExpensesLocal,
+      totalProjectPurchaseCost: projAgg.totalPurchaseCost,
+      totalProjectExtraExpenses: projAgg.totalExtraExpenses,
+      totalProjectInvested: projAgg.totalProjectInvested,
+      activeProjectsCapital: projAgg.activeProjectsCapital,
+      totalProjectRevenue: projAgg.totalProjectRevenue,
+      realizedProjectNetPL: projAgg.realizedProjectNetPL,
+      totalProjectCashImpact: projAgg.totalProjectCashImpact,
       netClubAvailableBalance,
       currentBankBalance,
       cashInHandBalance,
       topFineContributors,
       topPaymentContributors,
     };
-  }, [enrichedDues, members, bankDeposits, clubExpenses]);
+  }, [enrichedDues, members, bankDeposits, clubExpenses, clubProjects]);
 
   // Cache full highlights whenever Executive/Admin or local demo mode holds full club records
   useEffect(() => {
@@ -2096,7 +2263,8 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (
         liveComputedHighlights.totalCollected > 0 ||
         liveComputedHighlights.totalBankDeposited > 0 ||
-        liveComputedHighlights.totalClubExpenses > 0
+        liveComputedHighlights.totalClubExpenses > 0 ||
+        (liveComputedHighlights.totalProjectInvested || 0) > 0
       ) {
         localStorage.setItem(
           PUBLIC_HIGHLIGHTS_CACHE_KEY,
@@ -2109,12 +2277,50 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [canAccessAdmin, supabaseSyncedMembers, liveComputedHighlights]);
 
+  const localProjAgg = useMemo(() => aggregateClubProjects(clubProjects), [clubProjects]);
+
   const publicClubHighlights = useMemo<PublicClubHighlights>(() => {
     if (canAccessAdmin || !supabaseSyncedMembers) {
       return liveComputedHighlights;
     }
-    return rpcPublicHighlights || DEFAULT_PUBLIC_HIGHLIGHTS;
-  }, [canAccessAdmin, supabaseSyncedMembers, liveComputedHighlights, rpcPublicHighlights]);
+    const base = rpcPublicHighlights || DEFAULT_PUBLIC_HIGHLIGHTS;
+    // If client loaded club_projects via public RLS while DB RPC isn't updated yet, reconcile gracefully
+    if (
+      clubProjects.length > 0 &&
+      (base.totalProjectInvested === undefined ||
+        (base.totalProjectInvested === 0 && localProjAgg.totalProjectInvested > 0))
+    ) {
+      const nextAvail =
+        base.totalCollected +
+        base.totalBankInterest -
+        base.totalBankCharges -
+        base.totalClubExpenses -
+        localProjAgg.totalProjectInvested +
+        localProjAgg.totalProjectRevenue;
+      const nextBank =
+        base.totalBankDeposited +
+        base.totalBankInterest -
+        base.totalBankCharges -
+        base.totalBankWithdrawals -
+        base.totalBankExpenses -
+        localProjAgg.bankProjectCosts +
+        localProjAgg.bankProjectSales;
+      return {
+        ...base,
+        totalProjectPurchaseCost: localProjAgg.totalPurchaseCost,
+        totalProjectExtraExpenses: localProjAgg.totalExtraExpenses,
+        totalProjectInvested: localProjAgg.totalProjectInvested,
+        activeProjectsCapital: localProjAgg.activeProjectsCapital,
+        totalProjectRevenue: localProjAgg.totalProjectRevenue,
+        realizedProjectNetPL: localProjAgg.realizedProjectNetPL,
+        totalProjectCashImpact: localProjAgg.totalProjectCashImpact,
+        netClubAvailableBalance: nextAvail,
+        currentBankBalance: nextBank,
+        cashInHandBalance: nextAvail - nextBank,
+      };
+    }
+    return base;
+  }, [canAccessAdmin, supabaseSyncedMembers, liveComputedHighlights, rpcPublicHighlights, clubProjects.length, localProjAgg]);
 
   const totalClubPrincipalCollected = publicClubHighlights.totalPrincipalCollected;
   const totalClubFineCollected = publicClubHighlights.totalFineCollected;
@@ -2126,13 +2332,24 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const totalClubExpenses = publicClubHighlights.totalClubExpenses;
   const totalCashExpenses = publicClubHighlights.totalCashExpenses;
   const totalBankExpenses = publicClubHighlights.totalBankExpenses;
+  const totalProjectPurchaseCost = publicClubHighlights.totalProjectPurchaseCost || 0;
+  const totalProjectExtraExpenses = publicClubHighlights.totalProjectExtraExpenses || 0;
+  const totalProjectInvested = publicClubHighlights.totalProjectInvested || 0;
+  const activeProjectsCapital = publicClubHighlights.activeProjectsCapital || 0;
+  const totalProjectRevenue = publicClubHighlights.totalProjectRevenue || 0;
+  const realizedProjectNetPL = publicClubHighlights.realizedProjectNetPL || 0;
+  const totalProjectCashImpact = publicClubHighlights.totalProjectCashImpact || 0;
   const netClubAvailableBalance = publicClubHighlights.netClubAvailableBalance;
   const currentBankBalance = publicClubHighlights.currentBankBalance;
   const cashInHandBalance = publicClubHighlights.cashInHandBalance;
 
   const depositableFunds = Math.max(
     0,
-    totalClubCollected - totalCashExpenses + totalBankWithdrawals
+    totalClubCollected -
+      totalCashExpenses +
+      totalBankWithdrawals -
+      localProjAgg.cashProjectCosts +
+      localProjAgg.cashProjectSales
   );
   const pendingBankDeposit = Math.max(0, cashInHandBalance);
   const bankDepositProgress =
@@ -3545,6 +3762,212 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return { success: true };
   };
 
+  // ==========================================
+  // ADMIN CLUB PROJECTS & INVESTMENTS ACTIONS
+  // ==========================================
+
+  const addClubProject = async (params: {
+    name: string;
+    category: ProjectCategory;
+    description: string;
+    image_url?: string | null;
+    purchase_date: string;
+    purchase_price: number;
+    quantity_label?: string | null;
+    funding_source: ExpensePaymentSource;
+    return_destination?: ExpensePaymentSource | null;
+    project_expenses?: ProjectExpenseItem[];
+    status?: ProjectStatus;
+    sale_date?: string | null;
+    sale_amount?: number;
+    notes?: string | null;
+  }) => {
+    if (!isAdmin) {
+      return { success: false, error: 'Unauthorized: Only Admins can create club projects.' };
+    }
+    const cleanName = params.name.trim();
+    const cleanPurchasePrice = Math.max(0, Number(params.purchase_price || 0));
+    const cleanSaleAmount = Math.max(0, Number(params.sale_amount || 0));
+    if (!cleanName) {
+      return { success: false, error: 'Please enter a project or asset name.' };
+    }
+    if (cleanPurchasePrice <= 0) {
+      return { success: false, error: 'Purchase price must be greater than ৳0.' };
+    }
+
+    const cleanImageUrl = sanitizeProofImageUrl(params.image_url) || (
+      params.image_url && params.image_url.trim().startsWith('data:image/')
+        ? params.image_url.trim()
+        : null
+    );
+    const cleanExpenses = normalizeProjectExpenses(params.project_expenses || []);
+    const basePayload = {
+      name: cleanName,
+      category: params.category || 'livestock',
+      description: (params.description || '').trim(),
+      image_url: cleanImageUrl,
+      purchase_date: params.purchase_date || new Date().toISOString().substring(0, 10),
+      purchase_price: cleanPurchasePrice,
+      quantity_label: params.quantity_label?.trim() || null,
+      funding_source: params.funding_source || 'cash',
+      return_destination: params.return_destination || params.funding_source || 'cash',
+      project_expenses: cleanExpenses,
+      status: params.status || 'active',
+      sale_date: params.sale_date?.trim() || null,
+      sale_amount: cleanSaleAmount,
+      notes: params.notes?.trim() || null,
+      recorded_by: user?.id || null,
+    };
+
+    const client = getSupabaseClient();
+    if (supabaseSyncedMembers && client) {
+      try {
+        let { data, error: insErr } = await client
+          .from('club_projects')
+          .insert([basePayload])
+          .select()
+          .single();
+
+        if (insErr && insErr.message.toLowerCase().includes('recorded_by')) {
+          const retry = await client
+            .from('club_projects')
+            .insert([{ ...basePayload, recorded_by: null }])
+            .select()
+            .single();
+          data = retry.data;
+          insErr = retry.error;
+        }
+
+        if (insErr) {
+          const msg = insErr.message.toLowerCase();
+          if (msg.includes('club_projects') || insErr.code === '42P01' || insErr.code === 'PGRST205') {
+            setSupabaseProjectsAvailable(false);
+          } else {
+            throw insErr;
+          }
+        } else if (data) {
+          setSupabaseProjectsAvailable(true);
+          const created: ClubProject = {
+            ...(data as ClubProject),
+            purchase_price: Number((data as ClubProject).purchase_price || cleanPurchasePrice),
+            sale_amount: Number((data as ClubProject).sale_amount || cleanSaleAmount),
+            project_expenses: normalizeProjectExpenses((data as ClubProject).project_expenses),
+          };
+          setClubProjects((prev) => [created, ...prev]);
+          return { success: true, project: created };
+        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        return { success: false, error: msg };
+      }
+    }
+
+    const localProject: ClubProject = {
+      ...basePayload,
+      id: `proj-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    setClubProjects((prev) => [localProject, ...prev]);
+    return { success: true, project: localProject };
+  };
+
+  const updateClubProject = async (
+    id: string,
+    updates: {
+      name: string;
+      category: ProjectCategory;
+      description: string;
+      image_url?: string | null;
+      purchase_date: string;
+      purchase_price: number;
+      quantity_label?: string | null;
+      funding_source: ExpensePaymentSource;
+      return_destination?: ExpensePaymentSource | null;
+      project_expenses: ProjectExpenseItem[];
+      status: ProjectStatus;
+      sale_date?: string | null;
+      sale_amount: number;
+      notes?: string | null;
+    }
+  ) => {
+    if (!isAdmin) {
+      return { success: false, error: 'Unauthorized: Only Admins can edit club projects.' };
+    }
+    const cleanName = updates.name.trim();
+    const cleanPurchasePrice = Math.max(0, Number(updates.purchase_price || 0));
+    const cleanSaleAmount = Math.max(0, Number(updates.sale_amount || 0));
+    if (!cleanName || cleanPurchasePrice <= 0) {
+      return { success: false, error: 'Project name and positive purchase price are required.' };
+    }
+
+    const cleanImageUrl = sanitizeProofImageUrl(updates.image_url) || (
+      updates.image_url && updates.image_url.trim().startsWith('data:image/')
+        ? updates.image_url.trim()
+        : null
+    );
+    const cleanExpenses = normalizeProjectExpenses(updates.project_expenses || []);
+    const payload = {
+      name: cleanName,
+      category: updates.category,
+      description: (updates.description || '').trim(),
+      image_url: cleanImageUrl,
+      purchase_date: updates.purchase_date,
+      purchase_price: cleanPurchasePrice,
+      quantity_label: updates.quantity_label?.trim() || null,
+      funding_source: updates.funding_source,
+      return_destination: updates.return_destination || updates.funding_source,
+      project_expenses: cleanExpenses,
+      status: updates.status,
+      sale_date: updates.sale_date?.trim() || null,
+      sale_amount: cleanSaleAmount,
+      notes: updates.notes?.trim() || null,
+      updated_at: new Date().toISOString(),
+    };
+
+    const client = getSupabaseClient();
+    if (supabaseSyncedMembers && supabaseProjectsAvailable && client && !id.startsWith('proj-')) {
+      try {
+        const { error: updErr } = await client
+          .from('club_projects')
+          .update(payload)
+          .eq('id', id);
+        if (updErr) throw updErr;
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        return { success: false, error: msg };
+      }
+    }
+
+    setClubProjects((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, ...payload } : p))
+    );
+    return { success: true };
+  };
+
+  const deleteClubProject = async (id: string) => {
+    if (!isAdmin) {
+      return { success: false, error: 'Unauthorized: Only Admins can delete club projects.' };
+    }
+
+    const client = getSupabaseClient();
+    if (supabaseSyncedMembers && supabaseProjectsAvailable && client && !id.startsWith('proj-')) {
+      try {
+        const { error: delErr } = await client
+          .from('club_projects')
+          .delete()
+          .eq('id', id);
+        if (delErr) throw delErr;
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        return { success: false, error: msg };
+      }
+    }
+
+    setClubProjects((prev) => prev.filter((p) => p.id !== id));
+    return { success: true };
+  };
+
   const sendUnpaidDueReminders = useCallback(
     async (params: {
       month: number;
@@ -3731,11 +4154,13 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     localStorage.removeItem(BANK_DEPOSITS_STORAGE_KEY);
     localStorage.removeItem(BANK_LOCAL_EXTRAS_KEY);
     localStorage.removeItem(CLUB_EXPENSES_STORAGE_KEY);
+    localStorage.removeItem(CLUB_PROJECTS_STORAGE_KEY);
     setMembers(INITIAL_MEMBERS);
     setMonthlyDues(INITIAL_MONTHLY_DUES);
     setPublicMembers(INITIAL_PUBLIC_MEMBERS);
     setBankDeposits([]);
     setClubExpenses([]);
+    setClubProjects([]);
   };
 
   const enrichedPublicMembers = useMemo(() => {
@@ -3770,6 +4195,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       adminUnreadNotificationCount,
       bankDeposits: resolvedBankDeposits,
       clubExpenses,
+      clubProjects,
       totalClubPrincipalCollected,
       totalClubFineCollected,
       totalClubCollected,
@@ -3780,6 +4206,13 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       totalClubExpenses,
       totalCashExpenses,
       totalBankExpenses,
+      totalProjectPurchaseCost,
+      totalProjectExtraExpenses,
+      totalProjectInvested,
+      activeProjectsCapital,
+      totalProjectRevenue,
+      realizedProjectNetPL,
+      totalProjectCashImpact,
       netClubAvailableBalance,
       currentBankBalance,
       cashInHandBalance,
@@ -3827,6 +4260,9 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       addClubExpense,
       updateClubExpense,
       deleteClubExpense,
+      addClubProject,
+      updateClubProject,
+      deleteClubProject,
       resetDemoData,
     }),
     [
@@ -3845,6 +4281,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       adminUnreadNotificationCount,
       resolvedBankDeposits,
       clubExpenses,
+      clubProjects,
       totalClubPrincipalCollected,
       totalClubFineCollected,
       totalClubCollected,
@@ -3855,6 +4292,13 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       totalClubExpenses,
       totalCashExpenses,
       totalBankExpenses,
+      totalProjectPurchaseCost,
+      totalProjectExtraExpenses,
+      totalProjectInvested,
+      activeProjectsCapital,
+      totalProjectRevenue,
+      realizedProjectNetPL,
+      totalProjectCashImpact,
       netClubAvailableBalance,
       currentBankBalance,
       cashInHandBalance,

@@ -16,6 +16,7 @@ import { Login } from '../pages/public/Login';
 // Member Portal Pages
 import { MemberProfile } from '../pages/member/MemberProfile';
 import { MemberPaymentHistory } from '../pages/member/MemberPaymentHistory';
+import { MemberProjects } from '../pages/member/MemberProjects';
 
 // Admin Pages
 import { AdminDashboard } from '../pages/admin/AdminDashboard';
@@ -28,6 +29,7 @@ import { AdminFines } from '../pages/admin/AdminFines';
 import { AdminPaymentHistory } from '../pages/admin/AdminPaymentHistory';
 import { AdminReports } from '../pages/admin/AdminReports';
 import { AdminTreasury } from '../pages/admin/AdminTreasury';
+import { AdminProjects } from '../pages/admin/AdminProjects';
 import { AdminSettings } from '../pages/admin/AdminSettings';
 
 export const AppRoutes: React.FC = () => {
@@ -56,6 +58,7 @@ export const AppRoutes: React.FC = () => {
         <Route index element={<Navigate to="/member/profile" replace />} />
         <Route path="profile" element={<MemberProfile />} />
         <Route path="payment-history" element={<MemberPaymentHistory />} />
+        <Route path="projects" element={<MemberProjects />} />
       </Route>
 
       {/* 3. Admin & Executive Viewer Console Routes */}
@@ -78,6 +81,7 @@ export const AppRoutes: React.FC = () => {
         <Route path="payment-history" element={<AdminPaymentHistory />} />
         <Route path="reports" element={<AdminReports />} />
         <Route path="treasury" element={<AdminTreasury />} />
+        <Route path="projects" element={<AdminProjects />} />
         <Route
           path="settings"
           element={

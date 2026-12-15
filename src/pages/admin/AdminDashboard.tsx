@@ -24,6 +24,7 @@ import {
   TrendingUp,
   MessageSquareShare,
   Trophy,
+  Briefcase,
 } from 'lucide-react';
 import { RecordPaymentModal } from '../../components/RecordPaymentModal';
 
@@ -39,6 +40,13 @@ export const AdminDashboard: React.FC = () => {
     setSelectedYear,
     monthlyDues,
     monthSummaries,
+    clubProjects,
+    totalClubCollected,
+    totalBankInterest,
+    totalBankCharges,
+    totalClubExpenses,
+    activeProjectsCapital,
+    realizedProjectNetPL,
     netClubAvailableBalance,
     currentBankBalance,
     pendingBankDeposit,
@@ -514,6 +522,90 @@ export const AdminDashboard: React.FC = () => {
           />
         </div>
 
+        {/* Club Available Fund & Project P&L Summary Card */}
+        <div className="surface-card rounded-2xl px-5 py-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-[#1D4ED8]/15 border border-[#1D4ED8]/30 text-[#38BDF8] flex items-center justify-center shrink-0">
+                <Briefcase className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-xs sm:text-sm font-bold text-[#F3F6FC]">
+                  Club Available Fund &amp; Project Profit / Loss
+                </h3>
+                <p className="text-[11px] text-[#9BB0CD]">
+                  Collected member funds adjusted for club expenses, active investments &amp; realized project P&amp;L
+                </p>
+              </div>
+            </div>
+
+            <Link
+              to="/admin/projects"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#17243C] hover:bg-[#1E2F4D] border border-[#233452] text-xs font-semibold text-[#38BDF8] transition-colors whitespace-nowrap"
+            >
+              <Briefcase className="w-3.5 h-3.5" />
+              <span>Projects &amp; P&amp;L ({clubProjects.length})</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2 border-t border-[#233452] font-mono tabular-nums">
+            <div>
+              <span className="text-[11px] font-sans text-[#9BB0CD] block">Members Collected</span>
+              <span className="text-sm sm:text-base font-extrabold text-[#F3F6FC]">
+                {formatBDT(totalClubCollected)}
+              </span>
+              {totalBankInterest > 0 && (
+                <span className="text-[10px] text-[#F0C56E] block">
+                  +{formatBDT(totalBankInterest)} bank interest
+                </span>
+              )}
+            </div>
+
+            <div>
+              <span className="text-[11px] font-sans text-[#9BB0CD] block">Club Expenses &amp; Fees</span>
+              <span className="text-sm sm:text-base font-extrabold text-rose-400">
+                -{formatBDT(totalClubExpenses + totalBankCharges)}
+              </span>
+              <span className="text-[10px] text-[#9BB0CD] block">Deducted from pool</span>
+            </div>
+
+            <div>
+              <span className="text-[11px] font-sans text-[#9BB0CD] block">Active Project Capital</span>
+              <span className="text-sm sm:text-base font-extrabold text-[#F0C56E]">
+                {formatBDT(activeProjectsCapital)}
+              </span>
+              <span className="text-[10px] text-[#9BB0CD] block">
+                {clubProjects.filter((p) => p.status === 'active').length} active assets
+              </span>
+            </div>
+
+            <div>
+              <span className="text-[11px] font-sans text-[#9BB0CD] block">Project Net Profit / Loss</span>
+              <span
+                className={`text-sm sm:text-base font-extrabold ${
+                  realizedProjectNetPL >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                }`}
+              >
+                {realizedProjectNetPL >= 0
+                  ? `+${formatBDT(realizedProjectNetPL)}`
+                  : `-${formatBDT(Math.abs(realizedProjectNetPL))}`}
+              </span>
+              <span className="text-[10px] text-[#9BB0CD] block">Realized P&amp;L</span>
+            </div>
+
+            <div className="col-span-2 sm:col-span-1 lg:text-right">
+              <span className="text-[11px] font-sans font-semibold text-[#38BDF8] block">
+                Club Available Fund
+              </span>
+              <span className="text-base sm:text-lg font-extrabold text-[#38BDF8]">
+                {formatBDT(netClubAvailableBalance)}
+              </span>
+              <span className="text-[10px] text-[#9BB0CD] block">Liquid Bank + Cash</span>
+            </div>
+          </div>
+        </div>
+
         {/* Single-Row Sonali Bank PLC Treasury Reserve Bar */}
         <div className="surface-card rounded-2xl px-5 py-4 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
@@ -532,7 +624,7 @@ export const AdminDashboard: React.FC = () => {
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-mono tabular-nums">
             <div>
-              <span className="text-[11px] font-sans text-[#9BB0CD] block">Net Available</span>
+              <span className="text-[11px] font-sans text-[#9BB0CD] block">Club Available</span>
               <span className="text-sm font-bold text-[#38BDF8]">
                 {formatBDT(netClubAvailableBalance)}
               </span>

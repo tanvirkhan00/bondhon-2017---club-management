@@ -33,6 +33,8 @@ import {
   Layers,
   ArrowUpDown,
   Facebook,
+  Briefcase,
+  Landmark,
 } from 'lucide-react';
 
 type BalanceFilter = 'all' | 'due' | 'settled';
@@ -40,13 +42,28 @@ type SortOption = 'code' | 'paid_desc' | 'due_desc' | 'shares_desc';
 
 export const AdminMembers: React.FC = () => {
   const { canEditAdmin } = useAuth();
-  const { members, addMember, updateMember, toggleMemberStatus, deleteMember, monthlyDues, defaultDueAmount } =
-    useClubData();
+  const {
+    members,
+    addMember,
+    updateMember,
+    toggleMemberStatus,
+    deleteMember,
+    monthlyDues,
+    defaultDueAmount,
+    totalClubCollected,
+    totalClubExpenses,
+    totalBankCharges,
+    totalBankInterest,
+    activeProjectsCapital,
+    realizedProjectNetPL,
+    netClubAvailableBalance,
+  } = useClubData();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [balanceFilter, setBalanceFilter] = useState<BalanceFilter>('all');
   const [sortBy, setSortBy] = useState<SortOption>('code');
+  const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
   const [modalOpen, setModalOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -102,7 +119,7 @@ export const AdminMembers: React.FC = () => {
         totalMonthlyTarget += monthlyFee;
       }
       const summary = memberPaymentSummaries.get(m.id);
-      const paid = summary?.totalPaid || 0;
+      const paid = (summary?.totalPaid || 0) + (summary?.totalFinePaid || 0);
       const due = summary?.totalOutstanding || 0;
       totalCollectedAll += paid;
       totalDueAll += due;
@@ -168,9 +185,10 @@ export const AdminMembers: React.FC = () => {
       (acc, m) => {
         const summary = memberPaymentSummaries.get(m.id);
         const monthly = m.monthly_contribution || (m.shares_count || 1) * defaultDueAmount;
+        const totalMemberCash = (summary?.totalPaid || 0) + (summary?.totalFinePaid || 0);
         return {
           monthly: acc.monthly + monthly,
-          paid: acc.paid + (summary?.totalPaid || 0),
+          paid: acc.paid + totalMemberCash,
           due: acc.due + (summary?.totalOutstanding || 0),
         };
       },
@@ -204,6 +222,7 @@ export const AdminMembers: React.FC = () => {
       rows: filteredMembers.map((m) => {
         const s = memberPaymentSummaries.get(m.id);
         const monthly = m.monthly_contribution || (m.shares_count || 1) * defaultDueAmount;
+        const paidCash = (s?.totalPaid || 0) + (s?.totalFinePaid || 0);
         const due = s?.totalOutstanding || 0;
         return [
           m.member_code,
@@ -212,7 +231,7 @@ export const AdminMembers: React.FC = () => {
           m.phone || '-',
           m.blood_group || '-',
           `BDT ${Math.round(monthly).toLocaleString('en-US')}`,
-          `BDT ${Math.round(s?.totalPaid || 0).toLocaleString('en-US')}`,
+          `BDT ${Math.round(paidCash).toLocaleString('en-US')}`,
           due > 0 ? `BDT ${Math.round(due).toLocaleString('en-US')}` : 'Settled',
           m.status.toUpperCase(),
         ];
@@ -422,6 +441,87 @@ export const AdminMembers: React.FC = () => {
         />
       </div>
 
+      {/* Members Collected vs Club Available Fund (After Club Expenses & Projects) */}
+      <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-xs sm:text-sm font-bold text-[#0F1B33] dark:text-white flex items-center gap-2">
+              <Landmark className="w-4 h-4 text-[#0369A1] dark:text-[#38BDF8]" />
+              <span>Members Collected vs. Club Available Fund</span>
+            </h2>
+            <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+              Club expenses, bank fees, active project capital, and realized project P&amp;L reconciled against total member collections
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              to="/admin/projects"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-[#E2E9F5] dark:hover:bg-[#1E2F4D] border border-[#DFE6F0] dark:border-[#233452] text-[11px] font-bold text-[#0F1B33] dark:text-white transition-colors whitespace-nowrap"
+            >
+              <Briefcase className="w-3.5 h-3.5 text-[#D6AC62]" />
+              <span>Projects &amp; P&amp;L</span>
+            </Link>
+            <Link
+              to="/admin/treasury"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-[#E2E9F5] dark:hover:bg-[#1E2F4D] border border-[#DFE6F0] dark:border-[#233452] text-[11px] font-bold text-[#1D4ED8] dark:text-[#60A5FA] transition-colors whitespace-nowrap"
+            >
+              <span>Treasury</span>
+              <ExternalLink className="w-3 h-3" />
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-[#DFE6F0] dark:border-[#233452] font-mono tabular-nums">
+          <div>
+            <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
+              Members Collected
+            </span>
+            <span className="text-sm sm:text-base font-extrabold text-[#0F1B33] dark:text-white">
+              {formatBDT(totalClubCollected)}
+            </span>
+          </div>
+          <div>
+            <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
+              Less Club Expenses &amp; Fees
+            </span>
+            <span className="text-sm sm:text-base font-extrabold text-rose-600 dark:text-rose-400">
+              -{formatBDT(totalClubExpenses + totalBankCharges)}
+            </span>
+          </div>
+          <div>
+            <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
+              Active Project Capital
+            </span>
+            <span className="text-sm sm:text-base font-extrabold text-[#92600A] dark:text-[#F0C56E]">
+              -{formatBDT(activeProjectsCapital)}
+            </span>
+          </div>
+          <div>
+            <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
+              Interest &amp; Project P&amp;L
+            </span>
+            <span
+              className={`text-sm sm:text-base font-extrabold ${
+                totalBankInterest + realizedProjectNetPL >= 0
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-rose-600 dark:text-rose-400'
+              }`}
+            >
+              {totalBankInterest + realizedProjectNetPL >= 0 ? '+' : ''}
+              {formatBDT(totalBankInterest + realizedProjectNetPL)}
+            </span>
+          </div>
+          <div className="col-span-2 lg:col-span-1 lg:text-right">
+            <span className="text-[10px] font-sans font-semibold text-[#0369A1] dark:text-[#38BDF8] block">
+              Club Available Fund
+            </span>
+            <span className="text-base sm:text-lg font-extrabold text-[#0369A1] dark:text-[#38BDF8]">
+              {formatBDT(netClubAvailableBalance)}
+            </span>
+          </div>
+        </div>
+      </div>
+
       {/* Unified Search, Filter & Sort Toolbar */}
       <div className="surface-card p-3.5 rounded-2xl space-y-3">
         <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
@@ -531,7 +631,7 @@ export const AdminMembers: React.FC = () => {
               const summary = memberPaymentSummaries.get(member.id);
               const shares = member.shares_count || 1;
               const monthlyFee = member.monthly_contribution || shares * defaultDueAmount;
-              const totalPaid = summary?.totalPaid || 0;
+              const totalPaid = (summary?.totalPaid || 0) + (summary?.totalFinePaid || 0);
               const totalDue = summary?.totalOutstanding || 0;
               const isDeleting = deleteConfirmId === member.id;
 
@@ -544,10 +644,12 @@ export const AdminMembers: React.FC = () => {
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-full bg-[#EFF3F9] dark:bg-[#17243C] ring-1 ring-[#DFE6F0] dark:ring-[#233452] flex items-center justify-center font-bold text-xs text-[#1D4ED8] dark:text-[#60A5FA] overflow-hidden shrink-0">
-                        {member.profile_image_url ? (
+                        {member.profile_image_url && !failedAvatars[member.id] ? (
                           <img
                             src={member.profile_image_url}
                             alt={member.full_name}
+                            referrerPolicy="no-referrer"
+                            onError={() => setFailedAvatars((prev) => ({ ...prev, [member.id]: true }))}
                             className="w-full h-full object-cover"
                           />
                         ) : (
@@ -748,7 +850,8 @@ export const AdminMembers: React.FC = () => {
                   const summary = memberPaymentSummaries.get(member.id);
                   const shares = member.shares_count || 1;
                   const monthlyFee = member.monthly_contribution || shares * defaultDueAmount;
-                  const totalPaid = summary?.totalPaid || 0;
+                  const finePaid = summary?.totalFinePaid || 0;
+                  const totalPaid = (summary?.totalPaid || 0) + finePaid;
                   const totalDue = summary?.totalOutstanding || 0;
                   const paidMonths = summary?.totalPaidMonths || 0;
                   const unpaidMonths = summary?.unpaidMonthsCount || 0;
@@ -763,10 +866,12 @@ export const AdminMembers: React.FC = () => {
                       <td className="py-3 px-4 min-w-[230px]">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 rounded-full bg-[#EFF3F9] dark:bg-[#17243C] ring-1 ring-[#DFE6F0] dark:ring-[#233452] flex items-center justify-center font-bold text-xs text-[#1D4ED8] dark:text-[#60A5FA] overflow-hidden shrink-0">
-                            {member.profile_image_url ? (
+                            {member.profile_image_url && !failedAvatars[member.id] ? (
                               <img
                                 src={member.profile_image_url}
                                 alt={member.full_name}
+                                referrerPolicy="no-referrer"
+                                onError={() => setFailedAvatars((prev) => ({ ...prev, [member.id]: true }))}
                                 className="w-full h-full object-cover"
                               />
                             ) : (
@@ -840,7 +945,7 @@ export const AdminMembers: React.FC = () => {
                           {formatBDT(totalPaid)}
                         </span>
                         <span className="block text-[11px] text-[#4E5E78] dark:text-slate-400 tabular-nums">
-                          {paidMonths} mo settled
+                          {paidMonths} mo{finePaid > 0 ? ` · +${formatBDT(finePaid)} fine` : ' settled'}
                         </span>
                       </td>
 
