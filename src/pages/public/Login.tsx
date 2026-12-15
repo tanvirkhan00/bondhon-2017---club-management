@@ -14,7 +14,6 @@ import {
   Lock,
   Mail,
   AlertCircle,
-  FileText,
   UserCheck,
   ShieldCheck,
   Eye,
@@ -1046,21 +1045,18 @@ export const Login: React.FC = () => {
                   </form>
                 )}
 
-                {/* Quick Footer Links */}
+                {/* Quick Footer Link */}
                 <div className="pt-4 border-t border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between gap-4 text-xs text-[#4E5E78] dark:text-slate-400">
                   <Link
-                    to="/constitution"
+                    to="/"
                     className="hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                   >
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>Club Constitution</span>
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Back to Welcome</span>
                   </Link>
-                  <Link
-                    to="/members"
-                    className="hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] transition-colors whitespace-nowrap"
-                  >
-                    Member Directory
-                  </Link>
+                  <span className="font-mono text-[11px] text-[#4E5E78] dark:text-slate-400">
+                    Protected Member Access
+                  </span>
                 </div>
               </motion.div>
             ) : formView === 'reset' ? (

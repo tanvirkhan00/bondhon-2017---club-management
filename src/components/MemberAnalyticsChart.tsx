@@ -243,11 +243,16 @@ export const MemberAnalyticsChart: React.FC<MemberAnalyticsChartProps> = memo(
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-[#DFE6F0] dark:border-[#233452] text-xs">
                 <div>
                   <span className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] block">
-                    Total Payments
+                    Principal Paid
                   </span>
                   <span className="font-mono font-bold text-[#0369A1] dark:text-[#38BDF8] tabular-nums mt-0.5 block">
-                    {formatBDT(analytics.totalPaymentsMade)}
+                    {formatBDT(summary.totalPaid)}
                   </span>
+                  {summary.totalFinePaid > 0 && (
+                    <span className="text-[10px] font-mono text-[#92600A] dark:text-[#F0C56E] block tabular-nums">
+                      +{formatBDT(summary.totalFinePaid)} fine → pool
+                    </span>
+                  )}
                 </div>
 
                 <div>

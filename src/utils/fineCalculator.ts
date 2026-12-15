@@ -311,3 +311,190 @@ export function computeMemberFinancialSummary(
     monthlyContribution: member.monthly_contribution || shares * 500,
   };
 }
+
+export const CLUB_FOUNDING_PERIOD_KEY = 2024 * 100 + 4; // April 2024
+
+/**
+ * Returns true if a (month, year) billing cycle is on or after club founding (Apr 2024)
+ * and has either already reached its billing cycle relative to referenceDate or already has collections.
+ */
+export function isBillingPeriodElapsedOrBilled(
+  month: number,
+  year: number,
+  collectedAmount = 0,
+  referenceDate: Date = new Date()
+): boolean {
+  const key = year * 100 + month;
+  if (key < CLUB_FOUNDING_PERIOD_KEY && collectedAmount <= 0) {
+    return false;
+  }
+  const { billingMonth, billingYear } = getBillingPeriodFromPaymentDate(referenceDate);
+  const activeKey = billingYear * 100 + billingMonth;
+  return key <= activeKey || collectedAmount > 0;
+}
+
+export interface ClubPoolUnitEconomicsInput {
+  totalActiveShares: number;
+  totalPrincipalCollected: number;
+  totalFineCollected: number;
+  totalBankInterest: number;
+  totalClubExpenses: number;
+  totalBankCharges: number;
+  realizedProjectNetPL: number;
+  activeProjectsCapital: number;
+  netClubAvailableBalance: number;
+}
+
+export interface ClubPoolUnitEconomics {
+  totalActiveShares: number;
+  totalExpensesAndFees: number;
+  totalGrossInflows: number;
+  totalPoolNetWorth: number;
+  principalPerShare: number;
+  finePoolPerShare: number;
+  interestPerShare: number;
+  projectPLPerShare: number;
+  expensesAndFeesPerShare: number;
+  netCommonPoolPerShare: number;
+  netEquityPerShare: number;
+  activeProjectCapitalPerShare: number;
+  liquidCashPerShare: number;
+}
+
+/**
+ * Computes cooperative unit economics per active share.
+ * Club fines are never credited back to the individual payer's principal;
+ * instead 100% of collected fines enter the common club pool and divide by active shares.
+ */
+export function computeClubPoolUnitEconomics(
+  input: ClubPoolUnitEconomicsInput
+): ClubPoolUnitEconomics {
+  const safeShares = Math.max(1, Math.round(input.totalActiveShares || 0));
+  const totalExpensesAndFees =
+    Math.max(0, input.totalClubExpenses) + Math.max(0, input.totalBankCharges);
+  const totalGrossInflows =
+    input.totalPrincipalCollected +
+    input.totalFineCollected +
+    input.totalBankInterest +
+    Math.max(0, input.realizedProjectNetPL);
+  const totalPoolNetWorth =
+    input.totalPrincipalCollected +
+    input.totalFineCollected +
+    input.totalBankInterest +
+    input.realizedProjectNetPL -
+    totalExpensesAndFees;
+
+  const principalPerShare = input.totalPrincipalCollected / safeShares;
+  const finePoolPerShare = input.totalFineCollected / safeShares;
+  const interestPerShare = input.totalBankInterest / safeShares;
+  const projectPLPerShare = input.realizedProjectNetPL / safeShares;
+  const expensesAndFeesPerShare = totalExpensesAndFees / safeShares;
+  const netCommonPoolPerShare =
+    finePoolPerShare + interestPerShare + projectPLPerShare - expensesAndFeesPerShare;
+  const netEquityPerShare = totalPoolNetWorth / safeShares;
+  const activeProjectCapitalPerShare = input.activeProjectsCapital / safeShares;
+  const liquidCashPerShare = input.netClubAvailableBalance / safeShares;
+
+  return {
+    totalActiveShares: safeShares,
+    totalExpensesAndFees,
+    totalGrossInflows,
+    totalPoolNetWorth,
+    principalPerShare,
+    finePoolPerShare,
+    interestPerShare,
+    projectPLPerShare,
+    expensesAndFeesPerShare,
+    netCommonPoolPerShare,
+    netEquityPerShare,
+    activeProjectCapitalPerShare,
+    liquidCashPerShare,
+  };
+}
+
+export interface MemberShareEquityInput {
+  memberPrincipalPaid: number;
+  memberOwnFinePaid: number;
+  memberShares: number;
+  memberStatus?: 'active' | 'inactive';
+  totalActiveShares: number;
+  totalFineCollected: number;
+  totalBankInterest: number;
+  totalClubExpenses: number;
+  totalBankCharges: number;
+  realizedProjectNetPL: number;
+  activeProjectsCapital: number;
+}
+
+export interface MemberShareEquityResult {
+  effectiveShares: number;
+  totalActiveShares: number;
+  shareRatio: number;
+  myPrincipalEquity: number;
+  myOwnFinePaid: number;
+  myTotalCashPaid: number;
+  myFinePoolDividend: number;
+  myInterestDividend: number;
+  myProjectPLShare: number;
+  myExpenseAndFeeShare: number;
+  myNetCommonPoolAdjustment: number;
+  myRawEquityBalance: number;
+  myTotalEquityBalance: number;
+  myActiveProjectAllocation: number;
+  myLiquidEquityBalance: number;
+  myNetFineImpact: number;
+}
+
+/**
+ * Computes an individual member's true cooperative share equity:
+ * - Own Principal Paid = `memberPrincipalPaid` (excludes own `fine_paid`)
+ * - Shared Fine Pool Dividend = `totalFineCollected * (memberShares / totalActiveShares)`
+ * - Plus share of bank interest + realized project P&L, minus share of club expenses & bank charges.
+ */
+export function computeMemberShareEquity(
+  input: MemberShareEquityInput
+): MemberShareEquityResult {
+  const isActive = input.memberStatus !== 'inactive';
+  const safeActiveShares = Math.max(1, Math.round(input.totalActiveShares || 0));
+  const effectiveShares = isActive ? Math.max(1, Math.round(input.memberShares || 1)) : 0;
+  const shareRatio = isActive ? effectiveShares / safeActiveShares : 0;
+
+  const myPrincipalEquity = Math.max(0, input.memberPrincipalPaid || 0);
+  const myOwnFinePaid = Math.max(0, input.memberOwnFinePaid || 0);
+  const myTotalCashPaid = myPrincipalEquity + myOwnFinePaid;
+
+  const myFinePoolDividend = Math.round((input.totalFineCollected || 0) * shareRatio);
+  const myInterestDividend = Math.round((input.totalBankInterest || 0) * shareRatio);
+  const myProjectPLShare = Math.round((input.realizedProjectNetPL || 0) * shareRatio);
+  const totalDeductions =
+    Math.max(0, input.totalClubExpenses || 0) + Math.max(0, input.totalBankCharges || 0);
+  const myExpenseAndFeeShare = Math.round(totalDeductions * shareRatio);
+
+  const myNetCommonPoolAdjustment =
+    myFinePoolDividend + myInterestDividend + myProjectPLShare - myExpenseAndFeeShare;
+  const myRawEquityBalance = myPrincipalEquity + myNetCommonPoolAdjustment;
+  const myTotalEquityBalance = Math.max(0, myRawEquityBalance);
+  const myActiveProjectAllocation = Math.round((input.activeProjectsCapital || 0) * shareRatio);
+  const myLiquidEquityBalance = myTotalEquityBalance - myActiveProjectAllocation;
+  const myNetFineImpact = myFinePoolDividend - myOwnFinePaid;
+
+  return {
+    effectiveShares,
+    totalActiveShares: safeActiveShares,
+    shareRatio,
+    myPrincipalEquity,
+    myOwnFinePaid,
+    myTotalCashPaid,
+    myFinePoolDividend,
+    myInterestDividend,
+    myProjectPLShare,
+    myExpenseAndFeeShare,
+    myNetCommonPoolAdjustment,
+    myRawEquityBalance,
+    myTotalEquityBalance,
+    myActiveProjectAllocation,
+    myLiquidEquityBalance,
+    myNetFineImpact,
+  };
+}
+

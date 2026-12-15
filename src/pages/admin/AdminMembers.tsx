@@ -4,7 +4,7 @@ import { useClubData } from '../../hooks/useClubData';
 import { useAuth } from '../../hooks/useAuth';
 import { Member, MemberStatus } from '../../types';
 import { formatBDT, formatDate } from '../../utils/formatters';
-import { computeMemberFinancialSummary } from '../../utils/fineCalculator';
+import { computeMemberFinancialSummary, computeMemberShareEquity } from '../../utils/fineCalculator';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
 import { StatusBadge } from '../../components/StatusBadge';
 import { MetricCard } from '../../components/MetricCard';
@@ -51,6 +51,7 @@ export const AdminMembers: React.FC = () => {
     monthlyDues,
     defaultDueAmount,
     totalClubCollected,
+    totalClubFineCollected,
     totalClubExpenses,
     totalBankCharges,
     totalBankInterest,
@@ -633,6 +634,19 @@ export const AdminMembers: React.FC = () => {
               const monthlyFee = member.monthly_contribution || shares * defaultDueAmount;
               const totalPaid = (summary?.totalPaid || 0) + (summary?.totalFinePaid || 0);
               const totalDue = summary?.totalOutstanding || 0;
+              const eq = computeMemberShareEquity({
+                memberPrincipalPaid: summary?.totalPaid || 0,
+                memberOwnFinePaid: summary?.totalFinePaid || 0,
+                memberShares: shares,
+                memberStatus: member.status,
+                totalActiveShares: Math.max(1, directoryTotals.totalShares),
+                totalFineCollected: totalClubFineCollected,
+                totalBankInterest,
+                totalClubExpenses,
+                totalBankCharges,
+                realizedProjectNetPL,
+                activeProjectsCapital,
+              });
               const isDeleting = deleteConfirmId === member.id;
 
               return (
@@ -726,10 +740,13 @@ export const AdminMembers: React.FC = () => {
                     </div>
                     <div>
                       <span className="text-[10px] text-[#4E5E78] dark:text-slate-400 block">
-                        Total Paid
+                        Net Share Equity
                       </span>
-                      <span className="text-xs font-mono font-bold tabular-nums text-[#0369A1] dark:text-[#38BDF8]">
-                        {formatBDT(totalPaid)}
+                      <span className="text-xs font-mono font-bold tabular-nums text-[#0369A1] dark:text-[#38BDF8] block">
+                        {formatBDT(eq.myTotalEquityBalance)}
+                      </span>
+                      <span className="text-[10px] font-mono text-[#4E5E78] dark:text-slate-400 tabular-nums block">
+                        Cash {formatBDT(totalPaid)}
                       </span>
                     </div>
                     <div className="text-right">
@@ -853,6 +870,19 @@ export const AdminMembers: React.FC = () => {
                   const finePaid = summary?.totalFinePaid || 0;
                   const totalPaid = (summary?.totalPaid || 0) + finePaid;
                   const totalDue = summary?.totalOutstanding || 0;
+                  const eq = computeMemberShareEquity({
+                    memberPrincipalPaid: summary?.totalPaid || 0,
+                    memberOwnFinePaid: finePaid,
+                    memberShares: shares,
+                    memberStatus: member.status,
+                    totalActiveShares: Math.max(1, directoryTotals.totalShares),
+                    totalFineCollected: totalClubFineCollected,
+                    totalBankInterest,
+                    totalClubExpenses,
+                    totalBankCharges,
+                    realizedProjectNetPL,
+                    activeProjectsCapital,
+                  });
                   const paidMonths = summary?.totalPaidMonths || 0;
                   const unpaidMonths = summary?.unpaidMonthsCount || 0;
                   const isDeleting = deleteConfirmId === member.id;
@@ -939,13 +969,16 @@ export const AdminMembers: React.FC = () => {
                         </span>
                       </td>
 
-                      {/* Col 4: Lifetime Paid */}
+                      {/* Col 4: Lifetime Paid & Share Equity */}
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         <span className="block font-mono tabular-nums font-bold text-[#0369A1] dark:text-[#38BDF8]">
-                          {formatBDT(totalPaid)}
+                          {formatBDT(eq.myTotalEquityBalance)}{' '}
+                          <span className="text-[10px] font-sans font-normal text-[#4E5E78] dark:text-slate-400">
+                            equity
+                          </span>
                         </span>
-                        <span className="block text-[11px] text-[#4E5E78] dark:text-slate-400 tabular-nums">
-                          {paidMonths} mo{finePaid > 0 ? ` · +${formatBDT(finePaid)} fine` : ' settled'}
+                        <span className="block text-[11px] font-mono text-[#4E5E78] dark:text-slate-400 tabular-nums">
+                          Cash {formatBDT(totalPaid)} · {paidMonths} mo{finePaid > 0 ? ` (+${formatBDT(finePaid)} fine)` : ''}
                         </span>
                       </td>
 

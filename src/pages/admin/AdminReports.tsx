@@ -2,7 +2,11 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useClubData } from '../../hooks/useClubData';
 import { FISCAL_YEARS, formatBDT, formatDate, getMonthName } from '../../utils/formatters';
-import { calculateDueBreakdown, computeMemberFinancialSummary } from '../../utils/fineCalculator';
+import {
+  calculateDueBreakdown,
+  computeMemberFinancialSummary,
+  isBillingPeriodElapsedOrBilled,
+} from '../../utils/fineCalculator';
 import {
   downloadMonthlyReconciliationPdf,
   downloadMemberRankingsPdf,
@@ -37,11 +41,33 @@ export const AdminReports: React.FC = () => {
   const [customEndDate, setCustomEndDate] = useState<string>(() => new Date().toISOString().substring(0, 10));
   const [receiptDue, setReceiptDue] = useState<MonthlyDue | null>(null);
 
-  // Yearly aggregates anchored to ৳17,000/month club target via monthSummaries
-  const totalYearTarget = monthSummaries.reduce((sum, m) => sum + m.target, 0);
-  const totalYearCollected = monthSummaries.reduce((sum, m) => sum + m.collected, 0);
-  const totalYearOutstanding = Math.max(0, totalYearTarget - totalYearCollected);
-  const yearCollectionRate = totalYearTarget > 0 ? Math.round((totalYearCollected / totalYearTarget) * 100) : 0;
+  // Yearly aggregates anchored to elapsed/billed cycles (excludes pre-Apr-2024 & future unstarted months from overdue)
+  const {
+    elapsedSummaries,
+    totalYearTarget,
+    totalYearCollected,
+    totalYearOutstanding,
+    yearCollectionRate,
+    fullYearHorizon,
+  } = useMemo(() => {
+    const now = new Date();
+    const activeRows = monthSummaries.filter((m) =>
+      isBillingPeriodElapsedOrBilled(m.month, selectedYear, m.collected, now)
+    );
+    const billedTarget = activeRows.reduce((sum, m) => sum + m.target, 0);
+    const collected = monthSummaries.reduce((sum, m) => sum + m.collected, 0);
+    const outstanding = activeRows.reduce((sum, m) => sum + Math.max(0, m.target - m.collected), 0);
+    const rate = billedTarget > 0 ? Math.round((collected / billedTarget) * 100) : 0;
+    const horizon = monthSummaries.reduce((sum, m) => sum + m.target, 0);
+    return {
+      elapsedSummaries: activeRows,
+      totalYearTarget: billedTarget,
+      totalYearCollected: collected,
+      totalYearOutstanding: outstanding,
+      yearCollectionRate: rate,
+      fullYearHorizon: horizon,
+    };
+  }, [monthSummaries, selectedYear]);
 
   // Member-wise ranking report using real-time complete ledger
   const memberRankings = useMemo(() => {
@@ -156,23 +182,23 @@ export const AdminReports: React.FC = () => {
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard
-          label={`${selectedYear} Annual Target`}
+          label={`${selectedYear} Billed Target`}
           value={formatBDT(totalYearTarget)}
-          subLabel="Expected annual dues"
+          subLabel={`${elapsedSummaries.length} due mos · FY horizon ${formatBDT(fullYearHorizon)}`}
           icon={Target}
           accent="navy"
         />
         <MetricCard
           label="Annual Collection"
           value={formatBDT(totalYearCollected)}
-          subLabel={`${yearCollectionRate}% collection rate`}
+          subLabel={`${yearCollectionRate}% of billed target`}
           icon={Banknote}
           accent="sapphire"
         />
         <MetricCard
           label="Outstanding Balance"
           value={formatBDT(totalYearOutstanding)}
-          subLabel="Unsettled dues"
+          subLabel="Elapsed unpaid principal dues"
           icon={AlertCircle}
           accent="rose"
         />

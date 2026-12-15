@@ -15,6 +15,7 @@ import {
 import {
   buildMemberCompleteLedger,
   calculateDueBreakdown,
+  computeMemberShareEquity,
   FINE_PER_SHARE,
   isAfterMonthDeadline,
   MonthlyDueWithMeta,
@@ -43,6 +44,13 @@ export const AdminFines: React.FC = () => {
     monthlyDues,
     selectedMonth,
     selectedYear,
+    publicClubHighlights,
+    totalClubFineCollected,
+    totalBankInterest,
+    totalClubExpenses,
+    totalBankCharges,
+    realizedProjectNetPL,
+    activeProjectsCapital,
     recordFinePayment,
     waiveMemberFine,
   } = useClubData();
@@ -142,6 +150,16 @@ export const AdminFines: React.FC = () => {
     };
   }, [allEffectiveDues, memberMap]);
 
+  const totalActiveSharesSafe = Math.max(
+    1,
+    publicClubHighlights.totalActiveShares ||
+      members
+        .filter((m) => m.status === 'active')
+        .reduce((sum, m) => sum + (m.shares_count || 1), 0)
+  );
+  const finePoolTotal = Math.max(fineKpis.totalFineCollected, totalClubFineCollected);
+  const fineDividendPerShare = finePoolTotal / totalActiveSharesSafe;
+
   // Member-wise fine & due summary
   const memberFineSummaries = useMemo(() => {
     return members
@@ -164,6 +182,20 @@ export const AdminFines: React.FC = () => {
           if (bd.fineDue > 0 || bd.finePaid > 0) finedMonths += 1;
         });
 
+        const eq = computeMemberShareEquity({
+          memberPrincipalPaid: principalPaid,
+          memberOwnFinePaid: finePaid,
+          memberShares: m.shares_count || 1,
+          memberStatus: m.status,
+          totalActiveShares: totalActiveSharesSafe,
+          totalFineCollected: finePoolTotal,
+          totalBankInterest,
+          totalClubExpenses,
+          totalBankCharges,
+          realizedProjectNetPL,
+          activeProjectsCapital,
+        });
+
         return {
           member: m,
           finedMonths,
@@ -172,6 +204,8 @@ export const AdminFines: React.FC = () => {
           finePending,
           principalPaid,
           principalPending,
+          finePoolShare: eq.myFinePoolDividend,
+          netFineImpact: eq.myNetFineImpact,
           totalOutstanding: principalPending + finePending,
         };
       })
@@ -189,7 +223,18 @@ export const AdminFines: React.FC = () => {
           b.finePaid - a.finePaid ||
           a.member.member_code.localeCompare(b.member.member_code)
       );
-  }, [members, allEffectiveDues, searchQuery]);
+  }, [
+    members,
+    allEffectiveDues,
+    searchQuery,
+    totalActiveSharesSafe,
+    finePoolTotal,
+    totalBankInterest,
+    totalClubExpenses,
+    totalBankCharges,
+    realizedProjectNetPL,
+    activeProjectsCapital,
+  ]);
 
   // Filtered ledger rows for Tab 1
   const filteredFineRows = useMemo(() => {
@@ -376,6 +421,36 @@ export const AdminFines: React.FC = () => {
           icon={AlertCircle}
           accent="rose"
         />
+      </div>
+
+      {/* Shared Fine Pool Pro-Rata Distribution Rule */}
+      <div className="surface-card rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div>
+          <span className="font-bold text-[#0F1B2E] dark:text-[#F3F6FC] block">
+            Shared Fine Pool Distribution (সকল শেয়ারহোল্ডারের মধ্যে সমবণ্টন)
+          </span>
+          <span className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+            Collected fines are never credited to the payer&apos;s own principal; 100% is pooled and split proportionally across active shares.
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-4 font-mono tabular-nums shrink-0">
+          <div>
+            <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+              Club Fine Pool
+            </span>
+            <span className="font-bold text-[#0F1B2E] dark:text-slate-100">
+              {formatBDT(finePoolTotal)} ÷ {totalActiveSharesSafe} sh
+            </span>
+          </div>
+          <div className="pl-4 border-l border-[#DFE6F0] dark:border-[#233452]">
+            <span className="text-[10px] font-sans text-[#92600A] dark:text-[#F0C56E] block">
+              Dividend / Share
+            </span>
+            <span className="text-sm font-extrabold text-[#92600A] dark:text-[#F0C56E]">
+              +{formatBDT(fineDividendPerShare)}
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* View Tabs & Filters */}
@@ -613,7 +688,8 @@ export const AdminFines: React.FC = () => {
                   <th className="py-3 px-4 font-semibold text-center">Shares</th>
                   <th className="py-3 px-4 font-semibold text-center">Fined Months</th>
                   <th className="py-3 px-4 font-semibold text-right">Fines Charged</th>
-                  <th className="py-3 px-4 font-semibold text-right">Fines Paid</th>
+                  <th className="py-3 px-4 font-semibold text-right">Fines Paid (to Pool)</th>
+                  <th className="py-3 px-4 font-semibold text-right">Pool Dividend</th>
                   <th className="py-3 px-4 font-semibold text-right">Pending Fines</th>
                   <th className="py-3 px-4 font-semibold text-right">Total Due (Incl. Fine)</th>
                   {canEditAdmin && <th className="py-3 px-4 font-semibold text-right">Action</th>}
@@ -647,6 +723,21 @@ export const AdminFines: React.FC = () => {
                     </td>
                     <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#0369A1] dark:text-[#38BDF8]">
                       {formatBDT(row.finePaid)}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono tabular-nums">
+                      <span className="font-bold text-emerald-600 dark:text-emerald-400 block">
+                        +{formatBDT(row.finePoolShare)}
+                      </span>
+                      <span
+                        className={`text-[10px] block ${
+                          row.netFineImpact >= 0
+                            ? 'text-emerald-600/80 dark:text-emerald-400/80'
+                            : 'text-[#4E5E78] dark:text-slate-400'
+                        }`}
+                      >
+                        Net {row.netFineImpact >= 0 ? '+' : '-'}
+                        {formatBDT(Math.abs(row.netFineImpact))}
+                      </span>
                     </td>
                     <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#92600A] dark:text-[#F0C56E]">
                       {row.finePending > 0 ? formatBDT(row.finePending) : '৳0'}

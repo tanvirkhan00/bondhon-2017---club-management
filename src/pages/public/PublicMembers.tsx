@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useClubData } from '../../hooks/useClubData';
+import { useAuth } from '../../hooks/useAuth';
 import { BLOOD_GROUPS } from '../../utils/birthdayUtils';
 import { formatFacebookHandle, getSafeFacebookHref } from '../../utils/socialUtils';
 import { MemberQrCode, getPublicMemberProfileUrl } from '../../components/MemberQrCode';
@@ -12,16 +13,18 @@ import {
   Shield,
   Crown,
   CheckCircle2,
-  Award,
   Droplets,
   QrCode,
   ArrowUpRight,
   X,
   Facebook,
+  Lock,
+  ArrowRight,
 } from 'lucide-react';
 
 export const PublicMembers: React.FC = () => {
   const { publicMembers } = useClubData();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'executive' | 'general'>('all');
   const [bloodFilter, setBloodFilter] = useState<string>('all');
@@ -69,6 +72,53 @@ export const PublicMembers: React.FC = () => {
   const markImgFailed = (id: string) => {
     setFailedImages((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
   };
+
+  if (authLoading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="h-48 rounded-2xl bg-slate-200 dark:bg-[#17243C] animate-pulse" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <PageTransition className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+        <div className="surface-card rounded-3xl p-8 sm:p-10 text-center space-y-5">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center">
+            <Lock className="w-7 h-7" />
+          </div>
+          <div className="space-y-2">
+            <span className="text-xs font-mono font-bold text-[#1D4ED8] dark:text-[#60A5FA] block">
+              সদস্য গোপনীয়তা নীতিমালা · Member Access Only
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F1B33] dark:text-white tracking-tight text-balance">
+              সদস্য ডিরেক্টরি দেখতে লগইন করুন
+            </h1>
+            <p className="text-sm text-[#4E5E78] dark:text-slate-300 max-w-lg mx-auto leading-relaxed">
+              সকল সদস্যের তথ্য, রক্তের গ্রুপ, ফেসবুক প্রোফাইল ও QR কার্ডের পূর্ণাঙ্গ ডিরেক্টরি শুধুমাত্র নিবন্ধিত Bondhon 2017 সদস্যদের জন্য উন্মুক্ত।
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Link
+              to="/login"
+              className="px-6 py-3 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold text-sm inline-flex items-center gap-2 whitespace-nowrap"
+            >
+              <Lock className="w-4 h-4 text-[#D6AC62]" />
+              <span>সদস্য লগইন করুন</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              to="/"
+              className="px-5 py-3 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B2E] dark:text-slate-100 font-semibold text-sm whitespace-nowrap"
+            >
+              স্বাগতম পাতায় ফিরুন
+            </Link>
+          </div>
+        </div>
+      </PageTransition>
+    );
+  }
 
   return (
     <PageTransition className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-8">
@@ -387,29 +437,6 @@ export const PublicMembers: React.FC = () => {
           })}
         </div>
       )}
-
-      {/* Club Constitution Reference Banner */}
-      <div className="p-6 sm:p-8 bg-[#0F1B33] text-white rounded-3xl flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl border border-[#18294A]">
-        <div className="space-y-1.5 text-center md:text-left">
-          <div className="flex items-center justify-center md:justify-start gap-2 text-[#D6AC62] text-xs font-mono font-semibold">
-            <Award className="w-4 h-4" />
-            <span>গঠনতন্ত্র ধারা ২ ও ৩ মোতাবেক পরিচালিত</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight">
-            বন্ধুত্ব সমবায় সমিতি (এস.এস.সি ব্যাচ ২০১৭)
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
-            সকল ২১ জন সদস্য সমবায় নীতিমালা অনুসরণ করে নিয়মিত কিস্তি জমাদান ও পারস্পরিক উন্নয়ন নিশ্চিত করছেন।
-          </p>
-        </div>
-
-        <Link
-          to="/constitution"
-          className="px-5 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold text-xs shadow-sm transition-colors whitespace-nowrap shrink-0"
-        >
-          গঠনতন্ত্র বিস্তারিত পড়ুন
-        </Link>
-      </div>
     </PageTransition>
   );
 };

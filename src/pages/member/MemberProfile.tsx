@@ -4,7 +4,7 @@ import { useClubData } from '../../hooks/useClubData';
 import { useAuth } from '../../hooks/useAuth';
 import { useLiveLocalGreeting } from '../../hooks/useLocalTimeZone';
 import { formatBDT, formatDate, getMonthName } from '../../utils/formatters';
-import { calculateDueBreakdown } from '../../utils/fineCalculator';
+import { calculateDueBreakdown, computeMemberShareEquity } from '../../utils/fineCalculator';
 import { BLOOD_GROUPS } from '../../utils/birthdayUtils';
 import { formatFacebookHandle, getSafeFacebookHref, normalizeFacebookInput } from '../../utils/socialUtils';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -45,38 +45,31 @@ import {
   Calendar,
   Cake,
   Pencil,
-  BookOpen,
   Briefcase,
 } from 'lucide-react';
 
 type MarketplaceTab = 'billing' | 'insights' | 'profile' | 'security';
 
 export const MemberProfile: React.FC = () => {
-  const { user, updatePassword } = useAuth();
+  const { user, canAccessAdmin, updatePassword } = useAuth();
   const {
     myMemberRecord,
     myFinancialSummary,
     myDues,
-    publicMembers,
     publicClubHighlights,
     announcements,
-    totalClubCollected,
+    totalClubFineCollected,
     totalClubExpenses,
     totalBankCharges,
     totalBankInterest,
     activeProjectsCapital,
     realizedProjectNetPL,
-    netClubAvailableBalance,
     clubProjects,
-    linkMyMemberAccount,
+    isLoading,
     updateMyMemberProfile,
     logMemberActivity,
   } = useClubData();
   const greetingInfo = useLiveLocalGreeting();
-
-  const [selectedCode, setSelectedCode] = useState('');
-  const [linking, setLinking] = useState(false);
-  const [linkError, setLinkError] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<MarketplaceTab>('billing');
   const [avatarFailed, setAvatarFailed] = useState(false);
@@ -127,18 +120,6 @@ export const MemberProfile: React.FC = () => {
     const el = document.getElementById('marketplace-account-tabs');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  const handleLinkProfile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedCode) return;
-    setLinking(true);
-    setLinkError(null);
-    const res = await linkMyMemberAccount(selectedCode);
-    setLinking(false);
-    if (!res.success && res.error) {
-      setLinkError(res.error);
     }
   };
 
@@ -247,77 +228,64 @@ export const MemberProfile: React.FC = () => {
 
   if (!myMemberRecord) {
     return (
-      <PageTransition>
-        <div className="surface-card max-w-md mx-auto py-10 px-6 rounded-3xl text-center space-y-4">
+      <PageTransition className="space-y-5">
+        <ClubFundOverviewBand highlights={publicClubHighlights} />
+        <div className="surface-card max-w-lg mx-auto py-10 px-6 rounded-3xl text-center space-y-4">
           <div className="w-14 h-14 mx-auto rounded-full bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center">
             <User className="w-7 h-7" />
           </div>
           <div>
             <h2 className="text-lg font-bold text-[#0F1B33] dark:text-white">
-              Link Member Profile
+              {isLoading ? 'Loading Member Account...' : 'Signed In Without Share Profile'}
             </h2>
             <p className="text-xs text-[#4E5E78] dark:text-[#9BB0CD] mt-1">
-              Select your profile to view contribution records for {user?.email}.
+              {isLoading
+                ? `Fetching ledger records for ${user?.email || 'your account'}...`
+                : `Signed in as ${user?.email || 'Club Member'}. You can explore the full club landing page, projects, and directory directly.`}
             </p>
           </div>
-
-          {linkError && (
-            <div className="p-2.5 bg-rose-50 text-rose-700 border border-rose-200 text-xs rounded-xl">
-              {linkError}
+          {!isLoading && (
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+              <Link
+                to="/"
+                className="px-4 py-2 text-xs font-bold rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white transition-colors"
+              >
+                Open Club Home
+              </Link>
+              <Link
+                to={canAccessAdmin ? '/admin/dashboard' : '/members'}
+                className="px-4 py-2 text-xs font-semibold rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-slate-100 transition-colors"
+              >
+                {canAccessAdmin ? 'Admin Console' : 'Member Directory'}
+              </Link>
             </div>
           )}
-
-          <form onSubmit={handleLinkProfile} className="space-y-3 text-left">
-            <select
-              required
-              value={selectedCode}
-              onChange={(e) => setSelectedCode(e.target.value)}
-              className="w-full px-3 py-2.5 text-xs sm:text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
-            >
-              <option value="" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
-                Select member...
-              </option>
-              {publicMembers.map((m) => (
-                <option
-                  key={m.id}
-                  value={m.member_code}
-                  className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100"
-                >
-                  {m.member_code} — {m.full_name}
-                </option>
-              ))}
-            </select>
-            <button
-              type="submit"
-              disabled={linking || !selectedCode}
-              className="w-full py-2.5 px-4 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-semibold text-xs rounded-xl disabled:opacity-50 cursor-pointer"
-            >
-              {linking ? 'Linking...' : 'Link Profile'}
-            </button>
-          </form>
         </div>
       </PageTransition>
     );
   }
 
-  const totalPersonalContributed = myFinancialSummary.totalPaid + myFinancialSummary.totalFinePaid;
   const totalActiveSharesSafe = Math.max(1, publicClubHighlights.totalActiveShares || 34);
   const myShares = Math.max(1, myMemberRecord.shares_count || 1);
-  const shareRatio = myShares / totalActiveSharesSafe;
-  const myClubExpenseShare = Math.round((totalClubExpenses + totalBankCharges) * shareRatio);
-  const myBankInterestShare = Math.round(totalBankInterest * shareRatio);
-  const myProjectPLShare = Math.round(realizedProjectNetPL * shareRatio);
-  const myActiveProjectAllocation = Math.round(activeProjectsCapital * shareRatio);
-  const myNetAvailableBalance = Math.max(
-    0,
-    totalPersonalContributed - myClubExpenseShare + myBankInterestShare + myProjectPLShare
-  );
+  const equity = computeMemberShareEquity({
+    memberPrincipalPaid: myFinancialSummary.totalPaid,
+    memberOwnFinePaid: myFinancialSummary.totalFinePaid,
+    memberShares: myShares,
+    memberStatus: myMemberRecord.status,
+    totalActiveShares: totalActiveSharesSafe,
+    totalFineCollected: totalClubFineCollected,
+    totalBankInterest,
+    totalClubExpenses,
+    totalBankCharges,
+    realizedProjectNetPL,
+    activeProjectsCapital,
+  });
 
   const paidProgress =
     myFinancialSummary.totalBilled > 0
       ? Math.min(
           100,
-          Math.round((totalPersonalContributed / myFinancialSummary.totalBilled) * 100)
+          Math.round((equity.myTotalCashPaid / myFinancialSummary.totalBilled) * 100)
         )
       : 100;
 
@@ -399,11 +367,11 @@ export const MemberProfile: React.FC = () => {
                 <span>ID &amp; QR</span>
               </Link>
               <Link
-                to="/constitution"
+                to="/member/payment-history"
                 className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-[#E2E9F5] dark:hover:bg-[#1E2F4D] border border-[#DFE6F0] dark:border-[#233452] text-xs font-bold text-[#0F1B33] dark:text-white transition-colors whitespace-nowrap"
               >
-                <BookOpen className="w-3.5 h-3.5 text-[#D6AC62]" />
-                <span>Club Bylaws</span>
+                <Receipt className="w-3.5 h-3.5 text-[#D6AC62]" />
+                <span>Payment Ledger</span>
               </Link>
             </div>
 
@@ -556,28 +524,27 @@ export const MemberProfile: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#DFE6F0] dark:divide-[#233452] border-y border-[#DFE6F0] dark:border-[#233452] py-3.5 gap-3 sm:gap-0">
               <div className="sm:pr-4">
                 <span className="text-xs font-medium text-[#4E5E78] dark:text-[#9BB0CD] block">
-                  Collected From You (Paid)
+                  My Principal Equity (নিজস্ব মূল জমা)
                 </span>
                 <span className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0369A1] dark:text-[#38BDF8] block mt-0.5">
-                  {formatBDT(totalPersonalContributed)}
+                  {formatBDT(equity.myPrincipalEquity)}
                 </span>
                 <span className="text-[11px] font-mono text-[#4E5E78] dark:text-[#9BB0CD] tabular-nums block mt-0.5">
-                  Principal {formatBDT(myFinancialSummary.totalPaid)} · Fine {formatBDT(myFinancialSummary.totalFinePaid)}
+                  Cash paid {formatBDT(equity.myTotalCashPaid)} ({formatBDT(equity.myOwnFinePaid)} fine → shared pool)
                 </span>
               </div>
 
               <div className="pt-3 sm:pt-0 sm:px-4">
                 <span className="text-xs font-medium text-[#4E5E78] dark:text-[#9BB0CD] block">
-                  Net Available Balance ({myShares} sh)
+                  Net Share Equity ({myShares} sh)
                 </span>
                 <span className="text-xl sm:text-2xl font-extrabold font-mono tabular-nums text-[#0F1B33] dark:text-white block mt-0.5">
-                  {formatBDT(myNetAvailableBalance)}
+                  {formatBDT(equity.myTotalEquityBalance)}
                 </span>
                 <span className="text-[11px] font-mono text-[#4E5E78] dark:text-[#9BB0CD] tabular-nums block mt-0.5 truncate">
-                  After -{formatBDT(myClubExpenseShare)} club exp share
-                  {myProjectPLShare !== 0
-                    ? ` & ${myProjectPLShare > 0 ? '+' : ''}${formatBDT(myProjectPLShare)} P&L`
-                    : ''}
+                  {equity.myActiveProjectAllocation > 0
+                    ? `Liquid ${formatBDT(equity.myLiquidEquityBalance)} · Proj ${formatBDT(equity.myActiveProjectAllocation)}`
+                    : `+${formatBDT(equity.myFinePoolDividend)} fine share · -${formatBDT(equity.myExpenseAndFeeShare)} exp`}
                 </span>
               </div>
 
@@ -602,42 +569,59 @@ export const MemberProfile: React.FC = () => {
               </div>
             </div>
 
-            {/* Club Collected vs Available & Share Equity Reconciliation */}
+            {/* Share-Proportional Fine Pool & Equity Reconciliation */}
             <div className="rounded-xl bg-[#EFF3F9]/85 dark:bg-[#17243C]/85 border border-[#DFE6F0] dark:border-[#233452] px-3.5 py-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-mono tabular-nums">
               <div>
                 <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
-                  Club Collected (All Members)
+                  Fine Pool Dividend ({myShares}/{totalActiveSharesSafe} sh)
                 </span>
-                <span className="font-bold text-[#0F1B33] dark:text-white">
-                  {formatBDT(totalClubCollected)}
+                <span className="font-bold text-[#92600A] dark:text-[#F0C56E]">
+                  +{formatBDT(equity.myFinePoolDividend)}
                 </span>
-              </div>
-              <div>
-                <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
-                  Club Available Fund
-                </span>
-                <span className="font-bold text-[#0369A1] dark:text-[#38BDF8]">
-                  {formatBDT(netClubAvailableBalance)}
+                <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  Club pool {formatBDT(totalClubFineCollected)} ÷ {totalActiveSharesSafe} sh
                 </span>
               </div>
               <div>
                 <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
-                  Your Expense Share ({myShares}/{totalActiveSharesSafe})
+                  Interest &amp; Project P&amp;L Share
+                </span>
+                <span
+                  className={`font-bold ${
+                    equity.myInterestDividend + equity.myProjectPLShare >= 0
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-rose-600 dark:text-rose-400'
+                  }`}
+                >
+                  {equity.myInterestDividend + equity.myProjectPLShare >= 0 ? '+' : '-'}
+                  {formatBDT(Math.abs(equity.myInterestDividend + equity.myProjectPLShare))}
+                </span>
+                <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  Int +{formatBDT(equity.myInterestDividend)} · P&amp;L{' '}
+                  {equity.myProjectPLShare >= 0 ? '+' : '-'}
+                  {formatBDT(Math.abs(equity.myProjectPLShare))}
+                </span>
+              </div>
+              <div>
+                <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  Club Expense &amp; Bank Fee Share
                 </span>
                 <span className="font-bold text-rose-600 dark:text-rose-400">
-                  -{formatBDT(myClubExpenseShare)}
+                  -{formatBDT(equity.myExpenseAndFeeShare)}
+                </span>
+                <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  {Math.round(equity.shareRatio * 1000) / 10}% of {formatBDT(totalClubExpenses + totalBankCharges)}
                 </span>
               </div>
               <div>
                 <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
-                  Interest &amp; Project Share
+                  Active Project Allocation
                 </span>
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                  {myBankInterestShare + myProjectPLShare >= 0 ? '+' : ''}
-                  {formatBDT(myBankInterestShare + myProjectPLShare)}
-                  {myActiveProjectAllocation > 0
-                    ? ` (${formatBDT(myActiveProjectAllocation)} inv.)`
-                    : ''}
+                <span className="font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                  {formatBDT(equity.myActiveProjectAllocation)}
+                </span>
+                <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  Liquid cash share: {formatBDT(equity.myLiquidEquityBalance)}
                 </span>
               </div>
             </div>

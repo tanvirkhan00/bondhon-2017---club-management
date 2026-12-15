@@ -4,11 +4,22 @@ import { useClubData } from '../../hooks/useClubData';
 import { useAuth } from '../../hooks/useAuth';
 import { MonthlyDue } from '../../types';
 import { FISCAL_YEARS, formatBDT, formatDate, getMonthName, MONTH_NAMES } from '../../utils/formatters';
-import { calculateDueBreakdown, computeMemberFinancialSummary, parseLocalDate } from '../../utils/fineCalculator';
+import {
+  calculateDueBreakdown,
+  computeClubPoolUnitEconomics,
+  computeMemberFinancialSummary,
+  isBillingPeriodElapsedOrBilled,
+  parseLocalDate,
+} from '../../utils/fineCalculator';
 import { useLiveLocalGreeting } from '../../hooks/useLocalTimeZone';
 import { MetricCard } from '../../components/MetricCard';
 import { DashboardClock } from '../../components/DashboardClock';
-import { CollectionTrendStudio, PeriodStatusDonut } from '../../components/DashboardCharts';
+import {
+  CollectionTrendStudio,
+  PeriodStatusDonut,
+  PaymentChannelDonut,
+  ClubEquityAndPoolPie,
+} from '../../components/DashboardCharts';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import {
   Users,
@@ -41,6 +52,10 @@ export const AdminDashboard: React.FC = () => {
     monthlyDues,
     monthSummaries,
     clubProjects,
+    clubExpenses,
+    bankDeposits,
+    totalClubPrincipalCollected,
+    totalClubFineCollected,
     totalClubCollected,
     totalBankInterest,
     totalBankCharges,
@@ -49,6 +64,7 @@ export const AdminDashboard: React.FC = () => {
     realizedProjectNetPL,
     netClubAvailableBalance,
     currentBankBalance,
+    cashInHandBalance,
     pendingBankDeposit,
     bankDepositProgress,
     clubMonthlyTarget,
@@ -113,12 +129,105 @@ export const AdminDashboard: React.FC = () => {
       }, 0);
   }, [members, monthlyDues]);
 
+  const totalActiveShares = useMemo(
+    () =>
+      Math.max(
+        1,
+        members
+          .filter((m) => m.status === 'active')
+          .reduce((sum, m) => sum + (m.shares_count || 1), 0)
+      ),
+    [members]
+  );
+
+  const unitEconomics = useMemo(
+    () =>
+      computeClubPoolUnitEconomics({
+        totalActiveShares,
+        totalPrincipalCollected: totalClubPrincipalCollected,
+        totalFineCollected: totalClubFineCollected,
+        totalBankInterest,
+        totalClubExpenses,
+        totalBankCharges,
+        realizedProjectNetPL,
+        activeProjectsCapital,
+        netClubAvailableBalance,
+      }),
+    [
+      totalActiveShares,
+      totalClubPrincipalCollected,
+      totalClubFineCollected,
+      totalBankInterest,
+      totalClubExpenses,
+      totalBankCharges,
+      realizedProjectNetPL,
+      activeProjectsCapital,
+      netClubAvailableBalance,
+    ]
+  );
+
+  const monthlyCashflow = useMemo(() => {
+    const inflows = Array<number>(12).fill(0);
+    const outflows = Array<number>(12).fill(0);
+
+    monthlyDues.forEach((d) => {
+      if (d.year === selectedYear && d.month >= 1 && d.month <= 12) {
+        inflows[d.month - 1] += Number(d.amount_paid || 0) + Number(d.fine_paid || 0);
+      }
+    });
+
+    bankDeposits.forEach((b) => {
+      const dt = parseLocalDate(b.deposited_at);
+      if (dt.getFullYear() !== selectedYear) return;
+      const idx = dt.getMonth();
+      if (b.entry_type === 'interest') {
+        inflows[idx] += Number(b.amount || 0);
+      } else if (b.entry_type === 'charge') {
+        outflows[idx] += Number(b.amount || 0);
+      }
+    });
+
+    clubExpenses.forEach((exp) => {
+      const dt = parseLocalDate(exp.expense_date);
+      if (dt.getFullYear() !== selectedYear) return;
+      outflows[dt.getMonth()] += Number(exp.amount || 0);
+    });
+
+    clubProjects.forEach((proj) => {
+      const purchaseDt = parseLocalDate(proj.purchase_date);
+      if (purchaseDt.getFullYear() === selectedYear) {
+        outflows[purchaseDt.getMonth()] += Math.max(0, Number(proj.purchase_price || 0));
+      }
+      (proj.project_expenses || []).forEach((item) => {
+        const expDt = parseLocalDate(item.date || proj.purchase_date);
+        if (expDt.getFullYear() === selectedYear) {
+          outflows[expDt.getMonth()] += Math.max(0, Number(item.amount || 0));
+        }
+      });
+      if (proj.sale_date && Number(proj.sale_amount || 0) > 0) {
+        const saleDt = parseLocalDate(proj.sale_date);
+        if (saleDt.getFullYear() === selectedYear) {
+          inflows[saleDt.getMonth()] += Math.max(0, Number(proj.sale_amount || 0));
+        }
+      }
+    });
+
+    return monthSummaries.map((m, idx) => ({
+      name: m.shortLabel,
+      inflow: inflows[idx],
+      outflow: outflows[idx],
+      net: inflows[idx] - outflows[idx],
+    }));
+  }, [monthlyDues, bankDeposits, clubExpenses, clubProjects, monthSummaries, selectedYear]);
+
   const periodAnalytics = useMemo(() => {
     const paidRows = monthlyDues.filter(
       (d) => Number(d.amount_paid || 0) + Number(d.fine_paid || 0) > 0
     );
-    const sumDues = (rows: MonthlyDue[]) =>
-      rows.reduce((s, d) => s + Number(d.amount_paid || 0) + Number(d.fine_paid || 0), 0);
+    const sumPrincipal = (rows: MonthlyDue[]) =>
+      rows.reduce((s, d) => s + Number(d.amount_paid || 0), 0);
+    const sumFines = (rows: MonthlyDue[]) =>
+      rows.reduce((s, d) => s + Number(d.fine_paid || 0), 0);
 
     if (analyticsPreset === 'month') {
       const currentRows = paidRows.filter(
@@ -127,17 +236,21 @@ export const AdminDashboard: React.FC = () => {
       const prevMonth = selectedMonth === 1 ? 12 : selectedMonth - 1;
       const prevYear = selectedMonth === 1 ? selectedYear - 1 : selectedYear;
       const prevRows = paidRows.filter((d) => d.year === prevYear && d.month === prevMonth);
-      const collected = sumDues(currentRows);
-      const prevCollected = sumDues(prevRows);
+      const principal = sumPrincipal(currentRows);
+      const fines = sumFines(currentRows);
+      const collected = principal + fines;
+      const prevCollected = sumPrincipal(prevRows) + sumFines(prevRows);
       const deltaPct =
         prevCollected > 0 ? Math.round(((collected - prevCollected) / prevCollected) * 100) : null;
       const target = clubMonthlyTarget;
       return {
         label: `${getMonthName(selectedMonth)} ${selectedYear}`,
         comparisonLabel: `vs ${getMonthName(prevMonth)} ${prevYear}`,
+        principal,
+        fines,
         collected,
         target,
-        rate: target > 0 ? Math.round((collected / target) * 100) : 0,
+        rate: target > 0 ? Math.round((principal / target) * 100) : 0,
         txCount: currentRows.length,
         deltaPct,
       };
@@ -156,17 +269,21 @@ export const AdminDashboard: React.FC = () => {
         const k = d.year * 12 + (d.month - 1);
         return k >= prevStartKey && k <= prevEndKey;
       });
-      const collected = sumDues(currentRows);
-      const prevCollected = sumDues(prevRows);
+      const principal = sumPrincipal(currentRows);
+      const fines = sumFines(currentRows);
+      const collected = principal + fines;
+      const prevCollected = sumPrincipal(prevRows) + sumFines(prevRows);
       const deltaPct =
         prevCollected > 0 ? Math.round(((collected - prevCollected) / prevCollected) * 100) : null;
       const target = clubMonthlyTarget * 6;
       return {
         label: `Last 6 Months (${getMonthName(selectedMonth)} ${selectedYear})`,
         comparisonLabel: 'vs prior 6 months',
+        principal,
+        fines,
         collected,
         target,
-        rate: target > 0 ? Math.round((collected / target) * 100) : 0,
+        rate: target > 0 ? Math.round((principal / target) * 100) : 0,
         txCount: currentRows.length,
         deltaPct,
       };
@@ -175,17 +292,27 @@ export const AdminDashboard: React.FC = () => {
     if (analyticsPreset === 'year') {
       const currentRows = paidRows.filter((d) => d.year === selectedYear);
       const prevRows = paidRows.filter((d) => d.year === selectedYear - 1);
-      const collected = sumDues(currentRows);
-      const prevCollected = sumDues(prevRows);
+      const principal = sumPrincipal(currentRows);
+      const fines = sumFines(currentRows);
+      const collected = principal + fines;
+      const prevCollected = sumPrincipal(prevRows) + sumFines(prevRows);
       const deltaPct =
         prevCollected > 0 ? Math.round(((collected - prevCollected) / prevCollected) * 100) : null;
-      const target = monthSummaries.reduce((s, m) => s + m.target, 0);
+      const target = monthSummaries.reduce(
+        (s, m) =>
+          isBillingPeriodElapsedOrBilled(m.month, selectedYear, m.collected)
+            ? s + m.target
+            : s,
+        0
+      );
       return {
         label: `Fiscal Year ${selectedYear}`,
         comparisonLabel: `vs FY ${selectedYear - 1}`,
+        principal,
+        fines,
         collected,
         target,
-        rate: target > 0 ? Math.round((collected / target) * 100) : 0,
+        rate: target > 0 ? Math.round((principal / target) * 100) : 0,
         txCount: currentRows.length,
         deltaPct,
       };
@@ -197,10 +324,14 @@ export const AdminDashboard: React.FC = () => {
         const iso = d.paid_at.substring(0, 10);
         return (!customStartDate || iso >= customStartDate) && (!customEndDate || iso <= customEndDate);
       });
-      const collected = sumDues(currentRows);
+      const principal = sumPrincipal(currentRows);
+      const fines = sumFines(currentRows);
+      const collected = principal + fines;
       return {
         label: `${customStartDate || '...'} to ${customEndDate || '...'}`,
         comparisonLabel: 'Custom paid date window',
+        principal,
+        fines,
         collected,
         target: 0,
         rate: 100,
@@ -209,10 +340,14 @@ export const AdminDashboard: React.FC = () => {
       };
     }
 
-    const collected = sumDues(paidRows);
+    const principal = sumPrincipal(paidRows);
+    const fines = sumFines(paidRows);
+    const collected = principal + fines;
     return {
       label: 'All-Time Club Ledger',
       comparisonLabel: `${yearlyMemberCollections.length} fiscal years`,
+      principal,
+      fines,
       collected,
       target: 0,
       rate: 100,
@@ -440,7 +575,9 @@ export const AdminDashboard: React.FC = () => {
             label={analyticsPreset === 'month' ? 'Monthly Collected' : 'Period Collected'}
             value={formatBDT(periodAnalytics.collected)}
             subLabel={
-              analyticsPreset === 'month'
+              periodAnalytics.fines > 0
+                ? `${formatBDT(periodAnalytics.principal)} dues + ${formatBDT(periodAnalytics.fines)} fine → pool`
+                : analyticsPreset === 'month'
                 ? `${stats.paidMembersCount} paid · ${periodAnalytics.comparisonLabel}`
                 : `${periodAnalytics.txCount} entries · ${periodAnalytics.comparisonLabel}`
             }
@@ -462,9 +599,9 @@ export const AdminDashboard: React.FC = () => {
           <MetricCard
             label={
               analyticsPreset === 'month'
-                ? 'Monthly Target'
+                ? 'Monthly Principal Target'
                 : periodAnalytics.target > 0
-                ? 'Period Target'
+                ? 'Billed Principal Target'
                 : 'Avg Per Entry'
             }
             value={
@@ -478,7 +615,7 @@ export const AdminDashboard: React.FC = () => {
             }
             subLabel={
               periodAnalytics.target > 0
-                ? `${periodAnalytics.rate}% target attainment`
+                ? `${periodAnalytics.rate}% principal attainment`
                 : `${periodAnalytics.txCount} transactions`
             }
             icon={Target}
@@ -604,6 +741,39 @@ export const AdminDashboard: React.FC = () => {
               <span className="text-[10px] text-[#9BB0CD] block">Liquid Bank + Cash</span>
             </div>
           </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2.5 border-t border-[#233452]/80 text-xs font-mono tabular-nums">
+            <div>
+              <span className="text-[10px] font-sans text-[#9BB0CD] block">Net Value / Active Share</span>
+              <span className="text-sm font-extrabold text-[#38BDF8]">
+                {formatBDT(Math.round(unitEconomics.netEquityPerShare))}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] font-sans text-[#9BB0CD] block">
+                Fine Pool Dividend / Share
+              </span>
+              <span className="text-sm font-extrabold text-[#F0C56E]">
+                +{formatBDT(Math.round(unitEconomics.finePoolPerShare))}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] font-sans text-[#9BB0CD] block">
+                Active Project Capital / Share
+              </span>
+              <span className="text-sm font-bold text-[#F3F6FC]">
+                {formatBDT(Math.round(unitEconomics.activeProjectCapitalPerShare))}
+              </span>
+            </div>
+            <div className="sm:text-right">
+              <span className="text-[10px] font-sans text-[#9BB0CD] block">
+                Total Net Club Worth ({unitEconomics.totalActiveShares} sh)
+              </span>
+              <span className="text-sm font-extrabold text-emerald-400">
+                {formatBDT(Math.round(unitEconomics.totalPoolNetWorth))}
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* Single-Row Sonali Bank PLC Treasury Reserve Bar */}
@@ -670,13 +840,14 @@ export const AdminDashboard: React.FC = () => {
       </section>
 
       {/* 3. PRIMARY ANALYTICS CHARTS */}
-      <section className="space-y-3">
+      <section className="space-y-4">
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
           <CollectionTrendStudio
             selectedYear={selectedYear}
             monthSummaries={monthSummaries}
             monthlyFinesByMonth={monthlyFinesByMonth}
             yearlyCollections={yearlyMemberCollections}
+            monthlyCashflow={monthlyCashflow}
             periodLabel={periodAnalytics.label}
           />
 
@@ -687,6 +858,28 @@ export const AdminDashboard: React.FC = () => {
             paidCount={stats.paidMembersCount}
             partialCount={stats.partialMembersCount}
             unpaidCount={stats.unpaidMembersCount}
+          />
+        </div>
+
+        {/* Enterprise Channel Mix & Per-Share Equity Valuation Pies */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <PaymentChannelDonut
+            monthlyDues={monthlyDues}
+            selectedMonth={selectedMonth}
+            selectedYear={selectedYear}
+          />
+
+          <ClubEquityAndPoolPie
+            unitEconomics={unitEconomics}
+            totalPrincipalCollected={totalClubPrincipalCollected}
+            totalFineCollected={totalClubFineCollected}
+            totalBankInterest={totalBankInterest}
+            totalClubExpenses={totalClubExpenses}
+            totalBankCharges={totalBankCharges}
+            activeProjectsCapital={activeProjectsCapital}
+            realizedProjectNetPL={realizedProjectNetPL}
+            currentBankBalance={currentBankBalance}
+            cashInHandBalance={cashInHandBalance}
           />
         </div>
 

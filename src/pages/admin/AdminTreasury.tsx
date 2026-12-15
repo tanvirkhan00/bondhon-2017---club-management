@@ -457,12 +457,19 @@ export const AdminTreasury: React.FC = () => {
         <MetricCard
           label="Club Net Available Balance"
           value={formatBDT(netClubAvailableBalance)}
-          subLabel={`Int: +${formatBDT(totalBankInterest)} · Ded: -${formatBDT(totalDeductions)}`}
+          subLabel={`Int: +${formatBDT(totalBankInterest)} · Ded: -${formatBDT(totalDeductions)} · Proj: ${formatBDT(activeProjectsCapital)}`}
           icon={Scale}
           accent="sapphire"
           trend={{
-            positive: netClubAvailableBalance >= totalClubCollected - totalDeductions,
-            text: totalDeductions > 0 ? `-${formatBDT(totalDeductions)} deducted` : 'No deductions',
+            positive:
+              netClubAvailableBalance + activeProjectsCapital >=
+              totalClubCollected - totalDeductions,
+            text:
+              realizedProjectNetPL !== 0
+                ? `P&L ${realizedProjectNetPL >= 0 ? '+' : '-'}${formatBDT(Math.abs(realizedProjectNetPL))}`
+                : totalDeductions > 0
+                  ? `-${formatBDT(totalDeductions)} deducted`
+                  : 'Reconciled',
           }}
         />
         <MetricCard
@@ -490,8 +497,8 @@ export const AdminTreasury: React.FC = () => {
           icon={Receipt}
           accent="rose"
           trend={{
-            positive: totalBankInterest >= totalDeductions,
-            text: `Interest: +${formatBDT(totalBankInterest)}`,
+            positive: totalBankInterest + realizedProjectNetPL >= totalDeductions,
+            text: `Yield: ${totalBankInterest + realizedProjectNetPL >= 0 ? '+' : '-'}${formatBDT(Math.abs(totalBankInterest + realizedProjectNetPL))}`,
           }}
         />
       </div>

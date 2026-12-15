@@ -15,8 +15,13 @@ import {
   Pie,
   Cell,
 } from 'recharts';
-import { MonthSummary } from '../types';
-import { formatBDT, getMonthName } from '../utils/formatters';
+import { MonthSummary, MonthlyDue } from '../types';
+import { formatBDT, getMonthName, normalizePaymentMethod } from '../utils/formatters';
+import { resolvePaymentMethod } from '../utils/receiptGenerator';
+import {
+  ClubPoolUnitEconomics,
+  isBillingPeriodElapsedOrBilled,
+} from '../utils/fineCalculator';
 
 export interface YearlyCollectionItem {
   year: number;
@@ -25,11 +30,19 @@ export interface YearlyCollectionItem {
   total: number;
 }
 
+export interface MonthlyCashflowItem {
+  name: string;
+  inflow: number;
+  outflow: number;
+  net: number;
+}
+
 interface CollectionTrendStudioProps {
   selectedYear: number;
   monthSummaries: MonthSummary[];
   monthlyFinesByMonth: number[];
   yearlyCollections: YearlyCollectionItem[];
+  monthlyCashflow?: MonthlyCashflowItem[];
   periodLabel?: string;
 }
 
@@ -47,6 +60,9 @@ interface TooltipPayloadItem {
     principal?: number;
     fine?: number;
     total?: number;
+    inflow?: number;
+    outflow?: number;
+    net?: number;
   };
 }
 
@@ -154,9 +170,59 @@ const YearlyCustomTooltip: React.FC<{
   );
 };
 
+const CashflowCustomTooltip: React.FC<{
+  active?: boolean;
+  payload?: TooltipPayloadItem[];
+  label?: string;
+}> = ({ active, payload, label }) => {
+  if (!active || !payload || payload.length === 0) return null;
+  const row = payload[0]?.payload;
+  if (!row) return null;
+  const inflow = Number(row.inflow || 0);
+  const outflow = Number(row.outflow || 0);
+  const net = inflow - outflow;
+
+  return (
+    <div className="rounded-xl bg-[#09101D]/95 backdrop-blur-md border border-[#233452] shadow-xl px-3.5 py-2.5 text-xs text-[#F3F6FC] min-w-[195px]">
+      <div className="pb-1.5 mb-1.5 border-b border-[#233452] font-bold text-white">
+        {label} Cashflow
+      </div>
+      <div className="space-y-1 font-mono tabular-nums">
+        <div className="flex items-center justify-between gap-4">
+          <span className="flex items-center gap-1.5 text-[#9BB0CD] font-sans">
+            <span className="w-2 h-2 rounded-xs bg-[#0EA5E9]" />
+            Inflow
+          </span>
+          <span className="font-bold text-[#38BDF8]">{formatBDT(inflow)}</span>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <span className="flex items-center gap-1.5 text-[#9BB0CD] font-sans">
+            <span className="w-2 h-2 rounded-xs bg-[#E11D48]" />
+            Outflow
+          </span>
+          <span className="font-semibold text-rose-400">-{formatBDT(outflow)}</span>
+        </div>
+        <div className="pt-1 mt-1 border-t border-[#233452]/80 flex items-center justify-between gap-4">
+          <span className="text-[#9BB0CD] font-sans">Net Cashflow</span>
+          <span className={`font-extrabold ${net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+            {net >= 0 ? `+${formatBDT(net)}` : `-${formatBDT(Math.abs(net))}`}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export const CollectionTrendStudio: React.FC<CollectionTrendStudioProps> = memo(
-  ({ selectedYear, monthSummaries, monthlyFinesByMonth, yearlyCollections, periodLabel }) => {
-    const [chartView, setChartView] = useState<'monthly' | 'trend' | 'yearly'>('monthly');
+  ({
+    selectedYear,
+    monthSummaries,
+    monthlyFinesByMonth,
+    yearlyCollections,
+    monthlyCashflow = [],
+    periodLabel,
+  }) => {
+    const [chartView, setChartView] = useState<'monthly' | 'trend' | 'cashflow' | 'yearly'>('monthly');
 
     const monthlyData = useMemo(
       () =>
@@ -189,7 +255,9 @@ export const CollectionTrendStudio: React.FC<CollectionTrendStudioProps> = memo(
       let activeMonths = 0;
 
       monthSummaries.forEach((m) => {
-        target += m.target;
+        if (isBillingPeriodElapsedOrBilled(m.month, selectedYear, m.collected)) {
+          target += m.target;
+        }
         collected += m.collected;
         if (m.collected > 0) activeMonths += 1;
         if (m.collected > peakAmount) {
@@ -202,9 +270,22 @@ export const CollectionTrendStudio: React.FC<CollectionTrendStudioProps> = memo(
       const avgMonthly = activeMonths > 0 ? Math.round(collected / activeMonths) : 0;
       const hasFines = monthlyFinesByMonth.some((f) => f > 0);
       const allTimeTotal = yearlyCollections.reduce((s, y) => s + y.total, 0);
+      const totalInflow = monthlyCashflow.reduce((s, c) => s + c.inflow, 0);
+      const totalOutflow = monthlyCashflow.reduce((s, c) => s + c.outflow, 0);
 
-      return { target, collected, rate, peakMonth, peakAmount, avgMonthly, hasFines, allTimeTotal };
-    }, [monthSummaries, monthlyFinesByMonth, yearlyCollections]);
+      return {
+        target,
+        collected,
+        rate,
+        peakMonth,
+        peakAmount,
+        avgMonthly,
+        hasFines,
+        allTimeTotal,
+        totalInflow,
+        totalOutflow,
+      };
+    }, [monthSummaries, selectedYear, monthlyFinesByMonth, yearlyCollections, monthlyCashflow]);
 
     return (
       <div className="xl:col-span-8 surface-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between min-w-0">
@@ -216,13 +297,17 @@ export const CollectionTrendStudio: React.FC<CollectionTrendStudioProps> = memo(
                 ? `Collection vs Target Comparison (${selectedYear})`
                 : chartView === 'trend'
                 ? `Monthly Payment Trend Line (${selectedYear})`
+                : chartView === 'cashflow'
+                ? `Treasury Cashflow · Inflow vs Outflow (${selectedYear})`
                 : 'Multi-Year Collection History'}
             </h2>
             <p className="text-xs text-[#4E5E78] dark:text-[#9BB0CD] mt-0.5">
               {chartView === 'monthly'
-                ? `Monthly dues intake benchmarked against club collection horizon${periodLabel ? ` · ${periodLabel}` : ''}`
+                ? `Monthly principal dues intake benchmarked against elapsed billing target${periodLabel ? ` · ${periodLabel}` : ''}`
                 : chartView === 'trend'
                 ? 'Continuous monthly trajectory of collections, targets, and late fines'
+                : chartView === 'cashflow'
+                ? 'All club cash inflows (dues, fines, interest, returns) vs outflows (expenses, fees, investments)'
                 : 'All-time annual principal dues and late fine comparison across fiscal years'}
             </p>
           </div>
@@ -231,7 +316,7 @@ export const CollectionTrendStudio: React.FC<CollectionTrendStudioProps> = memo(
             <button
               type="button"
               onClick={() => setChartView('monthly')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 chartView === 'monthly'
                   ? 'bg-white dark:bg-[#1D4ED8] text-[#0F1B2E] dark:text-white shadow-2xs'
                   : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white'
@@ -242,7 +327,7 @@ export const CollectionTrendStudio: React.FC<CollectionTrendStudioProps> = memo(
             <button
               type="button"
               onClick={() => setChartView('trend')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 chartView === 'trend'
                   ? 'bg-white dark:bg-[#1D4ED8] text-[#0F1B2E] dark:text-white shadow-2xs'
                   : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white'
@@ -250,10 +335,23 @@ export const CollectionTrendStudio: React.FC<CollectionTrendStudioProps> = memo(
             >
               Trend Line
             </button>
+            {monthlyCashflow.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setChartView('cashflow')}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  chartView === 'cashflow'
+                    ? 'bg-white dark:bg-[#1D4ED8] text-[#0F1B2E] dark:text-white shadow-2xs'
+                    : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white'
+                }`}
+              >
+                Cashflow
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setChartView('yearly')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 chartView === 'yearly'
                   ? 'bg-white dark:bg-[#1D4ED8] text-[#0F1B2E] dark:text-white shadow-2xs'
                   : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white'
@@ -266,7 +364,49 @@ export const CollectionTrendStudio: React.FC<CollectionTrendStudioProps> = memo(
 
         {/* Inline KPI Strip & Legend (Zero-Pill Unboxed Style) */}
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3 text-xs">
-          {chartView !== 'yearly' ? (
+          {chartView === 'cashflow' ? (
+            <>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono tabular-nums">
+                <div>
+                  <span className="text-[#4E5E78] dark:text-[#9BB0CD] mr-1.5 font-sans">FY Inflows:</span>
+                  <span className="font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                    {formatBDT(annualSummary.totalInflow)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[#4E5E78] dark:text-[#9BB0CD] mr-1.5 font-sans">FY Outflows:</span>
+                  <span className="font-bold text-rose-600 dark:text-rose-400">
+                    -{formatBDT(annualSummary.totalOutflow)}
+                  </span>
+                </div>
+                <div className="hidden sm:block">
+                  <span className="text-[#4E5E78] dark:text-[#9BB0CD] mr-1.5 font-sans">Net Cashflow:</span>
+                  <span
+                    className={`font-bold ${
+                      annualSummary.totalInflow - annualSummary.totalOutflow >= 0
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-rose-600 dark:text-rose-400'
+                    }`}
+                  >
+                    {annualSummary.totalInflow - annualSummary.totalOutflow >= 0
+                      ? `+${formatBDT(annualSummary.totalInflow - annualSummary.totalOutflow)}`
+                      : `-${formatBDT(Math.abs(annualSummary.totalInflow - annualSummary.totalOutflow))}`}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3.5 text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#0EA5E9]" />
+                  Inflows
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#E11D48]" />
+                  Outflows
+                </span>
+              </div>
+            </>
+          ) : chartView !== 'yearly' ? (
             <>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono tabular-nums">
                 <div>
@@ -276,9 +416,9 @@ export const CollectionTrendStudio: React.FC<CollectionTrendStudioProps> = memo(
                   </span>
                 </div>
                 <div>
-                  <span className="text-[#4E5E78] dark:text-[#9BB0CD] mr-1.5 font-sans">Target:</span>
+                  <span className="text-[#4E5E78] dark:text-[#9BB0CD] mr-1.5 font-sans">Billed Target:</span>
                   <span className="font-semibold text-[#0F1B2E] dark:text-slate-200">
-                    {formatBDT(annualSummary.target)}
+                    {formatBDT(annualSummary.target)} ({annualSummary.rate}%)
                   </span>
                 </div>
                 <div className="hidden sm:block">
@@ -458,6 +598,43 @@ export const CollectionTrendStudio: React.FC<CollectionTrendStudioProps> = memo(
                   />
                 )}
               </LineChart>
+            </ResponsiveContainer>
+          ) : chartView === 'cashflow' ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={monthlyCashflow} margin={{ top: 10, right: 6, left: -12, bottom: 0 }}>
+                <CartesianGrid stroke="var(--border-subtle)" strokeDasharray="3 3" vertical={false} />
+                <XAxis
+                  dataKey="name"
+                  stroke="var(--text-secondary)"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  dy={4}
+                />
+                <YAxis
+                  stroke="var(--text-secondary)"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(val) => `৳${val >= 1000 ? `${Math.round(val / 1000)}k` : val}`}
+                />
+                <Tooltip
+                  cursor={{ fill: 'rgba(14, 165, 233, 0.08)' }}
+                  content={<CashflowCustomTooltip />}
+                />
+                <Bar
+                  dataKey="inflow"
+                  fill="#0EA5E9"
+                  radius={[5, 5, 0, 0]}
+                  maxBarSize={22}
+                />
+                <Bar
+                  dataKey="outflow"
+                  fill="#E11D48"
+                  radius={[5, 5, 0, 0]}
+                  maxBarSize={22}
+                />
+              </BarChart>
             </ResponsiveContainer>
           ) : yearlyData.length === 0 ? (
             <div className="h-full flex items-center justify-center text-xs text-[#4E5E78] dark:text-[#9BB0CD]">
@@ -982,3 +1159,409 @@ export const HistoryPieAnalyticsRow: React.FC<HistoryPieAnalyticsRowProps> = mem
 );
 
 HistoryPieAnalyticsRow.displayName = 'HistoryPieAnalyticsRow';
+
+const CHANNEL_COLORS: Record<string, string> = {
+  bKash: '#E11D48',
+  Nagad: '#F59E0B',
+  Rocket: '#8B5CF6',
+  'Bank Transfer': '#1D4ED8',
+  Cash: '#0EA5E9',
+};
+
+interface PaymentChannelDonutProps {
+  monthlyDues: MonthlyDue[];
+  selectedMonth: number;
+  selectedYear: number;
+  className?: string;
+}
+
+export const PaymentChannelDonut: React.FC<PaymentChannelDonutProps> = memo(
+  ({ monthlyDues, selectedMonth, selectedYear, className = 'xl:col-span-5' }) => {
+    const [scope, setScope] = useState<'all' | 'year' | 'month'>('all');
+    const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+    const channelData = useMemo(() => {
+      const map = new Map<string, { name: string; value: number; count: number; color: string }>();
+      monthlyDues.forEach((d) => {
+        if (scope === 'year' && d.year !== selectedYear) return;
+        if (scope === 'month' && (d.year !== selectedYear || d.month !== selectedMonth)) return;
+        const paid = Number(d.amount_paid || 0) + Number(d.fine_paid || 0);
+        if (paid <= 0) return;
+        const method = normalizePaymentMethod(resolvePaymentMethod(d));
+        const cur = map.get(method) || {
+          name: method,
+          value: 0,
+          count: 0,
+          color: CHANNEL_COLORS[method] || '#14B8A6',
+        };
+        cur.value += paid;
+        cur.count += 1;
+        map.set(method, cur);
+      });
+      return Array.from(map.values()).sort((a, b) => b.value - a.value);
+    }, [monthlyDues, scope, selectedMonth, selectedYear]);
+
+    const total = useMemo(() => channelData.reduce((s, c) => s + c.value, 0), [channelData]);
+    const totalTx = useMemo(() => channelData.reduce((s, c) => s + c.count, 0), [channelData]);
+    const hovered = hoveredIdx !== null ? channelData[hoveredIdx] : null;
+
+    return (
+      <div className={`${className} surface-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between min-w-0`}>
+        <div className="pb-3 border-b border-[#DFE6F0] dark:border-[#233452] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-base font-bold text-[#0F1B2E] dark:text-[#F3F6FC]">
+              Payment Channel Mix
+            </h2>
+            <p className="text-xs text-[#4E5E78] dark:text-[#9BB0CD] mt-0.5">
+              bKash, Nagad, Rocket, Bank &amp; Cash intake ({totalTx} entries)
+            </p>
+          </div>
+
+          <div className="inline-flex items-center p-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl self-start shrink-0">
+            {(
+              [
+                { id: 'all', label: 'All Time' },
+                { id: 'year', label: `FY ${selectedYear}` },
+                { id: 'month', label: getMonthName(selectedMonth).slice(0, 3) },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => {
+                  setScope(opt.id);
+                  setHoveredIdx(null);
+                }}
+                className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  scope === opt.id
+                    ? 'bg-white dark:bg-[#1D4ED8] text-[#0F1B2E] dark:text-white shadow-2xs'
+                    : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {channelData.length === 0 ? (
+          <div className="py-12 text-center text-xs text-[#4E5E78] dark:text-[#9BB0CD]">
+            No verified payment transactions for this window.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-4 pt-4">
+            <div className="sm:col-span-5 relative h-48 flex items-center justify-center">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={channelData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={50}
+                    outerRadius={74}
+                    paddingAngle={3}
+                    dataKey="value"
+                    stroke="none"
+                    onMouseEnter={(_, idx) => setHoveredIdx(idx)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                  >
+                    {channelData.map((entry, index) => (
+                      <Cell
+                        key={`ch-${entry.name}`}
+                        fill={entry.color}
+                        opacity={hoveredIdx === null || hoveredIdx === index ? 1 : 0.4}
+                        className="transition-opacity duration-150 cursor-pointer"
+                      />
+                    ))}
+                  </Pie>
+                  <Tooltip content={<PieTooltipBox unit="currency" total={total} />} />
+                </PieChart>
+              </ResponsiveContainer>
+
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-2 text-center">
+                <span className="text-xs sm:text-sm font-bold font-mono tabular-nums text-[#0F1B2E] dark:text-white leading-tight">
+                  {hovered
+                    ? `${total > 0 ? Math.round((hovered.value / total) * 100) : 0}%`
+                    : formatBDT(total)}
+                </span>
+                <span className="text-[10px] text-[#4E5E78] dark:text-[#9BB0CD] mt-0.5 truncate max-w-[84px]">
+                  {hovered ? hovered.name : 'Total Volume'}
+                </span>
+              </div>
+            </div>
+
+            <div className="sm:col-span-7 divide-y divide-[#DFE6F0] dark:divide-[#233452] text-xs">
+              {channelData.map((item, idx) => {
+                const pct = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0.0';
+                return (
+                  <div
+                    key={item.name}
+                    onMouseEnter={() => setHoveredIdx(idx)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                    className="py-2 flex items-center justify-between gap-2 cursor-default"
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-2.5 h-2.5 rounded-xs shrink-0"
+                        style={{ backgroundColor: item.color }}
+                      />
+                      <span className="truncate font-medium text-[#0F1B2E] dark:text-slate-200">
+                        {item.name}
+                      </span>
+                      <span className="text-[10px] font-mono text-[#4E5E78] dark:text-[#9BB0CD] shrink-0">
+                        ({item.count})
+                      </span>
+                    </span>
+                    <span className="font-mono tabular-nums font-bold text-[#0F1B2E] dark:text-[#F3F6FC] shrink-0">
+                      {formatBDT(item.value)}{' '}
+                      <span className="text-[11px] font-normal text-[#4E5E78] dark:text-[#9BB0CD]">
+                        ({pct}%)
+                      </span>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+);
+
+PaymentChannelDonut.displayName = 'PaymentChannelDonut';
+
+interface ClubEquityAndPoolPieProps {
+  unitEconomics: ClubPoolUnitEconomics;
+  totalPrincipalCollected: number;
+  totalFineCollected: number;
+  totalBankInterest: number;
+  totalClubExpenses: number;
+  totalBankCharges: number;
+  activeProjectsCapital: number;
+  realizedProjectNetPL: number;
+  currentBankBalance: number;
+  cashInHandBalance: number;
+  className?: string;
+}
+
+export const ClubEquityAndPoolPie: React.FC<ClubEquityAndPoolPieProps> = memo(
+  ({
+    unitEconomics,
+    totalPrincipalCollected,
+    totalFineCollected,
+    totalBankInterest,
+    totalClubExpenses,
+    totalBankCharges,
+    activeProjectsCapital,
+    realizedProjectNetPL,
+    currentBankBalance,
+    cashInHandBalance,
+    className = 'xl:col-span-7',
+  }) => {
+    const [pieView, setPieView] = useState<'sources' | 'deployment'>('sources');
+    const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+    const sourcesSlices = useMemo<SliceItem[]>(
+      () =>
+        [
+          { name: 'Member Principal', value: Math.max(0, totalPrincipalCollected), color: '#1D4ED8' },
+          { name: 'Shared Fine Pool', value: Math.max(0, totalFineCollected), color: '#D6AC62' },
+          { name: 'Bank Interest', value: Math.max(0, totalBankInterest), color: '#0EA5E9' },
+          { name: 'Project Net Profit', value: Math.max(0, realizedProjectNetPL), color: '#10B981' },
+        ].filter((s) => s.value > 0),
+      [totalPrincipalCollected, totalFineCollected, totalBankInterest, realizedProjectNetPL]
+    );
+
+    const deploymentSlices = useMemo<SliceItem[]>(
+      () =>
+        [
+          { name: 'Sonali Bank Reserve', value: Math.max(0, currentBankBalance), color: '#1D4ED8' },
+          { name: 'Cash in Hand', value: Math.max(0, cashInHandBalance), color: '#0EA5E9' },
+          { name: 'Active Projects Capital', value: Math.max(0, activeProjectsCapital), color: '#6366F1' },
+          { name: 'Club Expenses', value: Math.max(0, totalClubExpenses), color: '#D6AC62' },
+          { name: 'Bank Charges & VAT', value: Math.max(0, totalBankCharges), color: '#E11D48' },
+        ].filter((s) => s.value > 0),
+      [currentBankBalance, cashInHandBalance, activeProjectsCapital, totalClubExpenses, totalBankCharges]
+    );
+
+    const activeSlices = pieView === 'sources' ? sourcesSlices : deploymentSlices;
+    const activeTotal = useMemo(
+      () => activeSlices.reduce((s, item) => s + item.value, 0),
+      [activeSlices]
+    );
+    const hovered = hoveredIdx !== null ? activeSlices[hoveredIdx] : null;
+
+    return (
+      <div className={`${className} surface-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between min-w-0`}>
+        <div className="pb-3 border-b border-[#DFE6F0] dark:border-[#233452] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-base font-bold text-[#0F1B2E] dark:text-[#F3F6FC]">
+              Pool Composition &amp; Per-Share Equity Valuation
+            </h2>
+            <p className="text-xs text-[#4E5E78] dark:text-[#9BB0CD] mt-0.5">
+              Fines divide pro-rata across {unitEconomics.totalActiveShares} active shares (zero self-principal credit)
+            </p>
+          </div>
+
+          <div className="inline-flex items-center p-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl self-start shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setPieView('sources');
+                setHoveredIdx(null);
+              }}
+              className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                pieView === 'sources'
+                  ? 'bg-white dark:bg-[#1D4ED8] text-[#0F1B2E] dark:text-white shadow-2xs'
+                  : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white'
+              }`}
+            >
+              Pool Sources
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPieView('deployment');
+                setHoveredIdx(null);
+              }}
+              className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                pieView === 'deployment'
+                  ? 'bg-white dark:bg-[#1D4ED8] text-[#0F1B2E] dark:text-white shadow-2xs'
+                  : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white'
+              }`}
+            >
+              Fund Deployment
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 items-center gap-5 pt-4">
+          <div className="md:col-span-5 space-y-3">
+            <div className="relative h-44 flex items-center justify-center">
+              {activeSlices.length === 0 ? (
+                <span className="text-xs text-[#4E5E78] dark:text-[#9BB0CD]">No tracked pool entries.</span>
+              ) : (
+                <>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={activeSlices}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={48}
+                        outerRadius={70}
+                        paddingAngle={3}
+                        dataKey="value"
+                        stroke="none"
+                        onMouseEnter={(_, idx) => setHoveredIdx(idx)}
+                        onMouseLeave={() => setHoveredIdx(null)}
+                      >
+                        {activeSlices.map((entry, index) => (
+                          <Cell
+                            key={`eq-${entry.name}`}
+                            fill={entry.color}
+                            opacity={hoveredIdx === null || hoveredIdx === index ? 1 : 0.4}
+                            className="transition-opacity duration-150 cursor-pointer"
+                          />
+                        ))}
+                      </Pie>
+                      <Tooltip content={<PieTooltipBox unit="currency" total={activeTotal} />} />
+                    </PieChart>
+                  </ResponsiveContainer>
+
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-2 text-center">
+                    <span className="text-xs sm:text-sm font-bold font-mono tabular-nums text-[#0F1B2E] dark:text-white leading-tight">
+                      {hovered
+                        ? `${activeTotal > 0 ? Math.round((hovered.value / activeTotal) * 100) : 0}%`
+                        : formatBDT(activeTotal)}
+                    </span>
+                    <span className="text-[10px] text-[#4E5E78] dark:text-[#9BB0CD] mt-0.5 truncate max-w-[84px]">
+                      {hovered ? hovered.name : pieView === 'sources' ? 'Gross Inflow' : 'Tracked Outlay'}
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+              {activeSlices.map((s, idx) => (
+                <span
+                  key={s.name}
+                  onMouseEnter={() => setHoveredIdx(idx)}
+                  onMouseLeave={() => setHoveredIdx(null)}
+                  className="inline-flex items-center gap-1.5 cursor-default"
+                >
+                  <span className="w-2 h-2 rounded-xs shrink-0" style={{ backgroundColor: s.color }} />
+                  <span>{s.name}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="md:col-span-7 divide-y divide-[#DFE6F0] dark:divide-[#233452] text-xs font-mono tabular-nums">
+            <div className="py-2 flex items-center justify-between gap-2">
+              <span className="font-sans text-[#4E5E78] dark:text-[#9BB0CD]">
+                Principal Collected / Share
+              </span>
+              <span className="font-bold text-[#0F1B2E] dark:text-[#F3F6FC]">
+                {formatBDT(Math.round(unitEconomics.principalPerShare))}
+              </span>
+            </div>
+            <div className="py-2 flex items-center justify-between gap-2">
+              <span className="font-sans text-[#4E5E78] dark:text-[#9BB0CD]">
+                + Shared Fine Dividend / Share
+              </span>
+              <span className="font-bold text-[#92600A] dark:text-[#F0C56E]">
+                +{formatBDT(Math.round(unitEconomics.finePoolPerShare))}
+              </span>
+            </div>
+            <div className="py-2 flex items-center justify-between gap-2">
+              <span className="font-sans text-[#4E5E78] dark:text-[#9BB0CD]">
+                + Bank Interest &amp; Project P&amp;L / Share
+              </span>
+              <span
+                className={`font-bold ${
+                  unitEconomics.interestPerShare + unitEconomics.projectPLPerShare >= 0
+                    ? 'text-[#0369A1] dark:text-[#38BDF8]'
+                    : 'text-rose-600 dark:text-rose-400'
+                }`}
+              >
+                {unitEconomics.interestPerShare + unitEconomics.projectPLPerShare >= 0
+                  ? `+${formatBDT(Math.round(unitEconomics.interestPerShare + unitEconomics.projectPLPerShare))}`
+                  : `-${formatBDT(Math.round(Math.abs(unitEconomics.interestPerShare + unitEconomics.projectPLPerShare)))}`}
+              </span>
+            </div>
+            <div className="py-2 flex items-center justify-between gap-2">
+              <span className="font-sans text-[#4E5E78] dark:text-[#9BB0CD]">
+                − Club Expenses &amp; Bank Fees / Share
+              </span>
+              <span className="font-bold text-rose-600 dark:text-rose-400">
+                -{formatBDT(Math.round(unitEconomics.expensesAndFeesPerShare))}
+              </span>
+            </div>
+            <div className="pt-2.5 pb-1 flex items-center justify-between gap-2">
+              <span className="font-sans font-bold text-[#0F1B2E] dark:text-white">
+                Net Cooperative Value / Share ({unitEconomics.totalActiveShares} sh)
+              </span>
+              <span className="text-sm font-extrabold text-[#0369A1] dark:text-[#38BDF8]">
+                {formatBDT(Math.round(unitEconomics.netEquityPerShare))}
+              </span>
+            </div>
+            <div className="pt-2 flex items-center justify-between gap-2 text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+              <span className="font-sans">
+                Liquid Cash/Share: {formatBDT(Math.round(unitEconomics.liquidCashPerShare))} · Active Asset/Share:{' '}
+                {formatBDT(Math.round(unitEconomics.activeProjectCapitalPerShare))}
+              </span>
+              <span className="font-bold text-[#0F1B2E] dark:text-slate-200 shrink-0">
+                Club Equity: {formatBDT(Math.round(unitEconomics.totalPoolNetWorth))}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+);
+
+ClubEquityAndPoolPie.displayName = 'ClubEquityAndPoolPie';

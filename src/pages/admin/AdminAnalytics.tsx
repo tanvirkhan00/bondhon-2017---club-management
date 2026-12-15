@@ -1,7 +1,12 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useClubData } from '../../hooks/useClubData';
-import { HistoryPieAnalyticsRow } from '../../components/DashboardCharts';
+import { computeClubPoolUnitEconomics } from '../../utils/fineCalculator';
+import {
+  ClubEquityAndPoolPie,
+  HistoryPieAnalyticsRow,
+  PaymentChannelDonut,
+} from '../../components/DashboardCharts';
 import { DashboardLeaderboard } from '../../components/DashboardLeaderboard';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import { BarChart3, Trophy, ArrowRight } from 'lucide-react';
@@ -10,6 +15,8 @@ export const AdminAnalytics: React.FC = () => {
   const {
     members,
     monthlyDues,
+    selectedMonth,
+    selectedYear,
     totalClubPrincipalCollected,
     totalClubFineCollected,
     totalBankInterest,
@@ -17,7 +24,9 @@ export const AdminAnalytics: React.FC = () => {
     totalClubExpenses,
     activeProjectsCapital,
     realizedProjectNetPL,
+    netClubAvailableBalance,
     currentBankBalance,
+    cashInHandBalance,
     pendingBankDeposit,
   } = useClubData();
 
@@ -38,6 +47,43 @@ export const AdminAnalytics: React.FC = () => {
       .map(([year, vals]) => ({ year, ...vals }));
   }, [monthlyDues]);
 
+  const totalActiveShares = useMemo(
+    () =>
+      Math.max(
+        1,
+        members
+          .filter((m) => m.status === 'active')
+          .reduce((sum, m) => sum + (m.shares_count || 1), 0)
+      ),
+    [members]
+  );
+
+  const unitEconomics = useMemo(
+    () =>
+      computeClubPoolUnitEconomics({
+        totalActiveShares,
+        totalPrincipalCollected: totalClubPrincipalCollected,
+        totalFineCollected: totalClubFineCollected,
+        totalBankInterest,
+        totalClubExpenses,
+        totalBankCharges,
+        realizedProjectNetPL,
+        activeProjectsCapital,
+        netClubAvailableBalance,
+      }),
+    [
+      totalActiveShares,
+      totalClubPrincipalCollected,
+      totalClubFineCollected,
+      totalBankInterest,
+      totalClubExpenses,
+      totalBankCharges,
+      realizedProjectNetPL,
+      activeProjectsCapital,
+      netClubAvailableBalance,
+    ]
+  );
+
   return (
     <PageTransition className="space-y-6">
       {/* Header */}
@@ -48,7 +94,7 @@ export const AdminAnalytics: React.FC = () => {
             <span>Standings &amp; Analytics</span>
           </h1>
           <p className="text-xs sm:text-sm text-[#9BB0CD] mt-0.5">
-            Member standings (Max Joma, Max Due, Max Jorimana) and cumulative treasury mix
+            Member standings (Max Joma, Max Due, Max Jorimana), channel mix &amp; per-share equity ledger
           </p>
         </div>
 
@@ -64,6 +110,28 @@ export const AdminAnalytics: React.FC = () => {
 
       {/* Leaderboards (Max Joma, Max Due, Max Jorimana, Max Jorimana Due) */}
       <DashboardLeaderboard members={members} monthlyDues={monthlyDues} />
+
+      {/* Enterprise Channel & Unit Economics Pie Analytics */}
+      <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <PaymentChannelDonut
+          monthlyDues={monthlyDues}
+          selectedMonth={selectedMonth}
+          selectedYear={selectedYear}
+        />
+
+        <ClubEquityAndPoolPie
+          unitEconomics={unitEconomics}
+          totalPrincipalCollected={totalClubPrincipalCollected}
+          totalFineCollected={totalClubFineCollected}
+          totalBankInterest={totalBankInterest}
+          totalClubExpenses={totalClubExpenses}
+          totalBankCharges={totalBankCharges}
+          activeProjectsCapital={activeProjectsCapital}
+          realizedProjectNetPL={realizedProjectNetPL}
+          currentBankBalance={currentBankBalance}
+          cashInHandBalance={cashInHandBalance}
+        />
+      </section>
 
       {/* Historical Treasury & Revenue Mix Donuts */}
       <HistoryPieAnalyticsRow

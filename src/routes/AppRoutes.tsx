@@ -7,10 +7,8 @@ import { ProtectedRoute } from './ProtectedRoute';
 
 // Public Pages
 import { Home } from '../pages/public/Home';
-import { About } from '../pages/public/About';
 import { PublicMembers } from '../pages/public/PublicMembers';
 import { PublicMemberProfile } from '../pages/public/PublicMemberProfile';
-import { Constitution } from '../pages/public/Constitution';
 import { Login } from '../pages/public/Login';
 
 // Member Portal Pages
@@ -38,11 +36,8 @@ export const AppRoutes: React.FC = () => {
       {/* 1. Public Club Website Routes */}
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
-        <Route path="/about" element={<About />} />
         <Route path="/members" element={<PublicMembers />} />
         <Route path="/members/:memberKey" element={<PublicMemberProfile />} />
-        <Route path="/constitution" element={<Constitution />} />
-        <Route path="/policy" element={<Navigate to="/constitution" replace />} />
         <Route path="/login" element={<Login />} />
       </Route>
 

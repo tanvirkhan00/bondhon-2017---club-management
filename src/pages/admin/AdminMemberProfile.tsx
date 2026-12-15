@@ -7,6 +7,7 @@ import {
   buildMemberCompleteLedger,
   calculateDueBreakdown,
   computeMemberFinancialSummary,
+  computeMemberShareEquity,
   MonthlyDueWithMeta,
 } from '../../utils/fineCalculator';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -38,7 +39,19 @@ import crestImage from '../../assets/images/bondhon_club_crest_1793703027252.jpg
 export const AdminMemberProfile: React.FC = () => {
   const { memberId } = useParams<{ memberId: string }>();
   const navigate = useNavigate();
-  const { members, monthlyDues, deleteDueRecord, myMemberRecord } = useClubData();
+  const {
+    members,
+    monthlyDues,
+    deleteDueRecord,
+    myMemberRecord,
+    publicClubHighlights,
+    totalClubFineCollected,
+    totalBankInterest,
+    totalClubExpenses,
+    totalBankCharges,
+    realizedProjectNetPL,
+    activeProjectsCapital,
+  } = useClubData();
   const { profile, canEditAdmin } = useAuth();
 
   const [yearFilter, setYearFilter] = useState<string>('all');
@@ -67,6 +80,34 @@ export const AdminMemberProfile: React.FC = () => {
     if (!member) return null;
     return computeMemberFinancialSummary(member, memberRealDues, new Date());
   }, [member, memberRealDues]);
+
+  const totalActiveSharesSafe = Math.max(1, publicClubHighlights.totalActiveShares || 34);
+  const memberEquity = useMemo(() => {
+    if (!member || !summary) return null;
+    return computeMemberShareEquity({
+      memberPrincipalPaid: summary.totalPaid,
+      memberOwnFinePaid: summary.totalFinePaid,
+      memberShares: member.shares_count || 1,
+      memberStatus: member.status,
+      totalActiveShares: totalActiveSharesSafe,
+      totalFineCollected: totalClubFineCollected,
+      totalBankInterest,
+      totalClubExpenses,
+      totalBankCharges,
+      realizedProjectNetPL,
+      activeProjectsCapital,
+    });
+  }, [
+    member,
+    summary,
+    totalActiveSharesSafe,
+    totalClubFineCollected,
+    totalBankInterest,
+    totalClubExpenses,
+    totalBankCharges,
+    realizedProjectNetPL,
+    activeProjectsCapital,
+  ]);
 
   const years = useMemo(() => {
     const set = new Set<number>(FISCAL_YEARS);
@@ -238,6 +279,82 @@ export const AdminMemberProfile: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Share-Proportional Fine Pool & Member Equity Valuation */}
+      {memberEquity && (
+        <section className="surface-card rounded-2xl p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#DFE6F0] dark:border-[#233452]">
+            <div>
+              <h2 className="text-xs sm:text-sm font-bold text-[#0F1B2E] dark:text-[#F3F6FC]">
+                Share Equity &amp; Shared Fine Pool Valuation
+              </h2>
+              <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+                Fines paid go into the common club pool and divide by shares ({memberEquity.effectiveShares}/{memberEquity.totalActiveShares} active shares)
+              </p>
+            </div>
+            <div className="text-right font-mono tabular-nums">
+              <span className="text-[10px] font-sans uppercase tracking-wider text-[#4E5E78] dark:text-[#9BB0CD] block">
+                Net Share Equity
+              </span>
+              <span className="text-base sm:text-lg font-extrabold text-[#0369A1] dark:text-[#38BDF8]">
+                {formatBDT(memberEquity.myTotalEquityBalance)}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs font-mono tabular-nums">
+            <div>
+              <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+                Own Principal
+              </span>
+              <span className="font-bold text-[#0F1B2E] dark:text-slate-100">
+                {formatBDT(memberEquity.myPrincipalEquity)}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+                + Fine Pool Share
+              </span>
+              <span className="font-bold text-[#92600A] dark:text-[#F0C56E]">
+                +{formatBDT(memberEquity.myFinePoolDividend)}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+                + Interest &amp; P&amp;L
+              </span>
+              <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                {memberEquity.myInterestDividend + memberEquity.myProjectPLShare >= 0 ? '+' : '-'}
+                {formatBDT(Math.abs(memberEquity.myInterestDividend + memberEquity.myProjectPLShare))}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+                − Exp &amp; Bank Fees
+              </span>
+              <span className="font-bold text-rose-600 dark:text-rose-400">
+                -{formatBDT(memberEquity.myExpenseAndFeeShare)}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+                Active Project Cap.
+              </span>
+              <span className="font-bold text-[#0F1B2E] dark:text-slate-200">
+                {formatBDT(memberEquity.myActiveProjectAllocation)}
+              </span>
+            </div>
+            <div>
+              <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+                Liquid Cash Share
+              </span>
+              <span className="font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                {formatBDT(memberEquity.myLiquidEquityBalance)}
+              </span>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Interactive Member Profile Analytics */}
       <MemberAnalyticsChart

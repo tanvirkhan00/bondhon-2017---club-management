@@ -16,7 +16,6 @@ import {
   ShieldCheck,
   ArrowRight,
   AlertTriangle,
-  FileText,
   MapPin,
   TrendingUp,
   Coins,
@@ -39,7 +38,7 @@ import { ProjectDetailModal } from '../../components/ProjectDetailModal';
 
 export const Home: React.FC = () => {
   const { publicMembers, publicClubHighlights, clubProjects } = useClubData();
-  const { isAuthenticated, canAccessAdmin, isAdmin } = useAuth();
+  const { isAuthenticated, isLoading: authLoading, canAccessAdmin, isAdmin } = useAuth();
   const [copiedField, setCopiedField] = useState<'mobile' | 'bank' | null>(null);
   const [selectedProject, setSelectedProject] = useState<ClubProject | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
@@ -64,6 +63,103 @@ export const Home: React.FC = () => {
   const totalMembers = publicMembers.length || 21;
   const activeProjCapital = publicClubHighlights.activeProjectsCapital || 0;
   const realizedProjPL = publicClubHighlights.realizedProjectNetPL || 0;
+
+  if (authLoading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center animate-pulse">
+          <div className="lg:col-span-7 space-y-5">
+            <div className="h-4 w-64 rounded bg-slate-200 dark:bg-[#17243C]" />
+            <div className="h-12 w-3/4 rounded-xl bg-slate-200 dark:bg-[#17243C]" />
+            <div className="h-5 w-full max-w-xl rounded bg-slate-200 dark:bg-[#17243C]" />
+            <div className="h-11 w-48 rounded-xl bg-slate-200 dark:bg-[#17243C]" />
+          </div>
+          <div className="lg:col-span-5 flex justify-center">
+            <div className="w-60 h-60 sm:w-72 sm:h-72 rounded-full bg-slate-200 dark:bg-[#17243C]" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <PageTransition className="min-h-[calc(100vh-8.5rem)] flex items-center py-12 sm:py-20">
+        {/* Enterprise Private Portal Entrance (Mercury / Carta / Linear Inspired) */}
+        <section className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div className="lg:col-span-7 space-y-6 text-left">
+              <div className="text-xs font-mono font-medium text-[#4E5E78] dark:text-[#9BB0CD] flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <span className="text-[#1D4ED8] dark:text-[#60A5FA] font-semibold">Bondhon 2017</span>
+                <span aria-hidden="true">·</span>
+                <span>Private Cooperative Portal</span>
+              </div>
+
+              <div className="space-y-2.5">
+                <h1 className="text-4xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight text-[#0F1B33] dark:text-white leading-[1.08] text-balance">
+                  সদস্য পোর্টালে স্বাগতম
+                </h1>
+                <p className="text-xl sm:text-2xl font-bold text-[#1D4ED8] dark:text-[#60A5FA] text-balance">
+                  বন্ধুত্ব সমবায় সমিতি · এস.এস.সি ব্যাচ ২০১৭
+                </p>
+              </div>
+
+              <p className="text-base sm:text-lg text-[#4E5E78] dark:text-slate-300 leading-relaxed max-w-xl">
+                এটি নিবন্ধিত সদস্যদের জন্য নির্ধারিত সুরক্ষিত ডিজিটাল ওয়ার্কস্পেস। সম্পূর্ণ তহবিল, প্রজেক্ট এবং ব্যক্তিগত হিসাব দেখতে অনুগ্রহ করে সাইন ইন করুন।
+              </p>
+
+              <div className="pt-2">
+                <Link
+                  to="/login"
+                  className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 text-sm font-bold rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white shadow-sm hover:shadow-md transition-all group whitespace-nowrap shrink-0"
+                >
+                  <Lock className="w-4 h-4 text-[#D6AC62]" />
+                  <span>সদস্য লগইন করুন</span>
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </Link>
+              </div>
+
+              <div className="pt-6 border-t border-[#DFE6F0] dark:border-[#233452] flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#4E5E78] dark:text-[#9BB0CD]">
+                <span>বন্ধুত্ব সমবায় সমিতি</span>
+                <span aria-hidden="true">·</span>
+                <span>এস.এস.সি ব্যাচ ২০১৭</span>
+                <span aria-hidden="true">·</span>
+                <span>শুধুমাত্র অনুমোদিত সদস্য</span>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <div className="relative overflow-hidden rounded-3xl bg-[#0F1B33] text-white p-8 sm:p-10 border border-[#223862] shadow-xl flex flex-col items-center text-center">
+                <div
+                  aria-hidden="true"
+                  className="absolute -top-24 -right-24 w-64 h-64 rounded-full bg-[#1D4ED8]/25 blur-3xl pointer-events-none"
+                />
+                <div className="relative w-40 h-40 sm:w-48 sm:h-48 rounded-full p-2 bg-gradient-to-br from-[#18294A] via-[#0F1B33] to-[#1D4ED8] ring-2 ring-[#D6AC62]/50 shadow-lg">
+                  <div className="w-full h-full rounded-full overflow-hidden bg-[#0F1B33]">
+                    <img
+                      src={crestImage}
+                      alt="Bondhon 2017 Official Emblem"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover rounded-full"
+                    />
+                  </div>
+                </div>
+
+                <div className="relative mt-6 space-y-1">
+                  <h2 className="text-xl font-extrabold tracking-tight text-white">
+                    Bondhon 2017
+                  </h2>
+                  <p className="text-xs font-mono text-[#D6AC62]">
+                    Member Access Workspace · Est. 2024
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </PageTransition>
+    );
+  }
 
   return (
     <PageTransition className="space-y-16 sm:space-y-24 pb-16">
@@ -117,19 +213,11 @@ export const Home: React.FC = () => {
                 </Link>
 
                 <Link
-                  to="/constitution"
-                  className="px-5 py-3.5 text-sm font-semibold rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B2E] dark:text-slate-100 hover:border-[#0F1B33]/30 transition-all flex items-center justify-center gap-2 whitespace-nowrap"
-                >
-                  <FileText className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
-                  <span>গঠনতন্ত্র ও নীতিমালা</span>
-                </Link>
-
-                <Link
-                  to={isAuthenticated ? (canAccessAdmin ? '/admin/dashboard' : '/member/profile') : '/login'}
+                  to={canAccessAdmin ? '/admin/dashboard' : '/member/profile'}
                   className="px-5 py-3.5 text-sm font-semibold rounded-xl bg-[#0F1B33] hover:bg-[#18294A] text-white transition-all flex items-center justify-center gap-2 whitespace-nowrap"
                 >
                   <Lock className="w-4 h-4 text-[#D6AC62]" />
-                  <span>{isAuthenticated ? 'পোর্টাল ড্যাশবোর্ড' : 'সদস্য লগইন'}</span>
+                  <span>পোর্টাল ড্যাশবোর্ড</span>
                 </Link>
               </div>
 
@@ -414,14 +502,6 @@ export const Home: React.FC = () => {
               বন্ধুত্ব সমবায় সমিতির নীতি নির্ধারণ ও আর্থিক পরিচালনা পরিষদ
             </p>
           </div>
-
-          <Link
-            to="/about"
-            className="text-xs sm:text-sm font-semibold text-[#1D4ED8] dark:text-[#60A5FA] flex items-center gap-1 self-start sm:self-auto hover:underline"
-          >
-            <span>কমিটির দায়িত্ব ও বিবরণ</span>
-            <ChevronRight className="w-4 h-4" />
-          </Link>
         </div>
 
         {/* Clean Executive Cards (Zero pill sandwiches) */}
@@ -965,16 +1045,10 @@ export const Home: React.FC = () => {
 
           <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
             <Link
-              to="/login"
-              className="px-6 py-3 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold text-sm transition-colors shadow-md"
+              to={canAccessAdmin ? '/admin/dashboard' : '/member/profile'}
+              className="px-6 py-3 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold text-sm transition-colors shadow-md whitespace-nowrap"
             >
-              সদস্য লগইন করুন
-            </Link>
-            <Link
-              to="/constitution"
-              className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm transition-colors border border-white/20"
-            >
-              গঠনতন্ত্র দেখুন
+              {canAccessAdmin ? 'অ্যাডমিন কনসোলে যান' : 'আমার পোর্টাল ও হিসাব দেখুন'}
             </Link>
           </div>
         </div>
