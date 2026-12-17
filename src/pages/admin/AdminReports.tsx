@@ -13,6 +13,7 @@ import {
   downloadCustomRangeTransactionsPdf,
 } from '../../utils/reportPdfGenerator';
 import { MetricCard } from '../../components/MetricCard';
+import { ReportsAnalyticsCharts } from '../../components/AdminPageCharts';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import { PaymentReceiptModal } from '../../components/PaymentReceiptModal';
 import { MonthlyDue } from '../../types';
@@ -210,6 +211,14 @@ export const AdminReports: React.FC = () => {
           accent="gold"
         />
       </div>
+
+      {/* Digital Charts: Attainment Donut & Annual Trajectory */}
+      <ReportsAnalyticsCharts
+        selectedYear={selectedYear}
+        monthSummaries={monthSummaries}
+        totalCollected={totalYearCollected}
+        totalOutstanding={totalYearOutstanding}
+      />
 
       {/* Report Tabs & PDF Export Action */}
       <div className="surface-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl">

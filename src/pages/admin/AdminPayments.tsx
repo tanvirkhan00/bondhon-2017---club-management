@@ -7,6 +7,7 @@ import { FISCAL_YEARS, formatBDT, formatDate, getMonthName, MONTH_NAMES } from '
 import { calculateDueBreakdown, MonthlyDueWithMeta, parseLocalDate } from '../../utils/fineCalculator';
 import { StatusBadge } from '../../components/StatusBadge';
 import { MetricCard } from '../../components/MetricCard';
+import { MonthlyDuesCharts } from '../../components/AdminPageCharts';
 import { Modal } from '../../components/ui/Modal';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import {
@@ -286,6 +287,13 @@ export const AdminPayments: React.FC = () => {
           accent="gold"
         />
       </div>
+
+      {/* Digital Charts: Settlement Split & Payment Gateways */}
+      <MonthlyDuesCharts
+        selectedMonth={selectedMonth}
+        selectedYear={selectedYear}
+        dues={currentMonthDues}
+      />
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">

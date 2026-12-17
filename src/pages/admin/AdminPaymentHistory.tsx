@@ -13,6 +13,7 @@ import {
 import { calculateDueBreakdown } from '../../utils/fineCalculator';
 import { StatusBadge } from '../../components/StatusBadge';
 import { MetricCard } from '../../components/MetricCard';
+import { PaymentHistoryCharts } from '../../components/AdminPageCharts';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
 import {
@@ -259,6 +260,9 @@ export const AdminPaymentHistory: React.FC = () => {
           accent="rose"
         />
       </div>
+
+      {/* Digital Charts: Channel Split & Ledger Timeline */}
+      <PaymentHistoryCharts dues={filteredRecords} />
 
       {/* Advanced Filter Toolbar */}
       <div className="surface-card p-4 rounded-2xl space-y-3">

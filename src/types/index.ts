@@ -305,6 +305,19 @@ export interface ClubProject {
   updated_at?: string;
 }
 
+export interface ShareCohortMember {
+  id?: string;
+  shares_count: number;
+  join_date: string;
+  status: MemberStatus;
+}
+
+export interface DatedPoolEvent {
+  event_type: 'fine' | 'interest' | 'charge' | 'expense';
+  event_date: string;
+  amount: number;
+}
+
 export interface PublicClubHighlights {
   totalPrincipalCollected: number;
   totalFineCollected: number;
@@ -329,6 +342,8 @@ export interface PublicClubHighlights {
   cashInHandBalance: number;
   topFineContributors: TopFineContributor[];
   topPaymentContributors?: TopPaymentContributor[];
+  shareCohorts?: ShareCohortMember[];
+  datedPoolEvents?: DatedPoolEvent[];
   updatedAt?: string;
 }
 

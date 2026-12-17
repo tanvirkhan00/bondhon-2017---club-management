@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useClubData } from '../../hooks/useClubData';
 import { useAuth } from '../../hooks/useAuth';
 import { AnnouncementCategory } from '../../types';
 import { FISCAL_YEARS, formatDate, getMonthName, MONTH_NAMES } from '../../utils/formatters';
+import { parseLocalDate } from '../../utils/fineCalculator';
 import { ClubGroupNoticeStudio } from '../../components/ClubGroupNoticeStudio';
 import { SendDueReminderModal } from '../../components/SendDueReminderModal';
+import { NoticesAnalyticsCharts } from '../../components/AdminPageCharts';
 import { Modal } from '../../components/ui/Modal';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import {
@@ -20,6 +22,8 @@ import {
 export const AdminNotices: React.FC = () => {
   const { canEditAdmin } = useAuth();
   const {
+    members,
+    monthlyDues,
     selectedMonth,
     setSelectedMonth,
     selectedYear,
@@ -39,6 +43,28 @@ export const AdminNotices: React.FC = () => {
     null
   );
   const [deletingAnnId, setDeletingAnnId] = useState<string | null>(null);
+
+  const { settledCount, unpaidCount } = useMemo(() => {
+    const selectedKey = selectedYear * 100 + selectedMonth;
+    const paidSet = new Set<string>();
+    monthlyDues.forEach((d) => {
+      if (d.month === selectedMonth && d.year === selectedYear && d.status === 'paid') {
+        paidSet.add(d.member_id);
+      }
+    });
+    let settled = 0;
+    let unpaid = 0;
+    members
+      .filter((m) => m.status === 'active')
+      .forEach((m) => {
+        const jDate = parseLocalDate(m.join_date || '2024-04-01');
+        const joinKey = jDate.getFullYear() * 100 + (jDate.getMonth() + 1);
+        if (joinKey > selectedKey && !paidSet.has(m.id)) return;
+        if (paidSet.has(m.id)) settled += 1;
+        else unpaid += 1;
+      });
+    return { settledCount: settled, unpaidCount: unpaid };
+  }, [members, monthlyDues, selectedMonth, selectedYear]);
 
   const handlePublishAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -142,6 +168,13 @@ export const AdminNotices: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Digital Charts: Announcement Breakdown & Dispatch Readiness */}
+      <NoticesAnalyticsCharts
+        announcements={announcements}
+        settledCount={settledCount}
+        unpaidCount={unpaidCount}
+      />
 
       {/* Balanced 2-Column Workspace */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">

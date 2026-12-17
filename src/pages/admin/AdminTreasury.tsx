@@ -10,6 +10,7 @@ import { MetricCard } from '../../components/MetricCard';
 import { BankEntryModal } from '../../components/BankEntryModal';
 import { ClubExpenseModal } from '../../components/ClubExpenseModal';
 import { ProofImageModal, ProofImagePreviewTarget } from '../../components/ProofImageModal';
+import { TreasuryAnalyticsCharts } from '../../components/AdminPageCharts';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import {
   Landmark,
@@ -410,29 +411,20 @@ export const AdminTreasury: React.FC = () => {
         </div>
 
         {canEditAdmin && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => openBankModal('deposit')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
             >
               <PlusCircle className="w-3.5 h-3.5" />
-              <span>+ Bank Entry</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openBankModal('charge')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-500/10 hover:bg-rose-500/15 border border-rose-500/30 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <Receipt className="w-3.5 h-3.5" />
-              <span>+ Bank Fee / VAT</span>
+              <span>+ Bank Transaction</span>
             </button>
 
             <button
               type="button"
               onClick={() => openExpenseModal()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#92600A] dark:text-[#F0C56E] bg-[#D6AC62]/15 hover:bg-[#D6AC62]/25 border border-[#D6AC62]/35 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#92600A] dark:text-[#F0C56E] bg-[#D6AC62]/15 hover:bg-[#D6AC62]/25 border border-[#D6AC62]/35 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
             >
               <Wallet className="w-3.5 h-3.5" />
               <span>+ Club Expense</span>
@@ -539,6 +531,18 @@ export const AdminTreasury: React.FC = () => {
         </div>
       </div>
 
+      {/* Digital Treasury Reserve & Monthly Flow Charts */}
+      <TreasuryAnalyticsCharts
+        currentBankBalance={currentBankBalance}
+        cashInHandBalance={cashInHandBalance}
+        totalBankDeposited={totalBankDeposited}
+        totalBankInterest={totalBankInterest}
+        totalBankCharges={totalBankCharges}
+        totalClubExpenses={totalClubExpenses}
+        bankDeposits={bankDeposits}
+        clubExpenses={clubExpenses}
+      />
+
       {/* View Switcher & Export */}
       <div className="surface-card p-3.5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-1 p-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl self-start w-full sm:w-auto max-w-full overflow-x-auto">
@@ -635,7 +639,7 @@ export const AdminTreasury: React.FC = () => {
                   <tr>
                     <td colSpan={canEditAdmin ? 7 : 6} className="py-10 text-center text-[#4E5E78] dark:text-slate-400">
                       {canEditAdmin
-                        ? 'No Sonali Bank entries match this filter yet. Click "+ Bank Entry" or "+ Bank Fee / VAT" to add a record.'
+                        ? 'No Sonali Bank entries match this filter yet. Click "+ Bank Transaction" to add a deposit, charge, interest, or withdrawal.'
                         : 'No Sonali Bank entries match this filter.'}
                     </td>
                   </tr>

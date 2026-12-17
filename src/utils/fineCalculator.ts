@@ -1,4 +1,14 @@
-import { DueStatus, Member, MemberFinancialSummary, MonthlyDue } from '../types';
+import {
+  BankDeposit,
+  ClubExpense,
+  ClubProject,
+  DatedPoolEvent,
+  DueStatus,
+  Member,
+  MemberFinancialSummary,
+  MonthlyDue,
+  ShareCohortMember,
+} from '../types';
 
 export const FINE_PER_SHARE = 50;
 export const MONTHLY_DEADLINE_DAY = 12;
@@ -495,6 +505,227 @@ export function computeMemberShareEquity(
     myActiveProjectAllocation,
     myLiquidEquityBalance,
     myNetFineImpact,
+  };
+}
+
+export const CLUB_FOUNDING_DATE = '2024-04-01';
+
+export function buildDatedPoolEvents(
+  dues: MonthlyDue[],
+  bankDeposits: BankDeposit[],
+  clubExpenses: ClubExpense[]
+): DatedPoolEvent[] {
+  const events: DatedPoolEvent[] = [];
+
+  dues.forEach((d) => {
+    const finePaid = Number(d.fine_paid || 0);
+    if (finePaid > 0) {
+      const fallbackDate = `${d.year}-${String(Math.max(1, Math.min(12, d.month))).padStart(2, '0')}-28`;
+      const eventDate = String(d.fine_paid_at || d.paid_at || fallbackDate).slice(0, 10);
+      events.push({
+        event_type: 'fine',
+        event_date: eventDate,
+        amount: finePaid,
+      });
+    }
+  });
+
+  bankDeposits.forEach((b) => {
+    const amt = Number(b.amount || 0);
+    if (amt <= 0) return;
+    const type = b.entry_type || 'deposit';
+    if (type === 'interest' || type === 'charge') {
+      events.push({
+        event_type: type,
+        event_date: String(b.deposited_at || CLUB_FOUNDING_DATE).slice(0, 10),
+        amount: amt,
+      });
+    }
+  });
+
+  clubExpenses.forEach((e) => {
+    const amt = Number(e.amount || 0);
+    if (amt <= 0) return;
+    events.push({
+      event_type: 'expense',
+      event_date: String(e.expense_date || CLUB_FOUNDING_DATE).slice(0, 10),
+      amount: amt,
+    });
+  });
+
+  return events;
+}
+
+export interface DateGatedMemberEquityInput {
+  memberJoinDate?: string | null;
+  memberPrincipalPaid: number;
+  memberOwnFinePaid: number;
+  memberShares: number;
+  memberStatus?: 'active' | 'inactive';
+  totalActiveShares: number;
+  cohorts?: ShareCohortMember[];
+  projects?: ClubProject[];
+  datedPoolEvents?: DatedPoolEvent[];
+  // Fallback aggregate totals when datedPoolEvents are not yet loaded
+  totalFineCollected: number;
+  totalBankInterest: number;
+  totalClubExpenses: number;
+  totalBankCharges: number;
+  realizedProjectNetPL: number;
+  activeProjectsCapital: number;
+}
+
+export interface DateGatedMemberEquityResult extends MemberShareEquityResult {
+  memberJoinDate: string;
+  isCohortRestricted: boolean;
+  eligibleProjectsCount: number;
+  excludedProjectsCount: number;
+  excludedInvestmentsCost: number;
+  excludedProjectPL: number;
+  excludedPoolNetAdjustment: number;
+}
+
+/**
+ * Join-date gated cooperative equity calculator:
+ * Members only participate in investments, project profit/loss, fines, bank interest,
+ * and expenses occurring ON OR AFTER their `join_date`. Pre-join events are strictly excluded.
+ */
+export function computeDateGatedMemberEquity(
+  input: DateGatedMemberEquityInput
+): DateGatedMemberEquityResult {
+  const isActive = input.memberStatus !== 'inactive';
+  const safeActiveShares = Math.max(1, Math.round(input.totalActiveShares || 0));
+  const effectiveShares = isActive ? Math.max(1, Math.round(input.memberShares || 1)) : 0;
+  const shareRatio = isActive ? effectiveShares / safeActiveShares : 0;
+
+  const memberJoinDate = String(input.memberJoinDate || CLUB_FOUNDING_DATE).slice(0, 10);
+  const isCohortRestricted = memberJoinDate > CLUB_FOUNDING_DATE;
+
+  const activeCohorts = (input.cohorts || []).filter((c) => c.status !== 'inactive');
+  const getEligibleSharesAtDate = (eventDate: string): number => {
+    if (activeCohorts.length === 0) return safeActiveShares;
+    const sum = activeCohorts.reduce((acc, c) => {
+      const cJoin = String(c.join_date || CLUB_FOUNDING_DATE).slice(0, 10);
+      return cJoin <= eventDate ? acc + Math.max(1, Math.round(c.shares_count || 1)) : acc;
+    }, 0);
+    return sum > 0 ? sum : safeActiveShares;
+  };
+
+  let rawFinePoolDividend = 0;
+  let rawInterestDividend = 0;
+  let rawExpenseAndFeeShare = 0;
+  let excludedPoolNetAdjustment = 0;
+
+  if (Array.isArray(input.datedPoolEvents)) {
+    input.datedPoolEvents.forEach((ev) => {
+      const evDate = String(ev.event_date || CLUB_FOUNDING_DATE).slice(0, 10);
+      const amt = Number(ev.amount || 0);
+      if (amt <= 0) return;
+
+      if (!isActive || memberJoinDate > evDate) {
+        if (ev.event_type === 'fine' || ev.event_type === 'interest') {
+          excludedPoolNetAdjustment += amt;
+        } else {
+          excludedPoolNetAdjustment -= amt;
+        }
+        return;
+      }
+
+      const eligibleShares = getEligibleSharesAtDate(evDate);
+      const ratio = effectiveShares / eligibleShares;
+
+      if (ev.event_type === 'fine') rawFinePoolDividend += amt * ratio;
+      else if (ev.event_type === 'interest') rawInterestDividend += amt * ratio;
+      else rawExpenseAndFeeShare += amt * ratio;
+    });
+  } else {
+    // Graceful fallback only if dated events haven't been returned by remote RPC yet
+    rawFinePoolDividend = (input.totalFineCollected || 0) * shareRatio;
+    rawInterestDividend = (input.totalBankInterest || 0) * shareRatio;
+    rawExpenseAndFeeShare =
+      (Math.max(0, input.totalClubExpenses || 0) + Math.max(0, input.totalBankCharges || 0)) *
+      shareRatio;
+  }
+
+  let rawProjectPLShare = 0;
+  let rawActiveProjectAllocation = 0;
+  let eligibleProjectsCount = 0;
+  let excludedProjectsCount = 0;
+  let excludedInvestmentsCost = 0;
+  let excludedProjectPL = 0;
+
+  if (Array.isArray(input.projects)) {
+    input.projects.forEach((proj) => {
+      const pDate = String(proj.purchase_date || CLUB_FOUNDING_DATE).slice(0, 10);
+      const extraCost = (proj.project_expenses || []).reduce(
+        (s, item) => s + Number(item.amount || 0),
+        0
+      );
+      const totalCost = Number(proj.purchase_price || 0) + extraCost;
+      const saleAmount = Number(proj.sale_amount || 0);
+      const isClosed = proj.status !== 'active';
+      const realizedPL = isClosed ? saleAmount - totalCost : 0;
+      const activeCapital = !isClosed ? Math.max(0, totalCost - saleAmount) : 0;
+
+      if (!isActive || memberJoinDate > pDate) {
+        excludedProjectsCount += 1;
+        excludedInvestmentsCost += totalCost;
+        excludedProjectPL += realizedPL;
+        return;
+      }
+
+      eligibleProjectsCount += 1;
+      const eligibleShares = getEligibleSharesAtDate(pDate);
+      const ratio = effectiveShares / eligibleShares;
+
+      rawProjectPLShare += realizedPL * ratio;
+      rawActiveProjectAllocation += activeCapital * ratio;
+    });
+  } else {
+    rawProjectPLShare = (input.realizedProjectNetPL || 0) * shareRatio;
+    rawActiveProjectAllocation = (input.activeProjectsCapital || 0) * shareRatio;
+  }
+
+  const myPrincipalEquity = Math.max(0, input.memberPrincipalPaid || 0);
+  const myOwnFinePaid = Math.max(0, input.memberOwnFinePaid || 0);
+  const myTotalCashPaid = myPrincipalEquity + myOwnFinePaid;
+
+  const myFinePoolDividend = Math.round(rawFinePoolDividend);
+  const myInterestDividend = Math.round(rawInterestDividend);
+  const myProjectPLShare = Math.round(rawProjectPLShare);
+  const myExpenseAndFeeShare = Math.round(rawExpenseAndFeeShare);
+  const myNetCommonPoolAdjustment =
+    myFinePoolDividend + myInterestDividend + myProjectPLShare - myExpenseAndFeeShare;
+  const myRawEquityBalance = myPrincipalEquity + myNetCommonPoolAdjustment;
+  const myTotalEquityBalance = Math.max(0, myRawEquityBalance);
+  const myActiveProjectAllocation = Math.round(rawActiveProjectAllocation);
+  const myLiquidEquityBalance = myTotalEquityBalance - myActiveProjectAllocation;
+  const myNetFineImpact = myFinePoolDividend - myOwnFinePaid;
+
+  return {
+    effectiveShares,
+    totalActiveShares: safeActiveShares,
+    shareRatio,
+    myPrincipalEquity,
+    myOwnFinePaid,
+    myTotalCashPaid,
+    myFinePoolDividend,
+    myInterestDividend,
+    myProjectPLShare,
+    myExpenseAndFeeShare,
+    myNetCommonPoolAdjustment,
+    myRawEquityBalance,
+    myTotalEquityBalance,
+    myActiveProjectAllocation,
+    myLiquidEquityBalance,
+    myNetFineImpact,
+    memberJoinDate,
+    isCohortRestricted,
+    eligibleProjectsCount,
+    excludedProjectsCount,
+    excludedInvestmentsCost: Math.round(excludedInvestmentsCost),
+    excludedProjectPL: Math.round(excludedProjectPL),
+    excludedPoolNetAdjustment: Math.round(excludedPoolNetAdjustment),
   };
 }
 

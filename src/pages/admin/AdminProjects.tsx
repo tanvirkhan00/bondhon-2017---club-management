@@ -11,6 +11,7 @@ import {
 } from '../../utils/projectAccounting';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
 import { MetricCard } from '../../components/MetricCard';
+import { ProjectsAnalyticsCharts } from '../../components/AdminPageCharts';
 import { ProjectFormModal } from '../../components/ProjectFormModal';
 import { ProjectDetailModal } from '../../components/ProjectDetailModal';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
@@ -257,6 +258,9 @@ export const AdminProjects: React.FC = () => {
           </span>
         </div>
       </div>
+
+      {/* Digital Charts: Sector Allocation & Cost vs Sale Return */}
+      <ProjectsAnalyticsCharts projects={clubProjects} />
 
       {/* Search & Status Filter Bar */}
       <div className="surface-card p-3.5 rounded-2xl flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">

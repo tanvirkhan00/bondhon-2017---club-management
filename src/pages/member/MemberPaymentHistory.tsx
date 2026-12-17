@@ -1,4 +1,16 @@
 import React, { useState, useMemo } from 'react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+  PieChart,
+  Pie,
+  Cell,
+} from 'recharts';
 import { useClubData } from '../../hooks/useClubData';
 import { FISCAL_YEARS, formatBDT, formatDate, getMonthName, MONTH_NAMES } from '../../utils/formatters';
 import { calculateDueBreakdown } from '../../utils/fineCalculator';
@@ -81,6 +93,37 @@ export const MemberPaymentHistory: React.FC = () => {
     { due: 0, paid: 0, finePaid: 0, outstanding: 0 }
   );
 
+  const chartTimelineData = useMemo(() => {
+    return [...filteredRecords]
+      .sort((a, b) => a.year * 100 + a.month - (b.year * 100 + b.month))
+      .slice(-12)
+      .map((d) => {
+        const bd = calculateDueBreakdown(d, myMemberRecord?.shares_count);
+        return {
+          period: `${getMonthName(d.month).slice(0, 3)} ${String(d.year).slice(-2)}`,
+          Paid: bd.totalPaid,
+          Due: bd.totalOutstanding,
+        };
+      });
+  }, [filteredRecords, myMemberRecord?.shares_count]);
+
+  const channelDonutData = useMemo(() => {
+    const counts = new Map<string, number>();
+    filteredRecords.forEach((d) => {
+      const bd = calculateDueBreakdown(d, myMemberRecord?.shares_count);
+      if (bd.totalPaid > 0) {
+        const m = resolvePaymentMethod(d);
+        counts.set(m, (counts.get(m) || 0) + bd.totalPaid);
+      }
+    });
+    const palette = ['#1D4ED8', '#38BDF8', '#D6AC62', '#10B981', '#8B5CF6'];
+    return Array.from(counts.entries()).map(([name, value], i) => ({
+      name,
+      value,
+      color: palette[i % palette.length],
+    }));
+  }, [filteredRecords, myMemberRecord?.shares_count]);
+
   return (
     <PageTransition className="space-y-6">
       {/* Header */}
@@ -131,6 +174,105 @@ export const MemberPaymentHistory: React.FC = () => {
           icon={AlertCircle}
           accent={filteredBreakdown.outstanding > 0 ? 'rose' : 'sapphire'}
         />
+      </div>
+
+      {/* Digital Payment Trend & Method Breakdown */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-8 surface-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-[#0F1B33] dark:text-white">
+                Monthly Payment &amp; Balance Trend
+              </h2>
+              <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+                Last {chartTimelineData.length} filtered billing periods
+              </p>
+            </div>
+          </div>
+          <div className="h-52">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartTimelineData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" vertical={false} />
+                <XAxis dataKey="period" tick={{ fontSize: 11, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
+                <RechartsTooltip
+                  contentStyle={{
+                    backgroundColor: '#0B1220',
+                    border: '1px solid #233452',
+                    borderRadius: '12px',
+                    fontSize: '12px',
+                    color: '#fff',
+                  }}
+                />
+                <Bar dataKey="Paid" fill="#1D4ED8" radius={[6, 6, 0, 0]} maxBarSize={28} />
+                <Bar dataKey="Due" fill="#E11D48" radius={[6, 6, 0, 0]} maxBarSize={28} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="lg:col-span-4 surface-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 min-w-0">
+          <div>
+            <h2 className="text-sm font-bold text-[#0F1B33] dark:text-white">
+              Payment Channel Mix
+            </h2>
+            <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+              Distribution across bKash, Nagad, Rocket &amp; Bank
+            </p>
+          </div>
+          {channelDonutData.length === 0 ? (
+            <div className="h-44 flex items-center justify-center text-xs text-[#4E5E78] dark:text-[#9BB0CD]">
+              No completed payments in current filter
+            </div>
+          ) : (
+            <div className="grid grid-cols-12 items-center gap-2">
+              <div className="col-span-6 h-40">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={channelDonutData}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={40}
+                      outerRadius={58}
+                      paddingAngle={3}
+                      stroke="none"
+                    >
+                      {channelDonutData.map((c) => (
+                        <Cell key={c.name} fill={c.color} />
+                      ))}
+                    </Pie>
+                    <RechartsTooltip
+                      formatter={(val) => formatBDT(Number(val || 0))}
+                      contentStyle={{
+                        backgroundColor: '#0B1220',
+                        border: '1px solid #233452',
+                        borderRadius: '10px',
+                        fontSize: '12px',
+                        color: '#fff',
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="col-span-6 space-y-1.5 text-xs">
+                {channelDonutData.map((c) => (
+                  <div key={c.name} className="flex items-center justify-between gap-1.5">
+                    <span className="flex items-center gap-1.5 text-[#4E5E78] dark:text-[#9BB0CD] truncate">
+                      <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
+                      <span className="truncate">{c.name}</span>
+                    </span>
+                    <span className="font-mono font-bold text-[#0F1B33] dark:text-white tabular-nums shrink-0">
+                      {formatBDT(c.value)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Filter Toolbar */}

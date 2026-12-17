@@ -26,6 +26,8 @@ import {
   ProjectCategory,
   ProjectExpenseItem,
   ProjectStatus,
+  ShareCohortMember,
+  DatedPoolEvent,
 } from '../types';
 import { getSupabaseClient, isSupabaseConfigured } from '../services/supabase/client';
 import {
@@ -36,6 +38,7 @@ import {
 import { useAuth } from './AuthContext';
 import { MONTH_NAMES, SHORT_MONTH_NAMES, formatBDT, getMonthName } from '../utils/formatters';
 import {
+  buildDatedPoolEvents,
   buildMemberCompleteLedger,
   calculateDueBreakdown,
   computeMemberFinancialSummary,
@@ -919,6 +922,20 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                   paid_months: Number(c.paid_months || 0),
                 }))
               : [],
+            shareCohorts: Array.isArray(raw.shareCohorts)
+              ? (raw.shareCohorts as ShareCohortMember[]).map((sc) => ({
+                  shares_count: Math.max(1, Number(sc.shares_count || 1)),
+                  join_date: String(sc.join_date || '2024-04-01').slice(0, 10),
+                  status: sc.status === 'inactive' ? 'inactive' : 'active',
+                }))
+              : undefined,
+            datedPoolEvents: Array.isArray(raw.datedPoolEvents)
+              ? (raw.datedPoolEvents as DatedPoolEvent[]).map((ev) => ({
+                  event_type: ev.event_type,
+                  event_date: String(ev.event_date || '2024-04-01').slice(0, 10),
+                  amount: Number(ev.amount || 0),
+                }))
+              : undefined,
             updatedAt: new Date().toISOString(),
           };
           setRpcPublicHighlights(normalized);
@@ -2228,6 +2245,16 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       projAgg.bankProjectSales;
     const cashInHandBalance = netClubAvailableBalance - currentBankBalance;
 
+    const shareCohorts: ShareCohortMember[] = members
+      .filter((m) => m.status === 'active')
+      .map((m) => ({
+        id: m.id,
+        shares_count: Math.max(1, Number(m.shares_count || 1)),
+        join_date: (m.join_date || '2024-04-01').slice(0, 10),
+        status: m.status,
+      }));
+    const datedPoolEvents = buildDatedPoolEvents(enrichedDues, bankDeposits, clubExpenses);
+
     return {
       totalPrincipalCollected,
       totalFineCollected,
@@ -2254,6 +2281,8 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       cashInHandBalance,
       topFineContributors,
       topPaymentContributors,
+      shareCohorts,
+      datedPoolEvents,
     };
   }, [enrichedDues, members, bankDeposits, clubExpenses, clubProjects]);
 

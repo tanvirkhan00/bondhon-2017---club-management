@@ -4,10 +4,11 @@ import { useClubData } from '../../hooks/useClubData';
 import { useAuth } from '../../hooks/useAuth';
 import { Member, MemberStatus } from '../../types';
 import { formatBDT, formatDate } from '../../utils/formatters';
-import { computeMemberFinancialSummary, computeMemberShareEquity } from '../../utils/fineCalculator';
+import { computeMemberFinancialSummary, computeDateGatedMemberEquity } from '../../utils/fineCalculator';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
 import { StatusBadge } from '../../components/StatusBadge';
 import { MetricCard } from '../../components/MetricCard';
+import { MemberDirectoryCharts } from '../../components/AdminPageCharts';
 import { Modal } from '../../components/ui/Modal';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import { uploadMemberAvatar } from '../../services/supabase/storage';
@@ -49,6 +50,8 @@ export const AdminMembers: React.FC = () => {
     toggleMemberStatus,
     deleteMember,
     monthlyDues,
+    clubProjects,
+    publicClubHighlights,
     defaultDueAmount,
     totalClubCollected,
     totalClubFineCollected,
@@ -523,6 +526,9 @@ export const AdminMembers: React.FC = () => {
         </div>
       </div>
 
+      {/* Digital Charts: Shareholder Tiers & Paid vs Due */}
+      <MemberDirectoryCharts members={members} monthlyDues={monthlyDues} />
+
       {/* Unified Search, Filter & Sort Toolbar */}
       <div className="surface-card p-3.5 rounded-2xl space-y-3">
         <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
@@ -634,12 +640,16 @@ export const AdminMembers: React.FC = () => {
               const monthlyFee = member.monthly_contribution || shares * defaultDueAmount;
               const totalPaid = (summary?.totalPaid || 0) + (summary?.totalFinePaid || 0);
               const totalDue = summary?.totalOutstanding || 0;
-              const eq = computeMemberShareEquity({
+              const eq = computeDateGatedMemberEquity({
+                memberJoinDate: member.join_date,
                 memberPrincipalPaid: summary?.totalPaid || 0,
                 memberOwnFinePaid: summary?.totalFinePaid || 0,
                 memberShares: shares,
                 memberStatus: member.status,
                 totalActiveShares: Math.max(1, directoryTotals.totalShares),
+                cohorts: members,
+                projects: clubProjects,
+                datedPoolEvents: publicClubHighlights.datedPoolEvents,
                 totalFineCollected: totalClubFineCollected,
                 totalBankInterest,
                 totalClubExpenses,
@@ -747,6 +757,7 @@ export const AdminMembers: React.FC = () => {
                       </span>
                       <span className="text-[10px] font-mono text-[#4E5E78] dark:text-slate-400 tabular-nums block">
                         Cash {formatBDT(totalPaid)}
+                        {eq.isCohortRestricted ? ` · Post ${eq.memberJoinDate.slice(0, 7)}` : ''}
                       </span>
                     </div>
                     <div className="text-right">
@@ -870,12 +881,16 @@ export const AdminMembers: React.FC = () => {
                   const finePaid = summary?.totalFinePaid || 0;
                   const totalPaid = (summary?.totalPaid || 0) + finePaid;
                   const totalDue = summary?.totalOutstanding || 0;
-                  const eq = computeMemberShareEquity({
+                  const eq = computeDateGatedMemberEquity({
+                    memberJoinDate: member.join_date,
                     memberPrincipalPaid: summary?.totalPaid || 0,
                     memberOwnFinePaid: finePaid,
                     memberShares: shares,
                     memberStatus: member.status,
                     totalActiveShares: Math.max(1, directoryTotals.totalShares),
+                    cohorts: members,
+                    projects: clubProjects,
+                    datedPoolEvents: publicClubHighlights.datedPoolEvents,
                     totalFineCollected: totalClubFineCollected,
                     totalBankInterest,
                     totalClubExpenses,
@@ -980,6 +995,12 @@ export const AdminMembers: React.FC = () => {
                         <span className="block text-[11px] font-mono text-[#4E5E78] dark:text-slate-400 tabular-nums">
                           Cash {formatBDT(totalPaid)} · {paidMonths} mo{finePaid > 0 ? ` (+${formatBDT(finePaid)} fine)` : ''}
                         </span>
+                        {eq.isCohortRestricted && (
+                          <span className="block text-[10px] font-mono text-[#D6AC62] tabular-nums">
+                            Cohort since {eq.memberJoinDate}
+                            {eq.excludedProjectsCount > 0 ? ` (${eq.excludedProjectsCount} prior proj. excl.)` : ''}
+                          </span>
+                        )}
                       </td>
 
                       {/* Col 5: Balance Due */}

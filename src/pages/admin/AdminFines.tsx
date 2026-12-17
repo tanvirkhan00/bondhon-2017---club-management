@@ -15,12 +15,13 @@ import {
 import {
   buildMemberCompleteLedger,
   calculateDueBreakdown,
-  computeMemberShareEquity,
+  computeDateGatedMemberEquity,
   FINE_PER_SHARE,
   isAfterMonthDeadline,
   MonthlyDueWithMeta,
 } from '../../utils/fineCalculator';
 import { MetricCard } from '../../components/MetricCard';
+import { FinesAnalyticsCharts } from '../../components/AdminPageCharts';
 import { Modal } from '../../components/ui/Modal';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import {
@@ -42,6 +43,7 @@ export const AdminFines: React.FC = () => {
   const {
     members,
     monthlyDues,
+    clubProjects,
     selectedMonth,
     selectedYear,
     publicClubHighlights,
@@ -182,12 +184,16 @@ export const AdminFines: React.FC = () => {
           if (bd.fineDue > 0 || bd.finePaid > 0) finedMonths += 1;
         });
 
-        const eq = computeMemberShareEquity({
+        const eq = computeDateGatedMemberEquity({
+          memberJoinDate: m.join_date,
           memberPrincipalPaid: principalPaid,
           memberOwnFinePaid: finePaid,
           memberShares: m.shares_count || 1,
           memberStatus: m.status,
           totalActiveShares: totalActiveSharesSafe,
+          cohorts: members,
+          projects: clubProjects,
+          datedPoolEvents: publicClubHighlights.datedPoolEvents,
           totalFineCollected: finePoolTotal,
           totalBankInterest,
           totalClubExpenses,
@@ -225,6 +231,8 @@ export const AdminFines: React.FC = () => {
       );
   }, [
     members,
+    clubProjects,
+    publicClubHighlights.datedPoolEvents,
     allEffectiveDues,
     searchQuery,
     totalActiveSharesSafe,
@@ -452,6 +460,16 @@ export const AdminFines: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Digital Charts: Fine Pool Donut & Member Fine Exposure */}
+      <FinesAnalyticsCharts
+        totalCollected={fineKpis.totalFineCollected}
+        totalPending={fineKpis.totalFinePending}
+        totalWaivedCount={allEffectiveDues.filter((d) => Boolean(d.fine_waived)).length}
+        memberFineRows={memberFineSummaries
+          .map((r) => ({ code: r.member.member_code, Paid: r.finePaid, Pending: r.finePending }))
+          .sort((a, b) => b.Paid + b.Pending - (a.Paid + a.Pending))}
+      />
 
       {/* View Tabs & Filters */}
       <div className="surface-card p-4 rounded-2xl space-y-3">

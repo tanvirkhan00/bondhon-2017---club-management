@@ -1,4 +1,13 @@
 import React, { useMemo, useState } from 'react';
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+} from 'recharts';
 import { useClubData } from '../../hooks/useClubData';
 import { ClubProject, ProjectStatus } from '../../types';
 import { formatBDT, formatDate } from '../../utils/formatters';
@@ -20,6 +29,7 @@ import {
   Eye,
   Search,
   Scale,
+  ShieldCheck,
 } from 'lucide-react';
 
 export const MemberProjects: React.FC = () => {
@@ -56,6 +66,20 @@ export const MemberProjects: React.FC = () => {
       );
     });
   }, [clubProjects, searchQuery, statusFilter]);
+
+  const memberJoinDate = (myMemberRecord?.join_date || '2024-04-01').slice(0, 10);
+
+  const projectChartData = useMemo(() => {
+    return filteredProjects.slice(0, 10).map((p) => {
+      const m = getProjectNetProfitLoss(p);
+      return {
+        name: p.name.length > 14 ? `${p.name.slice(0, 14)}…` : p.name,
+        Cost: m.totalCost,
+        Return: m.saleAmount,
+        NetPL: m.isSettled ? m.netProfitLoss : 0,
+      };
+    });
+  }, [filteredProjects]);
 
   return (
     <PageTransition className="space-y-6">
@@ -192,6 +216,49 @@ export const MemberProjects: React.FC = () => {
           </span>
         </div>
       </div>
+
+      {/* Member Join-Date Cohort Participation Rule + Digital Investment Chart */}
+      {filteredProjects.length > 0 && (
+        <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-[#0F1B33] dark:text-white">
+                Project Cost vs Sale Return Comparison
+              </h2>
+              <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+                Digital performance overview across club ventures
+              </p>
+            </div>
+            {myMemberRecord && (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#0369A1] dark:text-[#38BDF8]">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Your Share Cutoff: {formatDate(memberJoinDate)}</span>
+              </span>
+            )}
+          </div>
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={projectChartData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" vertical={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
+                <RechartsTooltip
+                  formatter={(val) => formatBDT(Number(val || 0))}
+                  contentStyle={{
+                    backgroundColor: '#0B1220',
+                    border: '1px solid #233452',
+                    borderRadius: '12px',
+                    fontSize: '12px',
+                    color: '#fff',
+                  }}
+                />
+                <Bar dataKey="Cost" fill="#D6AC62" radius={[6, 6, 0, 0]} maxBarSize={26} />
+                <Bar dataKey="Return" fill="#10B981" radius={[6, 6, 0, 0]} maxBarSize={26} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
 
       {/* Filter & Search Toolbar */}
       <div className="surface-card p-3.5 rounded-2xl flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useClubData } from '../../hooks/useClubData';
 import { useAuth } from '../../hooks/useAuth';
+import { SettingsDataCharts } from '../../components/AdminPageCharts';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import {
   getSupabaseCredentials,
@@ -104,7 +105,7 @@ export const AdminSettings: React.FC = () => {
   if (!isAdmin) return null;
 
   return (
-    <PageTransition className="space-y-6 max-w-4xl">
+    <PageTransition className="space-y-6 max-w-6xl">
       {/* Header */}
       <div className="pb-4 border-b border-[#DFE6F0] dark:border-[#233452]">
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F1B2E] dark:text-slate-100 flex items-center gap-2.5">
@@ -115,6 +116,15 @@ export const AdminSettings: React.FC = () => {
           Configure monthly contribution rates, contact details, and data backups
         </p>
       </div>
+
+      {/* Digital Charts: Database Footprint */}
+      <SettingsDataCharts
+        membersCount={members.length}
+        duesCount={monthlyDues.length}
+        bankCount={bankDeposits.length}
+        expensesCount={clubExpenses.length}
+        projectsCount={clubProjects.length}
+      />
 
       {/* SECTION 1: Club Contact & Default Contribution */}
       <div className="surface-card rounded-2xl p-6 space-y-4">
