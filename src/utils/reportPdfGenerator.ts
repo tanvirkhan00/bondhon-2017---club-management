@@ -519,8 +519,10 @@ export function downloadPost12thDuesPdf(params: {
       t.member.member_code,
       t.member.full_name,
       t.member.phone || '-',
-      t.allUnpaidMonths.map((m) => m.shortLabel).join(', '),
-      t.allUnpaidMonths.length,
+      t.unpaidInstallmentMonthCount === 0
+        ? `Fine only (${t.allUnpaidMonths.map((m) => m.shortLabel).join(', ')})`
+        : t.principalUnpaidMonths.map((m) => m.shortLabel).join(', '),
+      t.unpaidInstallmentMonthCount === 0 ? 'Fine' : t.unpaidInstallmentMonthCount,
       formatPdfBdt(t.grandPrincipalOutstanding),
       t.grandFineOutstanding > 0 ? formatPdfBdt(t.grandFineOutstanding) : '-',
       formatPdfBdt(t.grandTotalOutstanding),

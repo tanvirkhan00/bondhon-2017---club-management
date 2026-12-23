@@ -650,19 +650,31 @@ export const SendDueReminderModal: React.FC<SendDueReminderModalProps> = ({
                           <span className="font-semibold text-[#0F1B2E] dark:text-[#F3F6FC] truncate">
                             {target.member.full_name}
                           </span>
-                          {target.allUnpaidMonths.length > 1 && (
-                            <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400 tabular-nums shrink-0">
-                              · {target.allUnpaidMonths.length} months
+                          {target.unpaidInstallmentMonthCount === 0 && target.grandFineOutstanding > 0 ? (
+                            <span className="text-[10px] font-bold text-[#92600A] dark:text-[#F0C56E] shrink-0">
+                              · Fine only
                             </span>
-                          )}
+                          ) : target.unpaidInstallmentMonthCount > 1 ? (
+                            <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400 tabular-nums shrink-0">
+                              · {target.unpaidInstallmentMonthCount} mo dues
+                            </span>
+                          ) : null}
                         </div>
 
                         <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] truncate mt-0.5 tabular-nums">
-                          {target.hasPreviousArrears ? (
+                          {target.unpaidInstallmentMonthCount === 0 && target.grandFineOutstanding > 0 ? (
+                            <span>
+                              All installments paid · Late fine due:{' '}
+                              {formatBDT(target.grandFineOutstanding)}
+                            </span>
+                          ) : target.hasPreviousArrears ? (
                             <>
                               <span>
-                                Prev {target.previousMonths.length}m:{' '}
-                                {formatBDT(target.previousPrincipalOutstanding)}
+                                {target.previousPrincipalUnpaidMonths.length > 0
+                                  ? `Prev ${target.previousPrincipalUnpaidMonths.length}m: ${formatBDT(
+                                      target.previousPrincipalOutstanding
+                                    )}`
+                                  : 'Prev installments paid'}
                                 {target.previousFineOutstanding > 0
                                   ? ` + ${formatBDT(target.previousFineOutstanding)} fine`
                                   : ''}

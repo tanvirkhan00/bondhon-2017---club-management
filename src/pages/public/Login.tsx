@@ -190,15 +190,12 @@ export const Login: React.FC = () => {
     const matchedFull = members.find(
       (m) => m.auth_user_id === user.id || (userEmail && m.email?.toLowerCase().trim() === userEmail)
     );
-    const metaCode = String(user.user_metadata?.member_code || '').trim();
-    const matchedPub = publicMembers.find(
-      (p) => (matchedFull && p.id === matchedFull.id) || (metaCode && p.member_code === metaCode)
-    );
+    const matchedPub = publicMembers.find((p) => matchedFull && p.id === matchedFull.id);
     const memberName =
       matchedFull?.full_name ||
       matchedPub?.full_name ||
-      String(user.user_metadata?.full_name || userEmail.split('@')[0] || 'Member');
-    const memberCode = matchedFull?.member_code || matchedPub?.member_code || metaCode || null;
+      String(userEmail.split('@')[0] || 'Member');
+    const memberCode = matchedFull?.member_code || matchedPub?.member_code || null;
 
     logMemberActivity({
       actorUserId: user.id,
@@ -387,21 +384,18 @@ export const Login: React.FC = () => {
       if (res.user?.id) {
         sessionStorage.setItem(`bondhon_login_notified:${res.user.id}`, '1');
       }
-      if (res.role !== 'admin' && userEmail !== 'kmtanvir1111@gmail.com') {
+      if (res.role !== 'admin') {
         const matchedFull = members.find(
           (m) =>
             (res.user?.id && m.auth_user_id === res.user.id) ||
             (m.email && m.email.toLowerCase().trim() === userEmail)
         );
-        const metaCode = String(res.user?.user_metadata?.member_code || '').trim();
-        const matchedPub = publicMembers.find(
-          (p) => (matchedFull && p.id === matchedFull.id) || (metaCode && p.member_code === metaCode)
-        );
+        const matchedPub = publicMembers.find((p) => matchedFull && p.id === matchedFull.id);
         const memberName =
           matchedFull?.full_name ||
           matchedPub?.full_name ||
-          String(res.user?.user_metadata?.full_name || userEmail.split('@')[0] || 'Member');
-        const memberCode = matchedFull?.member_code || matchedPub?.member_code || metaCode || null;
+          String(userEmail.split('@')[0] || 'Member');
+        const memberCode = matchedFull?.member_code || matchedPub?.member_code || null;
 
         await logMemberActivity({
           actorUserId: res.user?.id || null,
@@ -416,7 +410,7 @@ export const Login: React.FC = () => {
       }
       markWelcomePreloaderPending();
       const targetPath =
-        res.role === 'admin' || res.role === 'viewer' || userEmail === 'kmtanvir1111@gmail.com'
+        res.role === 'admin' || res.role === 'viewer'
           ? '/admin/dashboard'
           : '/member/profile';
       setTimeout(() => navigate(targetPath), 650);
@@ -493,10 +487,10 @@ export const Login: React.FC = () => {
     e.preventDefault();
     setRecoveryFeedback(null);
 
-    if (newPassword.length < 6) {
+    if (newPassword.length < 8) {
       setRecoveryFeedback({
         type: 'error',
-        text: 'নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
+        text: 'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।',
       });
       return;
     }
@@ -538,7 +532,7 @@ export const Login: React.FC = () => {
 
       markWelcomePreloaderPending();
       const targetPath =
-        res.role === 'admin' || res.role === 'viewer' || recoveryEmail === 'kmtanvir1111@gmail.com'
+        res.role === 'admin' || res.role === 'viewer'
           ? '/admin/dashboard'
           : '/member/profile';
       setTimeout(() => navigate(targetPath), 950);
@@ -1254,9 +1248,9 @@ export const Login: React.FC = () => {
                         id="recovery-new-password"
                         type={showNewPassword ? 'text' : 'password'}
                         required
-                        minLength={6}
+                        minLength={8}
                         autoComplete="new-password"
-                        placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
+                        placeholder="কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড"
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         className={`${inputBaseClass} pr-11`}
@@ -1285,7 +1279,7 @@ export const Login: React.FC = () => {
                         id="recovery-confirm-password"
                         type={showNewPassword ? 'text' : 'password'}
                         required
-                        minLength={6}
+                        minLength={8}
                         autoComplete="new-password"
                         placeholder="পুনরায় নতুন পাসওয়ার্ড লিখুন"
                         value={confirmNewPassword}

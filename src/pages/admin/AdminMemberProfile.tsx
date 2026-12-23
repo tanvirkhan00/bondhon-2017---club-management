@@ -19,6 +19,7 @@ import { PageTransition } from '../../components/ui/MotionPrimitives';
 import { RecordPaymentModal } from '../../components/RecordPaymentModal';
 import { EditPaymentModal } from '../../components/EditPaymentModal';
 import { PaymentReceiptModal } from '../../components/PaymentReceiptModal';
+import { MemberDocumentsCard } from '../../components/MemberDocumentsCard';
 import {
   ArrowLeft,
   Edit2,
@@ -591,6 +592,17 @@ export const AdminMemberProfile: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {/* Private Member Documents & Filled Join Form Vault (Admin Only — strict PII protection) */}
+      {canEditAdmin && (
+        <div className="surface-card rounded-2xl p-5 sm:p-6">
+          <MemberDocumentsCard
+            memberId={member.id}
+            memberName={member.full_name}
+            uploadedBy={profile?.id || null}
+          />
+        </div>
+      )}
 
       {/* Admin-only Record & Edit Payment Modals */}
       {canEditAdmin && (

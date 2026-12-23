@@ -19,6 +19,7 @@ export const PublicLayout: React.FC = () => {
     ? [
         { to: '/', label: 'Home' },
         { to: '/members', label: 'Member Directory' },
+        { to: '/constitution', label: 'গঠনতন্ত্র' },
       ]
     : [];
 
@@ -228,6 +229,7 @@ export const PublicLayout: React.FC = () => {
                   <li><Link to="/" className="hover:text-white transition-colors">Home</Link></li>
                   <li><Link to="/members" className="hover:text-white transition-colors">Member Directory</Link></li>
                   <li><Link to="/member/projects" className="hover:text-white transition-colors">Our Projects</Link></li>
+                  <li><Link to="/constitution" className="hover:text-white transition-colors">গঠনতন্ত্র (Constitution)</Link></li>
                 </ul>
               </div>
 
@@ -265,7 +267,15 @@ export const PublicLayout: React.FC = () => {
         <footer className="border-t border-[#DFE6F0] dark:border-[#233452] bg-white/80 dark:bg-[#111B2E]/80 py-5 print:hidden">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#4E5E78] dark:text-[#9BB0CD]">
             <span>© {new Date().getFullYear()} Bondhon 2017 · বন্ধুত্ব সমবায় সমিতি</span>
-            <span className="font-mono text-[11px]">Private Member Workspace</span>
+            <div className="flex items-center gap-4">
+              <Link
+                to="/constitution"
+                className="font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline"
+              >
+                গঠনতন্ত্র (Constitution)
+              </Link>
+              <span className="font-mono text-[11px]">Private Member Workspace</span>
+            </div>
           </div>
         </footer>
       )}

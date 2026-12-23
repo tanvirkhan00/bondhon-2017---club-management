@@ -347,3 +347,46 @@ export interface PublicClubHighlights {
   updatedAt?: string;
 }
 
+export type AuditLogAction =
+  | 'INSERT'
+  | 'UPDATE'
+  | 'DELETE'
+  | 'INVITE'
+  | 'ROLE_CHANGE'
+  | 'SECURITY';
+
+export interface AuditLogEntry {
+  id: string;
+  actor_user_id?: string | null;
+  actor_email?: string | null;
+  actor_role?: string | null;
+  action: AuditLogAction;
+  entity_type: string;
+  entity_id?: string | null;
+  summary: string;
+  old_values?: Record<string, unknown> | null;
+  new_values?: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export type MemberDocumentType =
+  | 'join_form'
+  | 'join_form_page1'
+  | 'join_form_page2'
+  | 'nid'
+  | 'other';
+
+export interface MemberDocument {
+  id: string;
+  member_id: string;
+  doc_type: MemberDocumentType;
+  title: string;
+  file_path: string;
+  file_name: string;
+  mime_type: string;
+  file_size: number;
+  uploaded_by?: string | null;
+  created_at: string;
+  signed_url?: string | null;
+  is_local?: boolean;
+}

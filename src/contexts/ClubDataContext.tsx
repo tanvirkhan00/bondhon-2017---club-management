@@ -28,6 +28,8 @@ import {
   ProjectStatus,
   ShareCohortMember,
   DatedPoolEvent,
+  AuditLogAction,
+  AuditLogEntry,
 } from '../types';
 import { getSupabaseClient, isSupabaseConfigured } from '../services/supabase/client';
 import {
@@ -136,6 +138,8 @@ interface ClubDataContextType {
   setDefaultDueAmount: (amount: number) => void;
   refreshData: () => Promise<void>;
   refreshNotifications: () => Promise<void>;
+  auditLogs: AuditLogEntry[];
+  refreshAuditLogs: () => Promise<void>;
 
   // Member self-service helpers
   linkMyMemberAccount: (memberCode: string) => Promise<{ success: boolean; error?: string }>;
@@ -337,6 +341,7 @@ const CLUB_EXPENSES_STORAGE_KEY = 'bondhon_local_club_expenses_v1';
 const CLUB_PROJECTS_STORAGE_KEY = 'bondhon_local_club_projects_v1';
 const PUBLIC_HIGHLIGHTS_CACHE_KEY = 'bondhon_public_highlights_v1';
 const PROOF_LINKS_STORAGE_KEY = 'bondhon_proof_links_v1';
+const AUDIT_LOGS_STORAGE_KEY = 'bondhon_local_audit_logs_v1';
 
 const readProofLinksMap = (): Record<string, string> => {
   try {
@@ -581,6 +586,17 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [supabaseBankAvailable, setSupabaseBankAvailable] = useState<boolean>(false);
   const [supabaseExpensesAvailable, setSupabaseExpensesAvailable] = useState<boolean>(false);
   const [supabaseProjectsAvailable, setSupabaseProjectsAvailable] = useState<boolean>(false);
+  const [supabaseAuditLogsAvailable, setSupabaseAuditLogsAvailable] = useState<boolean>(false);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>(() => {
+    try {
+      const saved = localStorage.getItem(AUDIT_LOGS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed as AuditLogEntry[];
+      }
+    } catch { /* ignore */ }
+    return [];
+  });
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const syncedBirthdayKeysRef = useRef<Set<string>>(new Set());
@@ -1026,6 +1042,21 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         } catch {
           // keep local clubExpenses fallback
         }
+
+        try {
+          const { data: auditData, error: auditErr } = await client
+            .from('audit_logs')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(200);
+
+          if (!auditErr && Array.isArray(auditData)) {
+            setSupabaseAuditLogsAvailable(true);
+            setAuditLogs(auditData as AuditLogEntry[]);
+          }
+        } catch {
+          // keep local auditLogs fallback if migration hasn't run yet
+        }
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -1110,80 +1141,105 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
   }, [bankDeposits, proofLinksMap]);
 
-  // Active Member Private Record (strict matching — never exposes another member's data)
+  // Active Member Private Record (strict matching — never trusts mutable metadata or fuzzy names)
   const myMemberRecord = useMemo<Member | null>(() => {
-    if (!user && !profile) return null;
+    if (!user) return null;
 
-    const userEmail = (user?.email || '').toLowerCase().trim();
-    const metaCode = (user?.user_metadata?.member_code || '').toUpperCase().trim();
+    // 1. Primary authoritative match: verified auth_user_id
+    let matched = members.find((m) => m.auth_user_id === user.id);
 
-    // 1. Match by auth_user_id
-    let matched = members.find(m => user && m.auth_user_id === user.id);
-
-    // 2. Match by registered email
+    // 2. Fallback only when member has a matching registered email
+    const userEmail = (user.email || '').toLowerCase().trim();
     if (!matched && userEmail) {
-      matched = members.find(m => m.email && m.email.toLowerCase().trim() === userEmail);
-    }
-
-    // 3. Match by member_code in Supabase Auth metadata
-    if (!matched && metaCode) {
-      matched = members.find(m => m.member_code.toUpperCase() === metaCode);
-    }
-
-    // 4. Known treasurer admin account
-    if (!matched && userEmail === 'kmtanvir1111@gmail.com') {
-      matched = members.find(m => m.member_code === 'BND-007');
-    }
-
-    // 5. Exact full_name match
-    if (!matched && profile?.full_name) {
-      const pName = profile.full_name.toLowerCase().trim();
-      matched = members.find(m => m.full_name.toLowerCase().trim() === pName);
+      matched = members.find((m) => m.email && m.email.toLowerCase().trim() === userEmail);
     }
 
     return matched || null;
-  }, [members, user, profile]);
+  }, [members, user]);
 
-  // Allow an authenticated member to link their own member_code to their profile
-  const linkMyMemberAccount = async (memberCode: string) => {
+  // Verified server-side account linking (never trusts client-supplied member_code hijacking)
+  const linkMyMemberAccount = async (_memberCode: string) => {
     if (!user) {
       return { success: false, error: 'অনুগ্রহ করে আগে লগইন করুন।' };
     }
 
-    const codeUpper = memberCode.toUpperCase().trim();
-    const target = members.find(m => m.member_code.toUpperCase() === codeUpper);
-    if (!target) {
-      return { success: false, error: 'সঠিক সদস্য কোড নির্বাচন করুন।' };
-    }
-
     const client = getSupabaseClient();
-    if (client) {
-      try {
-        await client.auth.updateUser({
-          data: {
-            full_name: target.full_name,
-            member_code: target.member_code,
-          },
-        });
-      } catch {
-        // continue to local update
-      }
+    if (!client) {
+      return { success: false, error: 'ডাটাবেজ সংযোগ পাওয়া যায়নি।' };
     }
 
-    setMembers(prev =>
-      prev.map(m =>
-        m.member_code.toUpperCase() === codeUpper
-          ? {
-              ...m,
-              auth_user_id: user.id,
-              email: m.email || user.email || null,
-            }
-          : m
-      )
-    );
-
-    return { success: true };
+    try {
+      const { data: linkedId, error: rpcErr } = await client.rpc('link_my_member_by_auth');
+      if (rpcErr || !linkedId) {
+        return {
+          success: false,
+          error: 'আপনার ভেরিফাইড ইমেইলের সাথে কোনো সদস্য অ্যাকাউন্ট মেলেনি। কোষাধ্যক্ষের সাথে যোগাযোগ করুন।',
+        };
+      }
+      await loadSupabaseData();
+      return { success: true };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return { success: false, error: msg };
+    }
   };
+
+  const refreshAuditLogs = useCallback(async () => {
+    if (!canAccessAdmin) return;
+    const client = getSupabaseClient();
+    if (!client) return;
+    try {
+      const { data: auditData, error: auditErr } = await client
+        .from('audit_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (!auditErr && Array.isArray(auditData)) {
+        setSupabaseAuditLogsAvailable(true);
+        setAuditLogs(auditData as AuditLogEntry[]);
+      }
+    } catch {
+      // keep existing logs
+    }
+  }, [canAccessAdmin]);
+
+  const appendLocalAuditLog = useCallback(
+    (entry: {
+      action: AuditLogAction;
+      entity_type: string;
+      entity_id?: string | null;
+      summary: string;
+      old_values?: Record<string, unknown> | null;
+      new_values?: Record<string, unknown> | null;
+    }) => {
+      if (supabaseAuditLogsAvailable) {
+        // When live DB triggers are active, refresh from authoritative audit_logs table
+        void refreshAuditLogs();
+        return;
+      }
+      const nextItem: AuditLogEntry = {
+        id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        actor_user_id: user?.id || null,
+        actor_email: user?.email || null,
+        actor_role: isAdmin ? 'admin' : 'member',
+        action: entry.action,
+        entity_type: entry.entity_type,
+        entity_id: entry.entity_id || null,
+        summary: entry.summary,
+        old_values: entry.old_values || null,
+        new_values: entry.new_values || null,
+        created_at: new Date().toISOString(),
+      };
+      setAuditLogs((prev) => {
+        const updated = [nextItem, ...prev].slice(0, 200);
+        try {
+          localStorage.setItem(AUDIT_LOGS_STORAGE_KEY, JSON.stringify(updated));
+        } catch { /* ignore */ }
+        return updated;
+      });
+    },
+    [supabaseAuditLogsAvailable, refreshAuditLogs, user?.id, user?.email, isAdmin]
+  );
 
   // Authenticated Safe Directory (strips private DOB/birth year/father/fees; resolves contact phone for authenticated WhatsApp wishes)
   const memberDirectory = useMemo<AuthenticatedMemberDirectoryItem[]>(() => {
@@ -2509,13 +2565,29 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return { success: false, error: 'Unauthorized: Only Admins can delete members.' };
     }
 
+    const target = members.find(m => m.id === id);
+    const hasFinancialHistory = monthlyDues.some(d => d.member_id === id);
+    if (hasFinancialHistory) {
+      return {
+        success: false,
+        error:
+          'Cannot delete a member who has payment or dues history. Please deactivate the member instead to preserve historical financial records.',
+      };
+    }
+
     const client = getSupabaseClient();
     if (supabaseSyncedMembers && client) {
       try {
         const { error: delErr } = await client.from('members').delete().eq('id', id);
         if (delErr) throw delErr;
         setMembers(prev => prev.filter(m => m.id !== id));
-        setMonthlyDues(prev => prev.filter(d => d.member_id !== id));
+        appendLocalAuditLog({
+          action: 'DELETE',
+          entity_type: 'members',
+          entity_id: id,
+          summary: `Deleted member ${target?.full_name || id} (${target?.member_code || 'N/A'})`,
+          old_values: target ? { member_code: target.member_code, full_name: target.full_name } : null,
+        });
         return { success: true };
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -2524,7 +2596,13 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     setMembers(prev => prev.filter(m => m.id !== id));
-    setMonthlyDues(prev => prev.filter(d => d.member_id !== id));
+    appendLocalAuditLog({
+      action: 'DELETE',
+      entity_type: 'members',
+      entity_id: id,
+      summary: `Deleted member ${target?.full_name || id} (${target?.member_code || 'N/A'})`,
+      old_values: target ? { member_code: target.member_code, full_name: target.full_name } : null,
+    });
     return { success: true };
   };
 
@@ -2537,9 +2615,23 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return { success: false, error: 'Unauthorized: Only Admins can generate monthly dues.' };
     }
 
-    const activeMembers = members.filter(m => m.status === 'active');
+    if (!Number.isInteger(month) || month < 1 || month > 12) {
+      return { success: false, error: 'Invalid billing month (must be 1–12).' };
+    }
+    if (!Number.isInteger(year) || year < 2017 || year > 2100) {
+      return { success: false, error: 'Invalid billing year (must be 2017–2100).' };
+    }
+
+    const periodEnd = new Date(year, month, 0);
+    const periodEndIso = `${periodEnd.getFullYear()}-${String(periodEnd.getMonth() + 1).padStart(2, '0')}-${String(periodEnd.getDate()).padStart(2, '0')}`;
+
+    const activeMembers = members.filter((m) => {
+      if (m.status !== 'active') return false;
+      const joinIso = String(m.join_date || '2024-04-01').slice(0, 10);
+      return joinIso <= periodEndIso;
+    });
     if (activeMembers.length === 0) {
-      return { success: false, error: 'No active members found to generate dues for.' };
+      return { success: false, error: 'No eligible active members found for this billing period.' };
     }
 
     const existing = monthlyDues.filter(d => d.month === month && d.year === year);
@@ -2781,6 +2873,15 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (!isAdmin) {
       return { success: false, error: 'Unauthorized: Only Admins can record payments.' };
     }
+    if (!Number.isInteger(params.month) || params.month < 1 || params.month > 12) {
+      return { success: false, error: 'Invalid billing month.' };
+    }
+    if (!Number.isFinite(Number(params.amountPaid)) || Number(params.amountPaid) < 0) {
+      return { success: false, error: 'Payment amount cannot be negative.' };
+    }
+    if (params.finePaid !== undefined && (!Number.isFinite(Number(params.finePaid)) || Number(params.finePaid) < 0)) {
+      return { success: false, error: 'Fine amount cannot be negative.' };
+    }
 
     const targetMember = members.find(m => m.id === params.memberId);
     if (!targetMember) {
@@ -2934,6 +3035,14 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             totalPaid: finalPaid + finePaidVal,
           });
         }
+
+        appendLocalAuditLog({
+          action: existingDue ? 'UPDATE' : 'INSERT',
+          entity_type: 'monthly_dues',
+          entity_id: updated.id,
+          summary: `Recorded payment for ${targetMember.full_name} (${params.month}/${params.year}): ৳${finalPaid + finePaidVal}`,
+          new_values: { member_code: targetMember.member_code, month: params.month, year: params.year, amount_paid: finalPaid, fine_paid: finePaidVal, status },
+        });
 
         return { success: true, due: updated };
       } catch (err: unknown) {
@@ -3317,12 +3426,20 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return { success: false, error: 'Unauthorized: Only Admins can delete financial records.' };
     }
 
+    const target = monthlyDues.find(d => d.id === dueId);
     const client = getSupabaseClient();
     if (supabaseSyncedMembers && client) {
       try {
         const { error: delErr } = await client.from('monthly_dues').delete().eq('id', dueId);
         if (delErr) throw delErr;
         setMonthlyDues(prev => prev.filter(d => d.id !== dueId));
+        appendLocalAuditLog({
+          action: 'DELETE',
+          entity_type: 'monthly_dues',
+          entity_id: dueId,
+          summary: `Deleted due record (${target?.month}/${target?.year})`,
+          old_values: target ? { member_id: target.member_id, amount_paid: target.amount_paid, fine_paid: target.fine_paid } : null,
+        });
         return { success: true };
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -3331,6 +3448,13 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     setMonthlyDues(prev => prev.filter(d => d.id !== dueId));
+    appendLocalAuditLog({
+      action: 'DELETE',
+      entity_type: 'monthly_dues',
+      entity_id: dueId,
+      summary: `Deleted due record (${target?.month}/${target?.year})`,
+      old_values: target ? { member_id: target.member_id, amount_paid: target.amount_paid, fine_paid: target.fine_paid } : null,
+    });
     return { success: true };
   };
 
@@ -4262,6 +4386,8 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setDefaultDueAmount,
       refreshData: loadSupabaseData,
       refreshNotifications,
+      auditLogs,
+      refreshAuditLogs,
       linkMyMemberAccount,
       updateMyContactPhone,
       updateMyMemberProfile,
@@ -4345,6 +4471,8 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       monthSummaries,
       loadSupabaseData,
       refreshNotifications,
+      auditLogs,
+      refreshAuditLogs,
       logMemberActivity,
       sendUnpaidDueReminders,
       isAdmin,

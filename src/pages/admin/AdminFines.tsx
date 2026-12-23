@@ -21,6 +21,7 @@ import {
   MonthlyDueWithMeta,
 } from '../../utils/fineCalculator';
 import { MetricCard } from '../../components/MetricCard';
+import { downloadCsv } from '../../utils/csvExport';
 import { FinesAnalyticsCharts } from '../../components/AdminPageCharts';
 import { Modal } from '../../components/ui/Modal';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
@@ -35,6 +36,7 @@ import {
   Ban,
   Banknote,
   Clock,
+  Download,
 } from 'lucide-react';
 
 type FineFilterStatus = 'all' | 'pending' | 'paid' | 'waived';
@@ -373,6 +375,24 @@ export const AdminFines: React.FC = () => {
 
   const selectedFormMember = members.find((m) => m.id === formMemberId);
 
+  const handleExportCsv = () => {
+    downloadCsv(
+      `Bondhon_2017_Fines_Ledger_${new Date().toISOString().substring(0, 10)}.csv`,
+      ['Month', 'Year', 'Member Code', 'Member Name', 'Fine Due', 'Fine Paid', 'Fine Pending', 'Fine Waived', 'Principal Pending'],
+      fineRows.map(({ due, member, breakdown }) => [
+        getMonthName(due.month),
+        due.year,
+        member?.member_code || '',
+        member?.full_name || '',
+        breakdown.fineDue,
+        breakdown.finePaid,
+        breakdown.fineOutstanding,
+        due.fine_waived ? 'Yes' : 'No',
+        breakdown.principalOutstanding,
+      ])
+    );
+  };
+
   return (
     <PageTransition className="space-y-6">
       {/* Header */}
@@ -387,16 +407,27 @@ export const AdminFines: React.FC = () => {
           </p>
         </div>
 
-        {canEditAdmin && (
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
           <button
             type="button"
-            onClick={() => openEntryModal()}
-            className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl shadow-xs transition-colors cursor-pointer self-start sm:self-auto shrink-0 whitespace-nowrap"
+            onClick={handleExportCsv}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
           >
-            <PlusCircle className="w-4 h-4" />
-            <span>Clear Fine / Due</span>
+            <Download className="w-3.5 h-3.5 text-[#D6AC62]" />
+            <span>Export CSV</span>
           </button>
-        )}
+
+          {canEditAdmin && (
+            <button
+              type="button"
+              onClick={() => openEntryModal()}
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Clear Fine / Due</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* KPI Strip */}

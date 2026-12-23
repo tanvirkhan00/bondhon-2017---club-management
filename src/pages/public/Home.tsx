@@ -31,6 +31,7 @@ import {
   Info,
   Briefcase,
   Eye,
+  BookOpen,
 } from 'lucide-react';
 import crestImage from '../../assets/images/bondhon_club_crest_1793703027252.jpg';
 import { BirthdayCelebrationCard } from '../../components/BirthdayCelebrationCard';
@@ -108,7 +109,7 @@ export const Home: React.FC = () => {
                 এটি নিবন্ধিত সদস্যদের জন্য নির্ধারিত সুরক্ষিত ডিজিটাল ওয়ার্কস্পেস। সম্পূর্ণ তহবিল, প্রজেক্ট এবং ব্যক্তিগত হিসাব দেখতে অনুগ্রহ করে সাইন ইন করুন।
               </p>
 
-              <div className="pt-2">
+              <div className="pt-2 flex flex-wrap items-center gap-3">
                 <Link
                   to="/login"
                   className="inline-flex items-center justify-center gap-2.5 px-7 py-3.5 text-sm font-bold rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white shadow-sm hover:shadow-md transition-all group whitespace-nowrap shrink-0"
@@ -116,6 +117,14 @@ export const Home: React.FC = () => {
                   <Lock className="w-4 h-4 text-[#D6AC62]" />
                   <span>সদস্য লগইন করুন</span>
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </Link>
+
+                <Link
+                  to="/constitution"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3.5 text-sm font-semibold rounded-xl bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:border-[#1D4ED8] text-[#0F1B33] dark:text-slate-100 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <BookOpen className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                  <span>গঠনতন্ত্র পড়ুন</span>
                 </Link>
               </div>
 
@@ -889,6 +898,17 @@ export const Home: React.FC = () => {
                 সকল জমার হিসাব ক্লাবের সুরক্ষিত পোর্টালে রিয়েলটাইমে সংরক্ষিত থাকে, যা প্রত্যেক সদস্য ব্যক্তিগত আইডি দিয়ে লগইন করে যাচাই করতে পারেন।
               </p>
             </div>
+          </div>
+
+          <div className="pt-2 flex justify-center">
+            <Link
+              to="/constitution"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs sm:text-sm font-bold transition-colors shadow-xs"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>সম্পূর্ণ গঠনতন্ত্র ও ১১টি নিয়ম পড়ুন</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
         </div>
       </RevealSection>

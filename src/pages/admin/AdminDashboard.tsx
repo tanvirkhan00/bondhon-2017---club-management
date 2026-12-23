@@ -513,6 +513,33 @@ export const AdminDashboard: React.FC = () => {
         </div>
       </header>
 
+      {(currentBankBalance < 0 || cashInHandBalance < 0 || netClubAvailableBalance < 0) && (
+        <div
+          role="alert"
+          className="rounded-xl bg-rose-500/12 border border-rose-500/35 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-200"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <div>
+              <strong className="font-bold text-rose-300 block">
+                Financial Reconciliation Warning
+              </strong>
+              <span>
+                Negative balance detected (Bank: {formatBDT(currentBankBalance)} · Cash in Hand:{' '}
+                {formatBDT(cashInHandBalance)} · Net Club: {formatBDT(netClubAvailableBalance)}).
+                Review bank deposits, withdrawals, expenses, or project funding sources to reconcile.
+              </span>
+            </div>
+          </div>
+          <Link
+            to="/admin/treasury"
+            className="text-xs font-bold text-rose-300 underline hover:text-white whitespace-nowrap shrink-0"
+          >
+            Inspect Treasury →
+          </Link>
+        </div>
+      )}
+
       {/* 2. FINANCIAL KPI SNAPSHOT */}
       <section className="space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">

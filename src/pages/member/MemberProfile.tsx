@@ -28,6 +28,7 @@ import { MemberUpcomingBirthdayCard } from '../../components/MemberUpcomingBirth
 import { MemberAnalyticsChart } from '../../components/MemberAnalyticsChart';
 import { PaymentReceiptModal } from '../../components/PaymentReceiptModal';
 import { ProofImageModal, ProofImagePreviewTarget } from '../../components/ProofImageModal';
+import { MemberDocumentsCard } from '../../components/MemberDocumentsCard';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import {
   buildPaymentReceiptPayload,
@@ -844,7 +845,7 @@ export const MemberProfile: React.FC = () => {
               [
                 { id: 'billing', label: 'Recent Billing' },
                 { id: 'insights', label: `Analytics & Notices (${announcements.length})` },
-                { id: 'profile', label: 'Profile Settings' },
+                { id: 'profile', label: 'Profile & Docs' },
                 { id: 'security', label: 'Password & Message Admin' },
               ] as const
             ).map((tab) => (
@@ -1047,106 +1048,117 @@ export const MemberProfile: React.FC = () => {
           )}
 
           {activeTab === 'profile' && (
-            <form onSubmit={handleUpdatePersonalProfile} className="p-4 sm:p-6 space-y-4 text-xs">
-              <div>
-                <h3 className="text-sm font-extrabold text-[#0F1B33] dark:text-white">
-                  Update Personal Contact &amp; Social Info
-                </h3>
-                <p className="text-xs text-[#4E5E78] dark:text-[#9BB0CD] mt-0.5">
-                  Phone, Blood Group &amp; Facebook ID appear on the club directory. Birth date remains private.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="p-4 sm:p-6 space-y-6">
+              <form onSubmit={handleUpdatePersonalProfile} className="space-y-4 text-xs">
                 <div>
-                  <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5">
-                    Phone Number
-                  </label>
-                  <input
-                    type="tel"
-                    value={phoneInput}
-                    onChange={(e) => setPhoneInput(e.target.value)}
-                    placeholder="+880 17XX-XXXXXX"
-                    className="w-full px-3.5 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
-                  />
+                  <h3 className="text-sm font-extrabold text-[#0F1B33] dark:text-white">
+                    Update Personal Contact &amp; Social Info
+                  </h3>
+                  <p className="text-xs text-[#4E5E78] dark:text-[#9BB0CD] mt-0.5">
+                    Phone, Blood Group &amp; Facebook ID appear on the club directory. Birth date remains private.
+                  </p>
                 </div>
 
-                <div>
-                  <label className="font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
-                    <Droplets className="w-3.5 h-3.5 text-rose-500" />
-                    <span>Blood Group (Public)</span>
-                  </label>
-                  <select
-                    value={bloodGroupInput}
-                    onChange={(e) => setBloodGroupInput(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5">
+                      Phone Number
+                    </label>
+                    <input
+                      type="tel"
+                      value={phoneInput}
+                      onChange={(e) => setPhoneInput(e.target.value)}
+                      placeholder="+880 17XX-XXXXXX"
+                      className="w-full px-3.5 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
+                      <Droplets className="w-3.5 h-3.5 text-rose-500" />
+                      <span>Blood Group (Public)</span>
+                    </label>
+                    <select
+                      value={bloodGroupInput}
+                      onChange={(e) => setBloodGroupInput(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
+                    >
+                      <option value="">Not specified</option>
+                      {BLOOD_GROUPS.map((bg) => (
+                        <option key={bg} value={bg}>
+                          {bg}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
+                      <Facebook className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#60A5FA]" />
+                      <span>Facebook ID / Profile Link</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={facebookInput}
+                      onChange={(e) => setFacebookInput(e.target.value)}
+                      placeholder="e.g. tanvir.khan or URL"
+                      className="w-full px-3.5 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 text-[#D6AC62]" />
+                      <span>Date of Birth (Private)</span>
+                    </label>
+                    <input
+                      type="date"
+                      value={dobInput}
+                      onChange={(e) => setDobInput(e.target.value)}
+                      className="w-full px-3.5 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                    />
+                  </div>
+                </div>
+
+                {profileFeedback && (
+                  <div
+                    className={`p-3 rounded-xl text-xs flex items-start gap-2 ${
+                      profileFeedback.type === 'success'
+                        ? 'bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] border border-[#1D4ED8]/25'
+                        : 'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300'
+                    }`}
                   >
-                    <option value="">Not specified</option>
-                    {BLOOD_GROUPS.map((bg) => (
-                      <option key={bg} value={bg}>
-                        {bg}
-                      </option>
-                    ))}
-                  </select>
+                    {profileFeedback.type === 'success' ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    )}
+                    <span>{profileFeedback.text}</span>
+                  </div>
+                )}
+
+                <div className="pt-1 flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={profileSaving}
+                    className="w-full sm:w-auto min-h-[42px] px-5 py-2.5 bg-[#0F1B33] hover:bg-[#18294A] dark:bg-[#1D4ED8] dark:hover:bg-[#1E40AF] text-white font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50 transition-colors whitespace-nowrap"
+                  >
+                    {profileSaving ? 'Saving Profile...' : 'Save Personal Info'}
+                  </button>
                 </div>
+              </form>
+
+              <div className="pt-6 border-t border-[#DFE6F0] dark:border-[#233452]">
+                <MemberDocumentsCard
+                  memberId={myMemberRecord.id}
+                  memberName={myMemberRecord.full_name}
+                  uploadedBy={user?.id || null}
+                  readOnly
+                />
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
-                    <Facebook className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#60A5FA]" />
-                    <span>Facebook ID / Profile Link</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={facebookInput}
-                    onChange={(e) => setFacebookInput(e.target.value)}
-                    placeholder="e.g. tanvir.khan or URL"
-                    className="w-full px-3.5 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
-                  />
-                </div>
-
-                <div>
-                  <label className="font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
-                    <Lock className="w-3.5 h-3.5 text-[#D6AC62]" />
-                    <span>Date of Birth (Private)</span>
-                  </label>
-                  <input
-                    type="date"
-                    value={dobInput}
-                    onChange={(e) => setDobInput(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
-                  />
-                </div>
-              </div>
-
-              {profileFeedback && (
-                <div
-                  className={`p-3 rounded-xl text-xs flex items-start gap-2 ${
-                    profileFeedback.type === 'success'
-                      ? 'bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] border border-[#1D4ED8]/25'
-                      : 'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300'
-                  }`}
-                >
-                  {profileFeedback.type === 'success' ? (
-                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                  ) : (
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  )}
-                  <span>{profileFeedback.text}</span>
-                </div>
-              )}
-
-              <div className="pt-1 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={profileSaving}
-                  className="w-full sm:w-auto min-h-[42px] px-5 py-2.5 bg-[#0F1B33] hover:bg-[#18294A] dark:bg-[#1D4ED8] dark:hover:bg-[#1E40AF] text-white font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50 transition-colors whitespace-nowrap"
-                >
-                  {profileSaving ? 'Saving Profile...' : 'Save Personal Info'}
-                </button>
-              </div>
-            </form>
+            </div>
           )}
 
           {activeTab === 'security' && (

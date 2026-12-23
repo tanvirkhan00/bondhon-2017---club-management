@@ -6,6 +6,7 @@ import { Member, MemberStatus } from '../../types';
 import { formatBDT, formatDate } from '../../utils/formatters';
 import { computeMemberFinancialSummary, computeDateGatedMemberEquity } from '../../utils/fineCalculator';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
+import { downloadCsv } from '../../utils/csvExport';
 import { StatusBadge } from '../../components/StatusBadge';
 import { MetricCard } from '../../components/MetricCard';
 import { MemberDirectoryCharts } from '../../components/AdminPageCharts';
@@ -36,7 +37,9 @@ import {
   Facebook,
   Briefcase,
   Landmark,
+  FileText,
 } from 'lucide-react';
+import { JoinFormModal } from '../../components/JoinFormModal';
 
 type BalanceFilter = 'all' | 'due' | 'settled';
 type SortOption = 'code' | 'paid_desc' | 'due_desc' | 'shares_desc';
@@ -71,6 +74,8 @@ export const AdminMembers: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [deleteFeedback, setDeleteFeedback] = useState<string | null>(null);
+  const [joinFormModalOpen, setJoinFormModalOpen] = useState(false);
 
   // Form State
   const [memberCode, setMemberCode] = useState('');
@@ -243,6 +248,29 @@ export const AdminMembers: React.FC = () => {
     });
   };
 
+  const handleExportCsv = () => {
+    downloadCsv(
+      `Bondhon_2017_Members_${new Date().toISOString().substring(0, 10)}.csv`,
+      ['Member Code', 'Full Name', 'Designation', 'Shares', 'Join Date', 'Phone', 'Blood Group', 'Monthly Contribution', 'Total Paid', 'Total Due', 'Status'],
+      filteredMembers.map((m) => {
+        const s = memberPaymentSummaries.get(m.id);
+        return [
+          m.member_code,
+          m.full_name,
+          m.designation || 'Member',
+          m.shares_count || 1,
+          m.join_date,
+          m.phone || '',
+          m.blood_group || '',
+          m.monthly_contribution || (m.shares_count || 1) * defaultDueAmount,
+          (s?.totalPaid || 0) + (s?.totalFinePaid || 0),
+          s?.totalOutstanding || 0,
+          m.status,
+        ];
+      })
+    );
+  };
+
   const handleOpenAdd = () => {
     setEditingMember(null);
     const nextNum = members.length + 1;
@@ -393,6 +421,24 @@ export const AdminMembers: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
           <button
             type="button"
+            onClick={handleExportCsv}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5 text-[#D6AC62]" />
+            <span>Export CSV</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setJoinFormModalOpen(true)}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] bg-[#1D4ED8]/10 hover:bg-[#1D4ED8]/15 border border-[#1D4ED8]/25 dark:border-[#60A5FA]/35 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>Join Form (PDF)</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleExportPdf}
             className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
           >
@@ -412,6 +458,22 @@ export const AdminMembers: React.FC = () => {
           )}
         </div>
       </div>
+
+      {deleteFeedback && (
+        <div
+          role="alert"
+          className="rounded-xl bg-amber-500/12 border border-amber-500/35 px-4 py-3 flex items-center justify-between gap-3 text-xs text-amber-800 dark:text-amber-300"
+        >
+          <span className="font-semibold">{deleteFeedback}</span>
+          <button
+            type="button"
+            onClick={() => setDeleteFeedback(null)}
+            className="text-xs font-bold underline cursor-pointer shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Directory Summary Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -812,8 +874,11 @@ export const AdminMembers: React.FC = () => {
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => {
-                                deleteMember(member.id);
+                              onClick={async () => {
+                                const res = await deleteMember(member.id);
+                                if (!res.success && res.error) {
+                                  setDeleteFeedback(res.error);
+                                }
                                 setDeleteConfirmId(null);
                               }}
                               className="min-h-[34px] px-2.5 bg-rose-600 text-white rounded-lg text-[11px] font-semibold cursor-pointer"
@@ -1084,8 +1149,11 @@ export const AdminMembers: React.FC = () => {
                                 <div className="flex items-center gap-1">
                                   <button
                                     type="button"
-                                    onClick={() => {
-                                      deleteMember(member.id);
+                                    onClick={async () => {
+                                      const res = await deleteMember(member.id);
+                                      if (!res.success && res.error) {
+                                        setDeleteFeedback(res.error);
+                                      }
                                       setDeleteConfirmId(null);
                                     }}
                                     className="px-2 py-0.5 bg-rose-600 text-white rounded text-[11px] font-semibold cursor-pointer"
@@ -1437,6 +1505,11 @@ export const AdminMembers: React.FC = () => {
           </div>
         </Modal>
       )}
+
+      <JoinFormModal
+        isOpen={joinFormModalOpen}
+        onClose={() => setJoinFormModalOpen(false)}
+      />
     </PageTransition>
   );
 };

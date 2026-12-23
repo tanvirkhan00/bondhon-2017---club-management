@@ -22,6 +22,7 @@ import {
   MessageSquareShare,
   Trophy,
   Briefcase,
+  ShieldAlert,
 } from 'lucide-react';
 import crestImage from '../assets/images/bondhon_club_crest_1793703027252.jpg';
 import { WelcomePreloader } from '../components/WelcomePreloader';
@@ -105,6 +106,7 @@ export const AdminLayout: React.FC = () => {
         { to: '/admin/treasury', label: 'Bank & Expenses', icon: Landmark },
         { to: '/admin/projects', label: 'Projects & P&L', icon: Briefcase },
         { to: '/admin/reports', label: 'Financial Reports', icon: BarChart3 },
+        { to: '/admin/audit-logs', label: 'Audit Logs', icon: ShieldAlert },
         ...(isAdmin ? [{ to: '/admin/settings', label: 'Settings', icon: Settings }] : []),
       ],
     },

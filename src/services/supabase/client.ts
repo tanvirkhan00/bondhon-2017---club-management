@@ -22,15 +22,20 @@ export function getSupabaseCredentials(): { url: string; anonKey: string } {
   return { url, anonKey };
 }
 
+export function isValidSupabaseUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase();
+    return host.endsWith('.supabase.co') && host.length > '.supabase.co'.length;
+  } catch {
+    return false;
+  }
+}
+
 export function isSupabaseConfigured(): boolean {
   const { url, anonKey } = getSupabaseCredentials();
-  return Boolean(
-    url &&
-    url.startsWith('https://') &&
-    url.includes('.supabase.co') &&
-    anonKey &&
-    anonKey.length > 20
-  );
+  return Boolean(isValidSupabaseUrl(url) && anonKey && anonKey.length > 20);
 }
 
 let supabaseInstance: SupabaseClient | null = null;
@@ -59,9 +64,17 @@ export function getSupabaseClient(): SupabaseClient | null {
 }
 
 export function saveCustomSupabaseCredentials(url: string, anonKey: string) {
+  const trimmedUrl = url.trim();
+  const trimmedKey = anonKey.trim();
+  if (!isValidSupabaseUrl(trimmedUrl)) {
+    throw new Error('Invalid Supabase URL. Must use HTTPS and end with .supabase.co.');
+  }
+  if (!trimmedKey || trimmedKey.length <= 20 || /^sb_secret_/i.test(trimmedKey)) {
+    throw new Error('Invalid publishable/anon key. Never enter a secret/service_role key in the browser.');
+  }
   if (typeof window !== 'undefined') {
-    localStorage.setItem('bondhon_supabase_url', url.trim());
-    localStorage.setItem('bondhon_supabase_anon_key', anonKey.trim());
+    localStorage.setItem('bondhon_supabase_url', trimmedUrl);
+    localStorage.setItem('bondhon_supabase_anon_key', trimmedKey);
     supabaseInstance = null;
   }
 }

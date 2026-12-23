@@ -16,6 +16,7 @@ import { MetricCard } from '../../components/MetricCard';
 import { PaymentHistoryCharts } from '../../components/AdminPageCharts';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
+import { downloadCsv } from '../../utils/csvExport';
 import {
   buildPaymentReceiptPayload,
   downloadPaymentReceiptImage,
@@ -179,6 +180,30 @@ export const AdminPaymentHistory: React.FC = () => {
     });
   };
 
+  const handleExportCsv = () => {
+    downloadCsv(
+      `Bondhon_2017_Payment_Ledger_${new Date().toISOString().substring(0, 10)}.csv`,
+      ['Month', 'Year', 'Member Code', 'Member Name', 'Amount Due', 'Principal Paid', 'Fine Paid', 'Outstanding', 'Status', 'Method', 'Paid Date', 'Receipt No'],
+      filteredRecords.map((d) => {
+        const bd = calculateDueBreakdown(d, d.member?.shares_count);
+        return [
+          getMonthName(d.month),
+          d.year,
+          d.member?.member_code || '',
+          d.member?.full_name || '',
+          bd.principalDue,
+          bd.principalPaid,
+          bd.finePaid,
+          bd.totalOutstanding,
+          d.status,
+          resolvePaymentMethod(d),
+          d.paid_at ? d.paid_at.substring(0, 10) : '',
+          d.receipt_number || '',
+        ];
+      })
+    );
+  };
+
   const isSingleMonthScope =
     selectedMonthFilter !== 'all' &&
     selectedMemberFilter === 'all' &&
@@ -218,6 +243,15 @@ export const AdminPaymentHistory: React.FC = () => {
               <span>Record Payment</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5 text-[#D6AC62]" />
+            <span>Export CSV</span>
+          </button>
 
           <button
             onClick={handleExportPdf}

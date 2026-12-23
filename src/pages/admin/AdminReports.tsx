@@ -12,6 +12,7 @@ import {
   downloadMemberRankingsPdf,
   downloadCustomRangeTransactionsPdf,
 } from '../../utils/reportPdfGenerator';
+import { downloadCsv } from '../../utils/csvExport';
 import { MetricCard } from '../../components/MetricCard';
 import { ReportsAnalyticsCharts } from '../../components/AdminPageCharts';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
@@ -144,6 +145,56 @@ export const AdminReports: React.FC = () => {
     });
   };
 
+  const handleExportCsv = () => {
+    const todayIso = new Date().toISOString().substring(0, 10);
+    if (activeTab === 'monthly') {
+      downloadCsv(
+        `Bondhon_2017_Monthly_Report_${selectedYear}.csv`,
+        ['Month', 'Year', 'Target', 'Collected', 'Outstanding', 'Paid Count', 'Unpaid Count', 'Collection Rate %'],
+        monthSummaries.map((m) => [
+          m.label,
+          m.year,
+          m.target,
+          m.collected,
+          m.outstanding,
+          m.paidCount,
+          m.unpaidCount,
+          m.collectionRate,
+        ])
+      );
+    } else if (activeTab === 'members') {
+      downloadCsv(
+        `Bondhon_2017_Member_Rankings_${todayIso}.csv`,
+        ['Rank', 'Member Code', 'Full Name', 'Total Billed', 'Total Paid', 'Outstanding', 'Paid Months', 'Unpaid Months', 'Settlement Rate %'],
+        memberRankings.map((r, i) => [
+          i + 1,
+          r.member.member_code,
+          r.member.full_name,
+          r.billed,
+          r.paid,
+          r.outstanding,
+          r.paidMonths,
+          r.unpaidMonths,
+          r.settlementRate,
+        ])
+      );
+    } else {
+      downloadCsv(
+        `Bondhon_2017_Custom_Report_${customStartDate}_to_${customEndDate}.csv`,
+        ['Paid Date', 'Billing Period', 'Member Code', 'Member Name', 'Principal Paid', 'Fine Paid', 'Total Paid'],
+        customRangeTransactions.map((d) => [
+          d.paid_at ? d.paid_at.substring(0, 10) : '',
+          `${getMonthName(d.month)} ${d.year}`,
+          d.member?.member_code || '',
+          d.member?.full_name || '',
+          Number(d.amount_paid || 0),
+          Number(d.fine_paid || 0),
+          Number(d.amount_paid || 0) + Number(d.fine_paid || 0),
+        ])
+      );
+    }
+  };
+
   return (
     <PageTransition className="space-y-6">
       {/* Header */}
@@ -255,7 +306,16 @@ export const AdminReports: React.FC = () => {
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5 text-[#D6AC62]" />
+            <span>Export CSV</span>
+          </button>
+
           {activeTab === 'monthly' ? (
             <button
               onClick={handleExportYearlyReport}

@@ -38,7 +38,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   initialMonth,
   initialYear,
 }) => {
-  const { members, selectedYear, selectedMonth, recordNewPayment, myMemberRecord } = useClubData();
+  const { members, monthlyDues, selectedYear, selectedMonth, recordNewPayment, myMemberRecord } = useClubData();
   const { profile } = useAuth();
 
   const todayStr = new Date().toISOString().substring(0, 10);
@@ -133,6 +133,13 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   }, [memberId, month, year, paidDate, members]);
 
   const selectedMember = members.find((m) => m.id === memberId);
+  const existingPaidRecord = monthlyDues.find(
+    (d) =>
+      d.member_id === memberId &&
+      d.month === month &&
+      d.year === year &&
+      Number(d.amount_paid || 0) + Number(d.fine_paid || 0) > 0
+  );
   const { deadlineMonth, deadlineYear, deadlineDay } = getDueDeadline(month, year);
   const isPaidDateLate = isAfterMonthDeadline(month, year, paidDate || new Date());
 
@@ -261,6 +268,27 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
             </p>
           </div>
         </div>
+
+        {existingPaidRecord && !message && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/12 border border-amber-500/35 text-xs text-amber-800 dark:text-amber-300"
+          >
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div className="min-w-0">
+              <strong className="font-bold block">Duplicate Payment Warning</strong>
+              <span>
+                {selectedMember?.full_name || 'This member'} already has a recorded payment of{' '}
+                {formatBDT(
+                  Number(existingPaidRecord.amount_paid || 0) +
+                    Number(existingPaidRecord.fine_paid || 0)
+                )}{' '}
+                for {getMonthName(month)} {year} ({existingPaidRecord.status.toUpperCase()}).
+                Submitting will update that existing entry instead of creating a duplicate.
+              </span>
+            </div>
+          </div>
+        )}
 
         <AnimatePresence>
           {message && (

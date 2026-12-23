@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { Profile, UserRole, isPresidentIdentity } from '../types';
 import { getSupabaseClient, isSupabaseConfigured } from '../services/supabase/client';
@@ -33,6 +33,13 @@ interface AuthResult {
   error?: string;
 }
 
+export interface MfaFactorSummary {
+  id: string;
+  friendlyName?: string;
+  status: string;
+  factorType: string;
+}
+
 interface AuthContextType {
   user: User | null;
   profile: Profile | null;
@@ -58,16 +65,20 @@ interface AuthContextType {
   resetPassword: (email: string) => Promise<{ success: boolean; message?: string; error?: string }>;
   switchDemoRole: (role: UserRole) => void;
   refreshProfile: () => Promise<void>;
+  // Admin MFA (TOTP) helpers
+  getMfaFactors: () => Promise<{ factors: MfaFactorSummary[]; error?: string }>;
+  enrollTotpMfa: (friendlyName?: string) => Promise<{
+    success: boolean;
+    factorId?: string;
+    qrCode?: string;
+    secret?: string;
+    error?: string;
+  }>;
+  verifyTotpMfa: (factorId: string, code: string) => Promise<{ success: boolean; error?: string }>;
+  unenrollTotpMfa: (factorId: string) => Promise<{ success: boolean; error?: string }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-const ADMIN_EMAILS = ['kmtanvir1111@gmail.com'];
-
-function isAdminEmail(email?: string | null): boolean {
-  if (!email) return false;
-  return ADMIN_EMAILS.includes(email.toLowerCase().trim());
-}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<Session | null>(null);
@@ -82,6 +93,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const configured = isSupabaseConfigured();
 
+  /**
+   * Resolves President executive viewer status strictly from verified DB member linkage
+   * (auth_user_id === authUser.id). Never trusts client-mutable user_metadata.member_code.
+   */
   const resolvePresidentViewerFallback = async (
     authUser: User,
     currentRole: UserRole
@@ -90,31 +105,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return currentRole;
     }
 
-    // Check metadata hint first
-    const metaCode = String(authUser.user_metadata?.member_code || '').trim().toUpperCase();
-    if (metaCode === 'BND-005') {
-      return 'viewer';
-    }
-
     const client = getSupabaseClient();
     if (!client) return currentRole;
 
     try {
-      const { data: ownRows } = await client
+      const { data: ownRow } = await client
         .from('members')
-        .select('member_code, designation, auth_user_id, email')
-        .limit(5);
+        .select('member_code, designation, auth_user_id')
+        .eq('auth_user_id', authUser.id)
+        .maybeSingle();
 
-      if (Array.isArray(ownRows)) {
-        const userEmail = (authUser.email || '').toLowerCase().trim();
-        const ownMatch = ownRows.find(
-          (m) =>
-            m.auth_user_id === authUser.id ||
-            (userEmail && (m.email || '').toLowerCase().trim() === userEmail)
-        );
-        if (ownMatch && isPresidentIdentity(ownMatch)) {
-          return 'viewer';
-        }
+      if (ownRow && isPresidentIdentity(ownRow)) {
+        return 'viewer';
       }
     } catch {
       // ignore if members row is unavailable
@@ -123,17 +125,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return currentRole;
   };
 
+  /**
+   * Fetches the authoritative user role from public.profiles.
+   * Never trusts hardcoded email addresses or client-supplied metadata for privilege escalation.
+   */
   const fetchSupabaseProfile = async (authUser: User): Promise<UserRole> => {
     const client = getSupabaseClient();
     const userEmail = (authUser.email || '').toLowerCase().trim();
-    const knownAdmin = isAdminEmail(userEmail);
     const metaFullName =
-      authUser.user_metadata?.full_name ||
-      (knownAdmin ? 'Tanvir Khan' : userEmail.split('@')[0] || 'Club Member');
+      (typeof authUser.user_metadata?.full_name === 'string' && authUser.user_metadata.full_name.trim()) ||
+      userEmail.split('@')[0] ||
+      'Club Member';
 
     if (!client) {
-      const r: UserRole = knownAdmin ? 'admin' : 'member';
-      return r;
+      return 'member';
     }
 
     try {
@@ -144,47 +149,44 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         .single();
 
       if (profileErr || !data) {
-        const baseRole: UserRole = knownAdmin ? 'admin' : 'member';
-        const resolvedRole = await resolvePresidentViewerFallback(authUser, baseRole);
-        // Best-effort profile sync so foreign keys like monthly_dues.recorded_by remain valid
+        // Least-privilege default: NEVER attempt to insert an elevated role from the browser
         try {
           await client.from('profiles').upsert(
             {
               id: authUser.id,
-              full_name: metaFullName,
-              role: resolvedRole,
+              full_name: metaFullName.slice(0, 120),
+              role: 'member',
             },
             { onConflict: 'id', ignoreDuplicates: true }
           );
         } catch {
-          // ignore RLS insert failures if already managed by trigger
+          // ignore if managed strictly by trigger
         }
+        const resolvedRole = await resolvePresidentViewerFallback(authUser, 'member');
         setProfile({
           id: authUser.id,
           full_name: metaFullName,
           role: resolvedRole,
         });
         return resolvedRole;
-      } else {
-        const dbProfile = data as Profile;
-        const baseRole: UserRole = knownAdmin
-          ? 'admin'
-          : dbProfile.role === 'admin'
+      }
+
+      const dbProfile = data as Profile;
+      const baseRole: UserRole =
+        dbProfile.role === 'admin'
           ? 'admin'
           : dbProfile.role === 'viewer'
           ? 'viewer'
           : 'member';
-        const resolvedRole = await resolvePresidentViewerFallback(authUser, baseRole);
-        setProfile({
-          ...dbProfile,
-          full_name: dbProfile.full_name || metaFullName,
-          role: resolvedRole,
-        });
-        return resolvedRole;
-      }
+      const resolvedRole = await resolvePresidentViewerFallback(authUser, baseRole);
+      setProfile({
+        ...dbProfile,
+        full_name: dbProfile.full_name || metaFullName,
+        role: resolvedRole,
+      });
+      return resolvedRole;
     } catch {
-      const fallbackRole: UserRole = knownAdmin ? 'admin' : 'member';
-      const resolvedRole = await resolvePresidentViewerFallback(authUser, fallbackRole);
+      const resolvedRole = await resolvePresidentViewerFallback(authUser, 'member');
       setProfile({
         id: authUser.id,
         full_name: metaFullName,
@@ -209,24 +211,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsLoading(false);
       });
 
-      const { data: { subscription } } = client.auth.onAuthStateChange(
-        async (event, newSession) => {
-          if (event === 'PASSWORD_RECOVERY') {
-            setIsPasswordRecovery(true);
-          } else if (event === 'SIGNED_OUT') {
-            setIsPasswordRecovery(false);
-          }
-
-          setSession(newSession);
-          setUser(newSession?.user ?? null);
-          if (newSession?.user) {
-            await fetchSupabaseProfile(newSession.user);
-          } else {
-            setProfile(null);
-          }
-          setIsLoading(false);
+      const {
+        data: { subscription },
+      } = client.auth.onAuthStateChange(async (event, newSession) => {
+        if (event === 'PASSWORD_RECOVERY') {
+          setIsPasswordRecovery(true);
+        } else if (event === 'SIGNED_OUT') {
+          setIsPasswordRecovery(false);
         }
-      );
+
+        setSession(newSession);
+        setUser(newSession?.user ?? null);
+        if (newSession?.user) {
+          await fetchSupabaseProfile(newSession.user);
+        } else {
+          setProfile(null);
+        }
+        setIsLoading(false);
+      });
 
       return () => {
         subscription.unsubscribe();
@@ -276,7 +278,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setIsPasswordRecovery(false);
       setSession(data.session);
       setUser(data.user);
-      let resolvedRole: UserRole = isAdminEmail(cleanEmail) ? 'admin' : 'member';
+      let resolvedRole: UserRole = 'member';
       if (data.user) {
         try {
           await client.rpc('link_my_member_by_auth');
@@ -346,12 +348,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (rpcVerified === null) {
           const { data: ownRow } = await client
             .from('members')
-            .select('id, email')
+            .select('id, email, auth_user_id')
             .eq('id', params.memberId)
             .maybeSingle();
 
-          const isKnownAdminSelf = isAdminEmail(cleanEmail) && params.memberCode.toUpperCase() === 'BND-007';
-          if (!isKnownAdminSelf && (!ownRow || (ownRow.email && ownRow.email.toLowerCase().trim() !== cleanEmail))) {
+          const emailMatches =
+            ownRow &&
+            (ownRow.auth_user_id === data.user.id ||
+              (ownRow.email && ownRow.email.toLowerCase().trim() === cleanEmail));
+
+          if (!emailMatches) {
             await client.auth.signOut();
             const msg = 'নির্বাচিত সদস্যের নামের সাথে প্রদত্ত ইমেইল মিলছে না!';
             setError(msg);
@@ -365,28 +371,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           // ignore if RPC not installed
         }
 
-        // Persist selected member code in auth metadata for seamless matching
-        try {
-          if (data.user.user_metadata?.member_code !== params.memberCode) {
-            await client.auth.updateUser({
-              data: {
-                full_name: params.memberName,
-                member_code: params.memberCode,
-              },
-            });
-          }
-        } catch {
-          // ignore metadata sync error
-        }
-
         setIsPasswordRecovery(false);
         setSession(data.session);
         setUser(data.user);
-        let resolvedRole = await fetchSupabaseProfile(data.user);
-        if (resolvedRole === 'member' && params.memberCode.toUpperCase() === 'BND-005') {
-          resolvedRole = 'viewer';
-          setProfile((prev) => (prev ? { ...prev, role: 'viewer' } : prev));
-        }
+        const resolvedRole = await fetchSupabaseProfile(data.user);
         markWelcomePreloaderPending();
         return { success: true, user: data.user, role: resolvedRole };
       }
@@ -405,16 +393,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       }
 
-      // 3. First-time activation using default password "123456" when name & email matched
-      if (params.password === '123456' && (rpcVerified === true || (localEmail && localEmail === cleanEmail))) {
+      // 3. First-time activation requires verified RPC match AND email confirmation
+      if (params.password === '123456' && rpcVerified === true) {
         const { data: signUpData, error: signUpErr } = await client.auth.signUp({
           email: cleanEmail,
-          password: '123456',
+          password: params.password,
           options: {
             emailRedirectTo: `${PRODUCTION_SITE_URL}/login`,
             data: {
               full_name: params.memberName,
-              member_code: params.memberCode,
             },
           },
         });
@@ -437,17 +424,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setIsPasswordRecovery(false);
           setSession(signUpData.session);
           setUser(signUpData.user);
-          let resolvedRole = await fetchSupabaseProfile(signUpData.user);
-          if (resolvedRole === 'member' && params.memberCode.toUpperCase() === 'BND-005') {
-            resolvedRole = 'viewer';
-            setProfile((prev) => (prev ? { ...prev, role: 'viewer' } : prev));
-          }
+          const resolvedRole = await fetchSupabaseProfile(signUpData.user);
           markWelcomePreloaderPending();
-          return { success: true, user: signUpData.user, role: resolvedRole, isFirstActivation: true };
+          return {
+            success: true,
+            user: signUpData.user,
+            role: resolvedRole,
+            isFirstActivation: true,
+          };
         }
 
         const confirmMsg =
-          'আপনার সদস্য অ্যাকাউন্ট চালু করা হয়েছে! অনুগ্রহ করে এখনই আপনার Gmail-এ পাঠানো কনফার্মেশন লিংকে ক্লিক করে তারপর 123456 দিয়ে লগইন করুন।';
+          'আপনার সদস্য অ্যাকাউন্ট চালু করা হয়েছে! অনুগ্রহ করে এখনই আপনার Gmail-এ পাঠানো কনফার্মেশন লিংকে ক্লিক করে তারপর লগইন করুন এবং নিরাপত্তার জন্য দ্রুত পাসওয়ার্ড পরিবর্তন করুন।';
         setError(confirmMsg);
         return {
           success: false,
@@ -459,7 +447,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       const fallbackMsg =
         rpcVerified === true
-          ? 'পাসওয়ার্ড সঠিক নয়। প্রথমবার লগইনের জন্য "123456" অথবা আপনার পরিবর্তিত পাসওয়ার্ড ব্যবহার করুন।'
+          ? 'পাসওয়ার্ড সঠিক নয়। প্রথমবার লগইনের জন্য নির্ধারিত প্রাথমিক পাসওয়ার্ড অথবা আপনার পরিবর্তিত পাসওয়ার্ড ব্যবহার করুন।'
           : 'ইমেইল বা পাসওয়ার্ড সঠিক নয়, অথবা আপনার ইমেইল এখনো সদস্য তালিকায় যুক্ত করা হয়নি।';
       setError(fallbackMsg);
       return { success: false, error: fallbackMsg };
@@ -518,8 +506,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { success: false, error: 'অথেনটিকেশন সার্ভিস সংযুক্ত নয়।' };
     }
 
-    if (newPassword.length < 6) {
-      return { success: false, error: 'নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।' };
+    if (newPassword.length < 8) {
+      return { success: false, error: 'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।' };
     }
 
     try {
@@ -555,17 +543,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     try {
-      const { error: resetErr } = await client.auth.resetPasswordForEmail(
+      await client.auth.resetPasswordForEmail(
         email.replace(/\s+/g, '').toLowerCase(),
         {
           redirectTo: `${PRODUCTION_SITE_URL}/login`,
         }
       );
-      if (resetErr) throw resetErr;
-      return { success: true, message: 'পাসওয়ার্ড রিসেট লিঙ্ক আপনার ইমেইলে পাঠানো হয়েছে।' };
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      return { success: false, error: msg };
+      // Generic message prevents account enumeration
+      return {
+        success: true,
+        message: 'এই ইমেইলটি নিবন্ধিত থাকলে পাসওয়ার্ড রিসেট লিঙ্ক আপনার ইনবক্সে পাঠানো হবে।',
+      };
+    } catch {
+      return {
+        success: true,
+        message: 'এই ইমেইলটি নিবন্ধিত থাকলে পাসওয়ার্ড রিসেট লিঙ্ক আপনার ইনবক্সে পাঠানো হবে।',
+      };
     }
   };
 
@@ -582,7 +575,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem('bondhon_demo_profile');
   };
 
+  // Strictly disabled whenever connected to Supabase to prevent client-side role spoofing
   const switchDemoRole = (newRole: UserRole) => {
+    if (configured) return;
     const target = INITIAL_PROFILES[0];
     setProfile({ ...target, role: newRole });
   };
@@ -593,15 +588,93 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const userEmail = (user?.email || '').toLowerCase();
-  const knownAdminEmail = isAdminEmail(userEmail);
-  const role: UserRole = knownAdminEmail
-    ? 'admin'
-    : profile?.role === 'admin'
-    ? 'admin'
-    : profile?.role === 'viewer'
-    ? 'viewer'
-    : 'member';
+  const getMfaFactors = useCallback(async (): Promise<{
+    factors: MfaFactorSummary[];
+    error?: string;
+  }> => {
+    const client = getSupabaseClient();
+    if (!client) return { factors: [], error: 'Authentication service is unavailable.' };
+    try {
+      const { data, error: mfaErr } = await client.auth.mfa.listFactors();
+      if (mfaErr) return { factors: [], error: mfaErr.message };
+      const all = [...(data?.totp || []), ...(data?.phone || [])].map((f) => ({
+        id: f.id,
+        friendlyName: f.friendly_name,
+        status: f.status,
+        factorType: f.factor_type,
+      }));
+      return { factors: all };
+    } catch (err: unknown) {
+      return { factors: [], error: err instanceof Error ? err.message : String(err) };
+    }
+  }, []);
+
+  const enrollTotpMfa = useCallback(async (friendlyName = 'Bondhon Admin Authenticator') => {
+    const client = getSupabaseClient();
+    if (!client) return { success: false, error: 'Authentication service is unavailable.' };
+    try {
+      const { data, error: enrollErr } = await client.auth.mfa.enroll({
+        factorType: 'totp',
+        friendlyName,
+      });
+      if (enrollErr || !data) {
+        return { success: false, error: enrollErr?.message || 'Unable to start MFA enrollment.' };
+      }
+      return {
+        success: true,
+        factorId: data.id,
+        qrCode: data.totp?.qr_code,
+        secret: data.totp?.secret,
+      };
+    } catch (err: unknown) {
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  }, []);
+
+  const verifyTotpMfa = useCallback(async (factorId: string, code: string) => {
+    const client = getSupabaseClient();
+    if (!client) return { success: false, error: 'Authentication service is unavailable.' };
+    const cleanCode = code.replace(/\D/g, '').slice(0, 6);
+    if (cleanCode.length !== 6) {
+      return { success: false, error: 'Enter a valid 6-digit verification code.' };
+    }
+    try {
+      const { data: challenge, error: chErr } = await client.auth.mfa.challenge({ factorId });
+      if (chErr || !challenge) {
+        return { success: false, error: chErr?.message || 'Failed to create MFA challenge.' };
+      }
+      const { error: verErr } = await client.auth.mfa.verify({
+        factorId,
+        challengeId: challenge.id,
+        code: cleanCode,
+      });
+      if (verErr) {
+        return { success: false, error: verErr.message };
+      }
+      return { success: true };
+    } catch (err: unknown) {
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  }, []);
+
+  const unenrollTotpMfa = useCallback(async (factorId: string) => {
+    const client = getSupabaseClient();
+    if (!client) return { success: false, error: 'Authentication service is unavailable.' };
+    try {
+      const { error: unErr } = await client.auth.mfa.unenroll({ factorId });
+      if (unErr) return { success: false, error: unErr.message };
+      return { success: true };
+    } catch (err: unknown) {
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  }, []);
+
+  const role: UserRole =
+    profile?.role === 'admin'
+      ? 'admin'
+      : profile?.role === 'viewer'
+      ? 'viewer'
+      : 'member';
   const isAdmin = role === 'admin';
   const isViewer = role === 'viewer';
   const canAccessAdmin = role === 'admin' || role === 'viewer';
@@ -633,6 +706,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       resetPassword,
       switchDemoRole,
       refreshProfile,
+      getMfaFactors,
+      enrollTotpMfa,
+      verifyTotpMfa,
+      unenrollTotpMfa,
     }),
     [
       user,
@@ -649,6 +726,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       configured,
       isPasswordRecovery,
       error,
+      getMfaFactors,
+      enrollTotpMfa,
+      verifyTotpMfa,
+      unenrollTotpMfa,
     ]
   );
 

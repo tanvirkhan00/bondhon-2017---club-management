@@ -61,6 +61,12 @@ export interface ConsolidatedMemberReminderTarget {
   previousMonths: MemberPeriodDueItem[];
   currentMonthItem: MemberPeriodDueItem | null;
   allUnpaidMonths: MemberPeriodDueItem[];
+  principalUnpaidMonths: MemberPeriodDueItem[];
+  fineOnlyMonths: MemberPeriodDueItem[];
+  previousPrincipalUnpaidMonths: MemberPeriodDueItem[];
+  previousFineOnlyMonths: MemberPeriodDueItem[];
+  unpaidInstallmentMonthCount: number;
+  fineOnlyMonthCount: number;
   previousPrincipalOutstanding: number;
   previousFineOutstanding: number;
   previousTotalOutstanding: number;
@@ -334,6 +340,16 @@ export function getConsolidatedUnpaidMembers(params: {
       ? [...previousMonths, currentMonthItem]
       : [...previousMonths];
 
+    // Separate real unpaid monthly installments from already-paid months that only carry a late fine
+    const principalUnpaidMonths = allUnpaidMonths.filter((m) => m.principalOutstanding > 0);
+    const fineOnlyMonths = allUnpaidMonths.filter(
+      (m) => m.principalOutstanding <= 0 && m.fineOutstanding > 0
+    );
+    const previousPrincipalUnpaidMonths = previousMonths.filter((m) => m.principalOutstanding > 0);
+    const previousFineOnlyMonths = previousMonths.filter(
+      (m) => m.principalOutstanding <= 0 && m.fineOutstanding > 0
+    );
+
     const previousPrincipalOutstanding = previousMonths.reduce(
       (sum, item) => sum + item.principalOutstanding,
       0
@@ -365,6 +381,12 @@ export function getConsolidatedUnpaidMembers(params: {
       previousMonths,
       currentMonthItem,
       allUnpaidMonths,
+      principalUnpaidMonths,
+      fineOnlyMonths,
+      previousPrincipalUnpaidMonths,
+      previousFineOnlyMonths,
+      unpaidInstallmentMonthCount: principalUnpaidMonths.length,
+      fineOnlyMonthCount: fineOnlyMonths.length,
       previousPrincipalOutstanding,
       previousFineOutstanding,
       previousTotalOutstanding,
@@ -376,7 +398,7 @@ export function getConsolidatedUnpaidMembers(params: {
       grandFineOutstanding,
       grandTotalOutstanding,
       hasPreviousArrears: previousMonths.length > 0,
-      hasCurrentDue: currentMonthItem !== null,
+      hasCurrentDue: currentMonthItem !== null && currentMonthItem.principalOutstanding > 0,
       status: hasPartialMonth ? 'partial' : 'unpaid',
     });
   });
@@ -493,7 +515,12 @@ export function buildConsolidatedDueReminderCopy(params: {
   const grandTotalText = formatBDT(target.grandTotalOutstanding);
   const grandPrincipalText = formatBDT(target.grandPrincipalOutstanding);
   const grandFineText = formatBDT(target.grandFineOutstanding);
-  const totalMonths = target.allUnpaidMonths.length;
+  const installmentCount = target.unpaidInstallmentMonthCount;
+  const fineOnlyList = target.fineOnlyMonths.map((fm) => fm.shortLabel).join(', ');
+  const fineMonthsAllList = target.allUnpaidMonths
+    .filter((m) => m.fineOutstanding > 0)
+    .map((m) => m.shortLabel)
+    .join(', ');
 
   const urgencyPrefix =
     milestone?.milestoneDay === 12
@@ -502,78 +529,120 @@ export function buildConsolidatedDueReminderCopy(params: {
       ? 'জরুরি নোটিশ · '
       : '';
 
-  const title = target.hasPreviousArrears
-    ? `${urgencyPrefix}সমন্বিত বকেয়া ও জরিমানা নোটিশ (${totalMonths} মাস · ${grandTotalText})`
-    : `${urgencyPrefix}বকেয়া ও জরিমানা রিমাইন্ডার (${currentPeriodLabel} · ${grandTotalText})`;
+  // Case A: All monthly installments are PAID — only late fine balance remains!
+  if (installmentCount === 0 && target.grandFineOutstanding > 0) {
+    const title = `${urgencyPrefix}বিলম্ব জরিমানা বকেয়া রিমাইন্ডার (${grandFineText})`;
+    let message = `আসসালামু আলাইকুম ${target.member.full_name} (${target.member.member_code}), আপনার সকল মাসিক কিস্তি পরিশোধিত রয়েছে। শুধুমাত্র বিলম্ব জরিমানা বাবদ ${grandFineText}${
+      fineMonthsAllList ? ` (${fineMonthsAllList})` : ''
+    } বকেয়া আছে। অনুগ্রহ করে সুবিধাজনক সময়ে পরিশোধ করার অনুরোধ রইল।`;
 
-  // Concise In-App message
-  const prevSummaryParts: string[] = [];
-  if (target.hasPreviousArrears) {
-    const prevList = target.previousMonths
+    if (customNote?.trim()) {
+      message = `${message} (${customNote.trim()})`;
+    }
+
+    const emailSubject = `[Bondhon 2017] বিলম্ব জরিমানা বকেয়া রিমাইন্ডার (${grandFineText})`;
+    const lines: string[] = [
+      `আসসালামু আলাইকুম / শুভেচ্ছা ${target.member.full_name} (${target.member.member_code}),`,
+      ``,
+      `আপনার নিয়মিত মাসিক কিস্তিগুলো পরিশোধ করার জন্য আন্তরিক ধন্যবাদ।`,
+      `তবে নিম্নোক্ত মাসের বিলম্ব জরিমানা বাবদ মোট ${grandFineText} এখনো বকেয়া রয়েছে (এটি অতিরিক্ত কোনো মাসের কিস্তি নয়):`,
+      ``,
+    ];
+    target.fineOnlyMonths.forEach((fm) => {
+      lines.push(`• ${fm.periodLabel}: বিলম্ব জরিমানা ${formatBDT(fm.fineOutstanding)} (মূল কিস্তি পরিশোধিত)`);
+    });
+    lines.push(``);
+    lines.push(`💰 সর্বমোট পরিশোধযোগ্য জরিমানা: ${grandFineText}`);
+    if (customNote?.trim()) {
+      lines.push(``);
+      lines.push(`অতিরিক্ত বার্তা: ${customNote.trim()}`);
+    }
+    lines.push(``);
+    lines.push(`💳 পরিশোধ মাধ্যম: 01959948542 (bKash/Nagad/Rocket · খরচসহ) অথবা সোনালী ব্যাংক: 2102201027292`);
+    lines.push(`আপনার বিস্তারিত হিসাব ও রসিদ দেখতে লগইন করুন:`);
+    lines.push(`https://bondon2017.netlify.app/login`);
+    lines.push(``);
+    lines.push(`ধন্যবাদান্তে,`);
+    lines.push(`কোষাধ্যক্ষ ও পরিচালনা পর্ষদ`);
+    lines.push(`বন্ধুত্ব সমবায় সমিতি (Bondhon 2017)`);
+
+    return { title, message, emailSubject, emailText: lines.join('\n') };
+  }
+
+  const title =
+    installmentCount > 1 || target.previousPrincipalUnpaidMonths.length > 0
+      ? `${urgencyPrefix}সমন্বিত বকেয়া নোটিশ (${installmentCount} মাস কিস্তি${
+          target.grandFineOutstanding > 0 ? ' ও জরিমানা' : ''
+        } · ${grandTotalText})`
+      : `${urgencyPrefix}বকেয়া রিমাইন্ডার (${currentPeriodLabel}${
+          target.grandFineOutstanding > 0 ? ' ও জরিমানা' : ''
+        } · ${grandTotalText})`;
+
+  // Concise, crystal-clear In-App message (NEVER counts fine-only months as unpaid months!)
+  const summaryParts: string[] = [];
+  if (target.previousPrincipalUnpaidMonths.length > 0) {
+    const prevPrincipalList = target.previousPrincipalUnpaidMonths
       .map((pm) => pm.shortLabel)
       .join(', ');
-    prevSummaryParts.push(
-      `পূর্ববর্তী ${target.previousMonths.length} মাস (${prevList}): মূল ${formatBDT(
+    summaryParts.push(
+      `পূর্ববর্তী মাসিক কিস্তি ${target.previousPrincipalUnpaidMonths.length} মাস (${prevPrincipalList}): ${formatBDT(
         target.previousPrincipalOutstanding
-      )}${
-        target.previousFineOutstanding > 0
-          ? ` + জরিমানা ${formatBDT(target.previousFineOutstanding)}`
-          : ''
-      }`
+      )}`
     );
   }
-  if (target.currentMonthItem) {
-    const curFineNote =
+  if (target.currentMonthItem && target.currentMonthItem.principalOutstanding > 0) {
+    const curDeadlineNote =
       target.currentFineOutstanding > 0
-        ? ` + জরিমানা ${formatBDT(target.currentFineOutstanding)}`
+        ? ''
         : ` (জরিমানা মুক্ত শেষ সময়: ${deadlineLabel})`;
-    prevSummaryParts.push(
-      `চলতি ${currentPeriodLabel}: ${formatBDT(target.currentPrincipalOutstanding)}${curFineNote}`
+    summaryParts.push(
+      `চলতি ${currentPeriodLabel} কিস্তি: ${formatBDT(
+        target.currentPrincipalOutstanding
+      )}${curDeadlineNote}`
+    );
+  }
+  if (target.grandFineOutstanding > 0) {
+    summaryParts.push(
+      `আলাদা বিলম্ব জরিমানা${fineMonthsAllList ? ` (${fineMonthsAllList})` : ''}: ${grandFineText}`
     );
   }
 
-  let message = `${target.member.full_name} (${target.member.member_code}), আপনার মোট ${totalMonths} মাসের বকেয়া রয়েছে — ${prevSummaryParts.join(
-    ' এবং '
-  )}। সর্বমোট পরিশোধযোগ্য: ${grandTotalText}।`;
+  const fineOnlyClarifier =
+    fineOnlyList.length > 0
+      ? ` উল্লেখ্য, ${fineOnlyList}-এর মূল কিস্তি পরিশোধিত রয়েছে; শুধুমাত্র বিলম্ব জরিমানা বকেয়া আছে।`
+      : '';
+
+  let message = `আসসালামু আলাইকুম ${target.member.full_name} (${target.member.member_code}), আপনার ${installmentCount} মাসের মূল কিস্তি বকেয়া রয়েছে — ${summaryParts.join(
+    ', '
+  )}। সর্বমোট পরিশোধযোগ্য: ${grandTotalText}।${fineOnlyClarifier}`;
 
   if (customNote?.trim()) {
     message = `${message} (${customNote.trim()})`;
   }
 
-  const emailSubject = `[Bondhon 2017] সমন্বিত বকেয়া ও জরিমানা নোটিশ — ${totalMonths} মাস (${grandTotalText})`;
+  const emailSubject = `[Bondhon 2017] বকেয়া হিসাব বিবরণী — ${installmentCount} মাস কিস্তি${
+    target.grandFineOutstanding > 0 ? ' + জরিমানা' : ''
+  } (${grandTotalText})`;
 
   const lines: string[] = [
     `আসসালামু আলাইকুম / শুভেচ্ছা ${target.member.full_name} (${target.member.member_code}),`,
     ``,
-    `বন্ধুত্ব সমবায় সমিতি (Bondhon 2017)-এ আপনার মোট ${totalMonths} মাসের কিস্তি বকেয়া রয়েছে। নিচে পূর্ণাঙ্গ হিসাব দেওয়া হলো:`,
+    `বন্ধুত্ব সমবায় সমিতি (Bondhon 2017)-এ আপনার বকেয়া হিসাবের স্পষ্ট বিবরণ নিচে দেওয়া হলো:`,
   ];
 
-  if (target.hasPreviousArrears) {
+  if (target.previousPrincipalUnpaidMonths.length > 0) {
     lines.push(``);
-    lines.push(`📌 পূর্ববর্তী বকেয়া (জরিমানাসহ):`);
-    target.previousMonths.forEach((pm) => {
-      const fineSeg =
-        pm.fineOutstanding > 0 ? ` + জরিমানা ${formatBDT(pm.fineOutstanding)}` : '';
-      lines.push(
-        `• ${pm.periodLabel}: কিস্তি ${formatBDT(pm.principalOutstanding)}${fineSeg} = ${formatBDT(
-          pm.totalOutstanding
-        )}`
-      );
+    lines.push(`📌 বকেয়া মাসিক কিস্তি (${target.previousPrincipalUnpaidMonths.length} মাস):`);
+    target.previousPrincipalUnpaidMonths.forEach((pm) => {
+      lines.push(`• ${pm.periodLabel}: মূল কিস্তি ${formatBDT(pm.principalOutstanding)}`);
     });
-    lines.push(`উপ-মোট (পূর্ববর্তী): ${formatBDT(target.previousTotalOutstanding)}`);
   }
 
-  if (target.currentMonthItem) {
+  if (target.currentMonthItem && target.currentMonthItem.principalOutstanding > 0) {
     lines.push(``);
-    lines.push(`📌 চলতি কিস্তি (${currentPeriodLabel}):`);
+    lines.push(`📌 চলতি মাসের কিস্তি (${currentPeriodLabel}):`);
     if (target.currentFineOutstanding > 0) {
-      lines.push(
-        `• ${currentPeriodLabel}: কিস্তি ${formatBDT(
-          target.currentPrincipalOutstanding
-        )} + জরিমানা ${formatBDT(target.currentFineOutstanding)} = ${formatBDT(
-          target.currentTotalOutstanding
-        )}`
-      );
+      lines.push(`• মূল কিস্তি: ${formatBDT(target.currentPrincipalOutstanding)}`);
     } else {
       lines.push(
         `• মূল কিস্তি: ${formatBDT(target.currentPrincipalOutstanding)} (জরিমানা ছাড়া শেষ সময়: ${deadlineLabel})`
@@ -588,10 +657,22 @@ export function buildConsolidatedDueReminderCopy(params: {
     }
   }
 
+  if (target.grandFineOutstanding > 0) {
+    lines.push(``);
+    lines.push(`📌 বিলম্ব জরিমানা বকেয়া (আলাদা হিসাব — অতিরিক্ত মাস নয়):`);
+    target.allUnpaidMonths
+      .filter((m) => m.fineOutstanding > 0)
+      .forEach((fm) => {
+        const statusHint =
+          fm.principalOutstanding <= 0 ? ' (মূল কিস্তি পরিশোধিত)' : '';
+        lines.push(`• ${fm.periodLabel}: জরিমানা ${formatBDT(fm.fineOutstanding)}${statusHint}`);
+      });
+  }
+
   lines.push(``);
   lines.push(
     `💰 সর্বমোট পরিশোধযোগ্য: ${grandTotalText} (মূল কিস্তি ${grandPrincipalText}${
-      target.grandFineOutstanding > 0 ? ` + মোট জরিমানা ${grandFineText}` : ''
+      target.grandFineOutstanding > 0 ? ` + বিলম্ব জরিমানা ${grandFineText}` : ''
     })`
   );
 
@@ -855,18 +936,21 @@ export function buildGroupPre12thNoticeText(params: {
       lines.push(``);
       lines.push(formatGroupHeading(`বকেয়া সদস্যদের তালিকা:`, channelFormat));
       targets.forEach((t, idx) => {
-        const fineNote =
-          t.grandFineOutstanding > 0
-            ? ` [মূল ${formatBDT(t.grandPrincipalOutstanding)} + জরিমানা ${formatBDT(
-                t.grandFineOutstanding
-              )}]`
-            : '';
-        const monthsNote =
-          t.allUnpaidMonths.length > 1 ? ` (${t.allUnpaidMonths.length} মাস)` : '';
+        const installmentCount = t.unpaidInstallmentMonthCount;
+        let breakdownNote = '';
+        if (installmentCount === 0 && t.grandFineOutstanding > 0) {
+          breakdownNote = ` [শুধু বিলম্ব জরিমানা ${formatBDT(t.grandFineOutstanding)} · কিস্তি পরিশোধিত]`;
+        } else if (t.grandFineOutstanding > 0) {
+          breakdownNote = ` [${installmentCount} মাস কিস্তি ${formatBDT(
+            t.grandPrincipalOutstanding
+          )} + জরিমানা ${formatBDT(t.grandFineOutstanding)}]`;
+        } else if (installmentCount > 1) {
+          breakdownNote = ` (${installmentCount} মাস কিস্তি)`;
+        }
         lines.push(
-          `${idx + 1}. ${t.member.full_name} (${t.member.member_code})${monthsNote} — ${formatBDT(
+          `${idx + 1}. ${t.member.full_name} (${t.member.member_code}) — ${formatBDT(
             t.grandTotalOutstanding
-          )}${fineNote}`
+          )}${breakdownNote}`
         );
       });
     }
@@ -942,32 +1026,56 @@ export function buildPost12thArrearsGroupNote(params: {
     lines.push(formatGroupHeading(`সদস্যভিত্তিক বকেয়া হিসাব:`, channelFormat));
 
     targets.forEach((t, idx) => {
+      const installmentCount = t.unpaidInstallmentMonthCount;
+      const principalMonthList = t.principalUnpaidMonths.map((m) => m.shortLabel).join(', ');
+      const fineMonthList = t.allUnpaidMonths
+        .filter((m) => m.fineOutstanding > 0)
+        .map((m) => m.shortLabel)
+        .join(', ');
+
       if (detailMode === 'detailed') {
-        const monthList = t.allUnpaidMonths.map((m) => m.shortLabel).join(', ');
-        const fineSegment =
-          t.grandFineOutstanding > 0
-            ? ` + জরিমানা ${formatBDT(t.grandFineOutstanding)}`
-            : '';
         lines.push(
           `${idx + 1}. ${t.member.full_name} (${t.member.member_code}) — মোট ${formatBDT(
             t.grandTotalOutstanding
           )}`
         );
-        lines.push(
-          `   বকেয়া (${t.allUnpaidMonths.length} মাস: ${monthList}): মূল ${formatBDT(
-            t.grandPrincipalOutstanding
-          )}${fineSegment}`
-        );
+        if (installmentCount === 0 && t.grandFineOutstanding > 0) {
+          lines.push(
+            `   • মূল কিস্তি: সকল মাস পরিশোধিত | বিলম্ব জরিমানা বকেয়া: ${formatBDT(
+              t.grandFineOutstanding
+            )} (${fineMonthList})`
+          );
+        } else {
+          const finePart =
+            t.grandFineOutstanding > 0
+              ? ` | আলাদা জরিমানা: ${formatBDT(t.grandFineOutstanding)}${
+                  fineMonthList ? ` (${fineMonthList})` : ''
+                }`
+              : '';
+          lines.push(
+            `   • কিস্তি বকেয়া (${installmentCount} মাস: ${principalMonthList}): ${formatBDT(
+              t.grandPrincipalOutstanding
+            )}${finePart}`
+          );
+        }
       } else {
-        const fineSegment =
-          t.grandFineOutstanding > 0
-            ? ` (জরিমানা ${formatBDT(t.grandFineOutstanding)}সহ)`
-            : '';
-        lines.push(
-          `${idx + 1}. ${t.member.full_name} (${t.member.member_code}) — ${formatBDT(
-            t.grandTotalOutstanding
-          )} [${t.allUnpaidMonths.length} মাস${fineSegment ? `, ${fineSegment.slice(1, -1)}` : ''}]`
-        );
+        if (installmentCount === 0 && t.grandFineOutstanding > 0) {
+          lines.push(
+            `${idx + 1}. ${t.member.full_name} (${t.member.member_code}) — ${formatBDT(
+              t.grandTotalOutstanding
+            )} [শুধু জরিমানা বকেয়া]`
+          );
+        } else {
+          const fineTag =
+            t.grandFineOutstanding > 0
+              ? ` + জরিমানা ${formatBDT(t.grandFineOutstanding)}`
+              : '';
+          lines.push(
+            `${idx + 1}. ${t.member.full_name} (${t.member.member_code}) — ${formatBDT(
+              t.grandTotalOutstanding
+            )} [${installmentCount} মাস কিস্তি${fineTag}]`
+          );
+        }
       }
     });
 

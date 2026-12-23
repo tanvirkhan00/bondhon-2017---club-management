@@ -6,6 +6,7 @@ import { BankDeposit, BankEntryType, ClubExpense } from '../../types';
 import { formatBDT, formatDate } from '../../utils/formatters';
 import { getProjectTotalCost } from '../../utils/projectAccounting';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
+import { downloadCsv } from '../../utils/csvExport';
 import { MetricCard } from '../../components/MetricCard';
 import { BankEntryModal } from '../../components/BankEntryModal';
 import { ClubExpenseModal } from '../../components/ClubExpenseModal';
@@ -29,6 +30,7 @@ import {
   Coins,
   Image as ImageIcon,
   Briefcase,
+  AlertTriangle,
 } from 'lucide-react';
 
 const BANK_TYPE_LABELS: Record<BankEntryType, { label: string; isCredit: boolean; badge: string }> = {
@@ -396,6 +398,33 @@ export const AdminTreasury: React.FC = () => {
     });
   };
 
+  const handleExportCsv = () => {
+    const todayIso = new Date().toISOString().substring(0, 10);
+    if (activeTab === 'bank') {
+      downloadCsv(
+        `Bondhon_2017_Bank_Statement_${todayIso}.csv`,
+        ['Date', 'Entry Type', 'Description', 'Reference', 'Signed Amount (BDT)', 'Running Balance (BDT)'],
+        [...bankStatementRows]
+          .reverse()
+          .map((r) => [r.date, r.label, r.note, r.refNo, r.signedAmount, r.runningBalance])
+      );
+    } else {
+      downloadCsv(
+        `Bondhon_2017_Club_Expenses_${todayIso}.csv`,
+        ['Date', 'Title', 'Category', 'Payment Source', 'Reference', 'Amount (BDT)', 'Notes'],
+        clubExpenses.map((e) => [
+          e.expense_date,
+          e.title,
+          e.category,
+          e.payment_source,
+          e.reference_no || '',
+          e.amount,
+          e.notes || '',
+        ])
+      );
+    }
+  };
+
   return (
     <PageTransition className="space-y-6">
       {/* Header */}
@@ -590,6 +619,15 @@ export const AdminTreasury: React.FC = () => {
 
           <button
             type="button"
+            onClick={handleExportCsv}
+            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-bold text-[#0F1B2E] dark:text-slate-100 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] hover:border-[#1D4ED8] dark:hover:border-[#60A5FA] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5 text-[#D6AC62]" />
+            <span>Export CSV</span>
+          </button>
+
+          <button
+            type="button"
             onClick={activeTab === 'bank' ? handleExportBankStatementPdf : handleExportClubStatementPdf}
             className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-bold text-[#0F1B2E] dark:text-slate-100 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] hover:border-[#1D4ED8] dark:hover:border-[#60A5FA] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
           >
@@ -598,6 +636,23 @@ export const AdminTreasury: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {(currentBankBalance < 0 || cashInHandBalance < 0 || netClubAvailableBalance < 0) && (
+        <div
+          role="alert"
+          className="rounded-xl bg-rose-500/12 border border-rose-500/35 px-4 py-3 flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-200"
+        >
+          <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+          <div>
+            <strong className="font-bold block">Reconciliation Alert: Negative Balance Detected</strong>
+            <span>
+              Bank: {formatBDT(currentBankBalance)} · Cash in Hand: {formatBDT(cashInHandBalance)} ·
+              Net Available: {formatBDT(netClubAvailableBalance)}. Please verify transfers, funding
+              sources, or duplicate withdrawals.
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* TAB 1: SONALI BANK STATEMENT */}
       {activeTab === 'bank' && (
