@@ -2,11 +2,11 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useClubData } from '../../hooks/useClubData';
 import { useAuth } from '../../hooks/useAuth';
-import { Member, MemberStatus } from '../../types';
+import { Member, MemberStatus, ExpensePaymentSource } from '../../types';
 import { formatBDT, formatDate } from '../../utils/formatters';
 import { computeMemberFinancialSummary, computeDateGatedMemberEquity } from '../../utils/fineCalculator';
+import { loadClubFormConfig } from '../../utils/clubConfigStore';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
-import { downloadCsv } from '../../utils/csvExport';
 import { StatusBadge } from '../../components/StatusBadge';
 import { MetricCard } from '../../components/MetricCard';
 import { MemberDirectoryCharts } from '../../components/AdminPageCharts';
@@ -58,6 +58,10 @@ export const AdminMembers: React.FC = () => {
     defaultDueAmount,
     totalClubCollected,
     totalClubFineCollected,
+    totalAdmissionFees,
+    memberFees,
+    addMemberFee,
+    deleteMemberFee,
     totalClubExpenses,
     totalBankCharges,
     totalBankInterest,
@@ -97,6 +101,14 @@ export const AdminMembers: React.FC = () => {
   const [avatarPreview, setAvatarPreview] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // ৳250 Admission / Name-Increase Fee Entry State (Equal-Split Club Profit)
+  const feeRatePerShare = loadClubFormConfig().admissionFeePerShare || 250;
+  const [recordMemberFee, setRecordMemberFee] = useState(true);
+  const [feeAmount, setFeeAmount] = useState<number>(feeRatePerShare);
+  const [feeDate, setFeeDate] = useState<string>(new Date().toISOString().substring(0, 10));
+  const [feeDestination, setFeeDestination] = useState<ExpensePaymentSource>('cash');
+  const [feeNotes, setFeeNotes] = useState('');
 
   const activeCount = members.filter((m) => m.status === 'active').length;
   const inactiveCount = members.filter((m) => m.status === 'inactive').length;
@@ -248,29 +260,6 @@ export const AdminMembers: React.FC = () => {
     });
   };
 
-  const handleExportCsv = () => {
-    downloadCsv(
-      `Bondhon_2017_Members_${new Date().toISOString().substring(0, 10)}.csv`,
-      ['Member Code', 'Full Name', 'Designation', 'Shares', 'Join Date', 'Phone', 'Blood Group', 'Monthly Contribution', 'Total Paid', 'Total Due', 'Status'],
-      filteredMembers.map((m) => {
-        const s = memberPaymentSummaries.get(m.id);
-        return [
-          m.member_code,
-          m.full_name,
-          m.designation || 'Member',
-          m.shares_count || 1,
-          m.join_date,
-          m.phone || '',
-          m.blood_group || '',
-          m.monthly_contribution || (m.shares_count || 1) * defaultDueAmount,
-          (s?.totalPaid || 0) + (s?.totalFinePaid || 0),
-          s?.totalOutstanding || 0,
-          m.status,
-        ];
-      })
-    );
-  };
-
   const handleOpenAdd = () => {
     setEditingMember(null);
     const nextNum = members.length + 1;
@@ -292,6 +281,12 @@ export const AdminMembers: React.FC = () => {
     setAvatarFile(null);
     setAvatarPreview('');
     setErrorMessage(null);
+    const rate = loadClubFormConfig().admissionFeePerShare || 250;
+    setRecordMemberFee(true);
+    setFeeAmount(rate);
+    setFeeDate(new Date().toISOString().substring(0, 10));
+    setFeeDestination('cash');
+    setFeeNotes('');
     setModalOpen(true);
   };
 
@@ -315,6 +310,11 @@ export const AdminMembers: React.FC = () => {
     setAvatarFile(null);
     setAvatarPreview(m.profile_image_url || '');
     setErrorMessage(null);
+    setRecordMemberFee(true);
+    setFeeAmount(loadClubFormConfig().admissionFeePerShare || 250);
+    setFeeDate(new Date().toISOString().substring(0, 10));
+    setFeeDestination('cash');
+    setFeeNotes('');
     setModalOpen(true);
   };
 
@@ -352,11 +352,15 @@ export const AdminMembers: React.FC = () => {
     }
 
     if (editingMember) {
+      const prevShares = Math.max(1, Number(editingMember.shares_count || 1));
+      const nextShares = Math.max(1, Number(sharesCount || 1));
+      const addedShares = Math.max(0, nextShares - prevShares);
+
       const res = await updateMember(editingMember.id, {
         member_code: memberCode.trim().toUpperCase(),
         full_name: fullName.trim(),
         father_name: fatherName.trim() || null,
-        shares_count: Number(sharesCount) || 1,
+        shares_count: nextShares,
         phone: phone.trim() || null,
         email: email.trim() || null,
         designation: designation.trim() || 'Member',
@@ -370,6 +374,25 @@ export const AdminMembers: React.FC = () => {
         profile_image_url: finalImageUrl || null,
       });
 
+      if (res.success && addedShares > 0) {
+        const appliedAmount = recordMemberFee ? Math.max(0, Number(feeAmount) || 0) : 0;
+        await addMemberFee({
+          member_id: editingMember.id,
+          member_code: memberCode.trim().toUpperCase(),
+          member_name: fullName.trim(),
+          fee_type: 'share_increase',
+          shares_added: addedShares,
+          amount: appliedAmount,
+          fee_date: feeDate || new Date().toISOString().substring(0, 10),
+          payment_destination: feeDestination,
+          notes:
+            feeNotes.trim() ||
+            `Name/share increase (${prevShares} → ${nextShares} shares)${
+              appliedAmount === 0 ? ' — fee waived' : ''
+            }`,
+        });
+      }
+
       setLoading(false);
       if (res.success) {
         setModalOpen(false);
@@ -377,11 +400,12 @@ export const AdminMembers: React.FC = () => {
         setErrorMessage(res.error || 'Failed to update member.');
       }
     } else {
+      const nextShares = Math.max(1, Number(sharesCount || 1));
       const res = await addMember({
         member_code: memberCode.trim().toUpperCase(),
         full_name: fullName.trim(),
         father_name: fatherName.trim() || null,
-        shares_count: Number(sharesCount) || 1,
+        shares_count: nextShares,
         phone: phone.trim() || null,
         email: email.trim() || null,
         designation: designation.trim() || 'Member',
@@ -394,6 +418,22 @@ export const AdminMembers: React.FC = () => {
         auth_user_id: authUserId.trim() || null,
         profile_image_url: finalImageUrl || null,
       });
+
+      if (res.success && recordMemberFee && Number(feeAmount) > 0) {
+        await addMemberFee({
+          member_id: null,
+          member_code: memberCode.trim().toUpperCase(),
+          member_name: fullName.trim(),
+          fee_type: 'new_member',
+          shares_added: nextShares,
+          amount: Number(feeAmount),
+          fee_date: feeDate || joinDate || new Date().toISOString().substring(0, 10),
+          payment_destination: feeDestination,
+          notes:
+            feeNotes.trim() ||
+            `New member admission fee (${nextShares} share${nextShares > 1 ? 's' : ''})`,
+        });
+      }
 
       setLoading(false);
       if (res.success) {
@@ -419,15 +459,6 @@ export const AdminMembers: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Download className="w-3.5 h-3.5 text-[#D6AC62]" />
-            <span>Export CSV</span>
-          </button>
-
           <button
             type="button"
             onClick={() => setJoinFormModalOpen(true)}
@@ -703,16 +734,21 @@ export const AdminMembers: React.FC = () => {
               const totalPaid = (summary?.totalPaid || 0) + (summary?.totalFinePaid || 0);
               const totalDue = summary?.totalOutstanding || 0;
               const eq = computeDateGatedMemberEquity({
+                memberId: member.id,
+                memberCode: member.member_code,
                 memberJoinDate: member.join_date,
                 memberPrincipalPaid: summary?.totalPaid || 0,
                 memberOwnFinePaid: summary?.totalFinePaid || 0,
                 memberShares: shares,
                 memberStatus: member.status,
                 totalActiveShares: Math.max(1, directoryTotals.totalShares),
-                cohorts: members,
+                totalActiveMembers: activeCount,
+                cohorts: publicClubHighlights.shareCohorts,
+                memberFees,
                 projects: clubProjects,
                 datedPoolEvents: publicClubHighlights.datedPoolEvents,
                 totalFineCollected: totalClubFineCollected,
+                totalAdmissionFees,
                 totalBankInterest,
                 totalClubExpenses,
                 totalBankCharges,
@@ -947,16 +983,21 @@ export const AdminMembers: React.FC = () => {
                   const totalPaid = (summary?.totalPaid || 0) + finePaid;
                   const totalDue = summary?.totalOutstanding || 0;
                   const eq = computeDateGatedMemberEquity({
+                    memberId: member.id,
+                    memberCode: member.member_code,
                     memberJoinDate: member.join_date,
                     memberPrincipalPaid: summary?.totalPaid || 0,
                     memberOwnFinePaid: finePaid,
                     memberShares: shares,
                     memberStatus: member.status,
                     totalActiveShares: Math.max(1, directoryTotals.totalShares),
-                    cohorts: members,
+                    totalActiveMembers: activeCount,
+                    cohorts: publicClubHighlights.shareCohorts,
+                    memberFees,
                     projects: clubProjects,
                     datedPoolEvents: publicClubHighlights.datedPoolEvents,
                     totalFineCollected: totalClubFineCollected,
+                    totalAdmissionFees,
                     totalBankInterest,
                     totalClubExpenses,
                     totalBankCharges,
@@ -1210,6 +1251,87 @@ export const AdminMembers: React.FC = () => {
         </div>
       </div>
 
+      {/* Admission & Share-Increase Fee Ledger */}
+      {(memberFees.length > 0 || totalAdmissionFees > 0) && (
+        <div className="surface-card rounded-2xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#DFE6F0] dark:border-[#233452] flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-[#0F1B2E] dark:text-slate-100">
+                Admission &amp; Share-Increase Fees
+              </h2>
+              <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+                Recorded onboarding and share-addition charges
+              </p>
+            </div>
+            <div className="text-right font-mono tabular-nums">
+              <span className="text-[10px] uppercase tracking-wider text-[#92600A] dark:text-[#F0C56E] block font-sans font-bold">
+                Total Fees
+              </span>
+              <span className="text-base font-extrabold text-[#92600A] dark:text-[#F0C56E]">
+                {formatBDT(totalAdmissionFees)}
+              </span>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-[#EFF3F9] dark:bg-[#17243C] text-[10px] uppercase tracking-wider text-[#4E5E78] dark:text-[#9BB0CD]">
+                <tr>
+                  <th className="py-2.5 px-4">Date</th>
+                  <th className="py-2.5 px-4">Member</th>
+                  <th className="py-2.5 px-4">Type</th>
+                  <th className="py-2.5 px-4 text-center">Shares Added</th>
+                  <th className="py-2.5 px-4 text-center">Destination</th>
+                  <th className="py-2.5 px-4 text-right">Amount</th>
+                  {canEditAdmin && <th className="py-2.5 px-4 text-right">Action</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#DFE6F0] dark:divide-[#233452]">
+                {memberFees.map((fee) => (
+                  <tr key={fee.id} className="hover:bg-[#EFF3F9]/50 dark:hover:bg-[#17243C]/50">
+                    <td className="py-2.5 px-4 font-mono text-[#4E5E78] dark:text-[#9BB0CD] whitespace-nowrap">
+                      {formatDate(fee.fee_date)}
+                    </td>
+                    <td className="py-2.5 px-4 font-semibold text-[#0F1B2E] dark:text-slate-100">
+                      {fee.member_name || 'Member'}
+                      {fee.member_code ? (
+                        <span className="ml-1.5 text-[10px] font-mono text-[#4E5E78] dark:text-[#9BB0CD]">
+                          ({fee.member_code})
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="py-2.5 px-4 text-[#4E5E78] dark:text-slate-300">
+                      {fee.fee_type === 'new_member' ? 'New Member Admission' : 'Name / Share Increase'}
+                    </td>
+                    <td className="py-2.5 px-4 text-center font-mono tabular-nums">
+                      +{fee.shares_added}
+                    </td>
+                    <td className="py-2.5 px-4 text-center capitalize text-[#4E5E78] dark:text-[#9BB0CD]">
+                      {fee.payment_destination === 'bank' ? 'Sonali Bank' : 'Club Cash'}
+                    </td>
+                    <td className="py-2.5 px-4 text-right font-mono font-bold tabular-nums text-[#92600A] dark:text-[#F0C56E]">
+                      +{formatBDT(fee.amount)}
+                    </td>
+                    {canEditAdmin && (
+                      <td className="py-2.5 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => void deleteMemberFee(fee.id)}
+                          title="Delete Fee Entry"
+                          className="p-1.5 rounded-lg text-[#4E5E78] hover:text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* Add / Edit Member Modal */}
       {canEditAdmin && (
         <Modal
@@ -1336,6 +1458,13 @@ export const AdminMembers: React.FC = () => {
                       const count = Number(e.target.value) || 1;
                       setSharesCount(count);
                       setMonthlyContribution(count * defaultDueAmount);
+                      const rate = loadClubFormConfig().admissionFeePerShare || 250;
+                      if (editingMember) {
+                        const added = Math.max(0, count - (editingMember.shares_count || 1));
+                        if (added > 0) setFeeAmount(added * rate);
+                      } else {
+                        setFeeAmount(count * rate);
+                      }
                     }}
                     className="w-full px-3 py-2 text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-medium text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
                   >
@@ -1484,6 +1613,75 @@ export const AdminMembers: React.FC = () => {
                   className="w-full px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
                 />
               </div>
+
+              {/* ৳250 Admission / Share-Increase Profit Fee Entry */}
+              {(!editingMember || sharesCount > (editingMember.shares_count || 1)) && (
+                <div className="p-3.5 rounded-2xl bg-[#FFFBEB] dark:bg-[#D6AC62]/10 border border-[#D6AC62]/45 space-y-3">
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={recordMemberFee}
+                      onChange={(e) => setRecordMemberFee(e.target.checked)}
+                      className="mt-0.5 h-4 w-4 rounded accent-[#D6AC62]"
+                    />
+                    <div>
+                      <span className="text-xs font-bold text-[#92600A] dark:text-[#F0C56E] block">
+                        {editingMember
+                          ? `Share Increase Fee (৳${feeRatePerShare} × ${sharesCount - (editingMember.shares_count || 1)})`
+                          : `Admission Fee (৳${feeRatePerShare})`}
+                      </span>
+                      <span className="text-[11px] text-[#78350F] dark:text-[#E5C98B] block">
+                        {editingMember
+                          ? 'Added shares only join projects, P&L, interest & expenses on/after the Effective Date below.'
+                          : 'Recorded under club profit'}
+                      </span>
+                    </div>
+                  </label>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                    {recordMemberFee && (
+                      <label className="space-y-1">
+                        <span className="text-[10px] font-semibold text-[#78350F] dark:text-[#F0C56E]">
+                          Fee Amount (৳)
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          value={feeAmount}
+                          onChange={(e) => setFeeAmount(Number(e.target.value) || 0)}
+                          className="w-full px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-white dark:bg-[#0B1221] border border-[#D6AC62]/40 text-[#0F1B33] dark:text-white"
+                        />
+                      </label>
+                    )}
+                    <label className="space-y-1">
+                      <span className="text-[10px] font-semibold text-[#78350F] dark:text-[#F0C56E]">
+                        {editingMember ? 'Effective / Increase Date' : 'Fee Date'}
+                      </span>
+                      <input
+                        type="date"
+                        value={feeDate}
+                        onChange={(e) => setFeeDate(e.target.value)}
+                        className="w-full px-3 py-1.5 rounded-xl text-xs font-mono bg-white dark:bg-[#0B1221] border border-[#D6AC62]/40 text-[#0F1B33] dark:text-white"
+                      />
+                    </label>
+                    {recordMemberFee && (
+                      <label className="space-y-1">
+                        <span className="text-[10px] font-semibold text-[#78350F] dark:text-[#F0C56E]">
+                          Received In
+                        </span>
+                        <select
+                          value={feeDestination}
+                          onChange={(e) => setFeeDestination(e.target.value as ExpensePaymentSource)}
+                          className="w-full px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-[#0B1221] border border-[#D6AC62]/40 text-[#0F1B33] dark:text-white"
+                        >
+                          <option value="cash">Club Cash</option>
+                          <option value="bank">Sonali Bank</option>
+                        </select>
+                      </label>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="flex justify-end gap-2.5 pt-3 border-t border-[#DFE6F0] dark:border-[#233452]">
                 <button

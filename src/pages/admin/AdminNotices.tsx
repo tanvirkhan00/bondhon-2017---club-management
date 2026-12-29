@@ -5,6 +5,7 @@ import { AnnouncementCategory } from '../../types';
 import { FISCAL_YEARS, formatDate, getMonthName, MONTH_NAMES } from '../../utils/formatters';
 import { parseLocalDate } from '../../utils/fineCalculator';
 import { ClubGroupNoticeStudio } from '../../components/ClubGroupNoticeStudio';
+import { NoticePosterStudio } from '../../components/NoticePosterStudio';
 import { SendDueReminderModal } from '../../components/SendDueReminderModal';
 import { NoticesAnalyticsCharts } from '../../components/AdminPageCharts';
 import { Modal } from '../../components/ui/Modal';
@@ -43,6 +44,7 @@ export const AdminNotices: React.FC = () => {
     null
   );
   const [deletingAnnId, setDeletingAnnId] = useState<string | null>(null);
+  const [studioTab, setStudioTab] = useState<'poster' | 'dues'>('poster');
 
   const { settledCount, unpaidCount } = useMemo(() => {
     const selectedKey = selectedYear * 100 + selectedMonth;
@@ -176,16 +178,49 @@ export const AdminNotices: React.FC = () => {
         unpaidCount={unpaidCount}
       />
 
-      {/* Balanced 2-Column Workspace */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
-        <div className="xl:col-span-7 flex flex-col min-w-0">
-          <ClubGroupNoticeStudio
-            selectedMonth={selectedMonth}
-            selectedYear={selectedYear}
-            canEditAdmin={canEditAdmin}
-            onOpenIndividualNoticeModal={() => setDueReminderModalOpen(true)}
-          />
+      {/* Studio Mode Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center p-1 bg-[#0B1221] border border-[#233452] rounded-xl">
+          <button
+            type="button"
+            onClick={() => setStudioTab('poster')}
+            className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              studioTab === 'poster'
+                ? 'bg-[#1D4ED8] text-white'
+                : 'text-[#9BB0CD] hover:text-white'
+            }`}
+          >
+            Official Notice Poster (PNG)
+          </button>
+          <button
+            type="button"
+            onClick={() => setStudioTab('dues')}
+            className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              studioTab === 'dues'
+                ? 'bg-[#1D4ED8] text-white'
+                : 'text-[#9BB0CD] hover:text-white'
+            }`}
+          >
+            Dues &amp; Arrears Broadcasts
+          </button>
         </div>
+      </div>
+
+      {studioTab === 'poster' ? (
+        <NoticePosterStudio
+          canEditAdmin={canEditAdmin}
+          onPublishAnnouncement={publishAnnouncement}
+        />
+      ) : (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
+          <div className="xl:col-span-7 flex flex-col min-w-0">
+            <ClubGroupNoticeStudio
+              selectedMonth={selectedMonth}
+              selectedYear={selectedYear}
+              canEditAdmin={canEditAdmin}
+              onOpenIndividualNoticeModal={() => setDueReminderModalOpen(true)}
+            />
+          </div>
 
         {/* Club Announcements Bulletin */}
         <section className="xl:col-span-5 surface-card rounded-2xl overflow-hidden flex flex-col min-w-0">
@@ -306,6 +341,7 @@ export const AdminNotices: React.FC = () => {
           </div>
         </section>
       </div>
+      )}
 
       {canEditAdmin && (
         <>

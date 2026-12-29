@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useClubData } from '../../hooks/useClubData';
 import { AuditLogAction, AuditLogEntry } from '../../types';
-import { downloadCsv } from '../../utils/csvExport';
 import { formatDate } from '../../utils/formatters';
 import { MetricCard } from '../../components/MetricCard';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
@@ -9,7 +8,6 @@ import { Modal } from '../../components/ui/Modal';
 import {
   ShieldAlert,
   Search,
-  Download,
   RefreshCw,
   FilePlus2,
   FilePenLine,
@@ -108,22 +106,6 @@ export const AdminAuditLogs: React.FC = () => {
     setTimeout(() => setRefreshing(false), 300);
   };
 
-  const handleExportCsv = () => {
-    downloadCsv(
-      `Bondhon_2017_Audit_Logs_${new Date().toISOString().substring(0, 10)}.csv`,
-      ['Timestamp', 'Action', 'Entity Type', 'Entity ID', 'Actor Email', 'Actor Role', 'Summary'],
-      filteredLogs.map((l) => [
-        l.created_at,
-        l.action,
-        l.entity_type,
-        l.entity_id || '',
-        l.actor_email || 'system',
-        l.actor_role || 'system',
-        l.summary,
-      ])
-    );
-  };
-
   return (
     <PageTransition className="space-y-6">
       {/* Header */}
@@ -147,16 +129,6 @@ export const AdminAuditLogs: React.FC = () => {
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            disabled={filteredLogs.length === 0}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-50 rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export CSV</span>
           </button>
         </div>
       </div>

@@ -54,8 +54,10 @@ export const AdminDashboard: React.FC = () => {
     clubProjects,
     clubExpenses,
     bankDeposits,
+    memberFees,
     totalClubPrincipalCollected,
     totalClubFineCollected,
+    totalAdmissionFees,
     totalClubCollected,
     totalBankInterest,
     totalBankCharges,
@@ -144,8 +146,10 @@ export const AdminDashboard: React.FC = () => {
     () =>
       computeClubPoolUnitEconomics({
         totalActiveShares,
+        totalActiveMembers: members.filter((m) => m.status === 'active').length,
         totalPrincipalCollected: totalClubPrincipalCollected,
         totalFineCollected: totalClubFineCollected,
+        totalAdmissionFees,
         totalBankInterest,
         totalClubExpenses,
         totalBankCharges,
@@ -155,8 +159,10 @@ export const AdminDashboard: React.FC = () => {
       }),
     [
       totalActiveShares,
+      members,
       totalClubPrincipalCollected,
       totalClubFineCollected,
+      totalAdmissionFees,
       totalBankInterest,
       totalClubExpenses,
       totalBankCharges,
@@ -174,6 +180,12 @@ export const AdminDashboard: React.FC = () => {
       if (d.year === selectedYear && d.month >= 1 && d.month <= 12) {
         inflows[d.month - 1] += Number(d.amount_paid || 0) + Number(d.fine_paid || 0);
       }
+    });
+
+    memberFees.forEach((f) => {
+      const dt = parseLocalDate(f.fee_date);
+      if (dt.getFullYear() !== selectedYear) return;
+      inflows[dt.getMonth()] += Math.max(0, Number(f.amount || 0));
     });
 
     bankDeposits.forEach((b) => {
@@ -218,7 +230,7 @@ export const AdminDashboard: React.FC = () => {
       outflow: outflows[idx],
       net: inflows[idx] - outflows[idx],
     }));
-  }, [monthlyDues, bankDeposits, clubExpenses, clubProjects, monthSummaries, selectedYear]);
+  }, [monthlyDues, memberFees, bankDeposits, clubExpenses, clubProjects, monthSummaries, selectedYear]);
 
   const periodAnalytics = useMemo(() => {
     const paidRows = monthlyDues.filter(

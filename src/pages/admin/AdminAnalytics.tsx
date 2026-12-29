@@ -19,6 +19,7 @@ export const AdminAnalytics: React.FC = () => {
     selectedYear,
     totalClubPrincipalCollected,
     totalClubFineCollected,
+    totalAdmissionFees,
     totalBankInterest,
     totalBankCharges,
     totalClubExpenses,
@@ -62,8 +63,10 @@ export const AdminAnalytics: React.FC = () => {
     () =>
       computeClubPoolUnitEconomics({
         totalActiveShares,
+        totalActiveMembers: members.filter((m) => m.status === 'active').length,
         totalPrincipalCollected: totalClubPrincipalCollected,
         totalFineCollected: totalClubFineCollected,
+        totalAdmissionFees,
         totalBankInterest,
         totalClubExpenses,
         totalBankCharges,
@@ -73,8 +76,10 @@ export const AdminAnalytics: React.FC = () => {
       }),
     [
       totalActiveShares,
+      members,
       totalClubPrincipalCollected,
       totalClubFineCollected,
+      totalAdmissionFees,
       totalBankInterest,
       totalClubExpenses,
       totalBankCharges,

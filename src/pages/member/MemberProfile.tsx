@@ -29,6 +29,7 @@ import { MemberAnalyticsChart } from '../../components/MemberAnalyticsChart';
 import { PaymentReceiptModal } from '../../components/PaymentReceiptModal';
 import { ProofImageModal, ProofImagePreviewTarget } from '../../components/ProofImageModal';
 import { MemberDocumentsCard } from '../../components/MemberDocumentsCard';
+import { ShareTranchesCard } from '../../components/ShareTranchesCard';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import {
   buildPaymentReceiptPayload,
@@ -98,8 +99,10 @@ export const MemberProfile: React.FC = () => {
     myFinancialSummary,
     myDues,
     publicClubHighlights,
+    memberFees,
     announcements,
     totalClubFineCollected,
+    totalAdmissionFees,
     totalClubExpenses,
     totalBankCharges,
     totalBankInterest,
@@ -312,16 +315,21 @@ export const MemberProfile: React.FC = () => {
   const myShares = Math.max(1, myMemberRecord.shares_count || 1);
 
   const equity = computeDateGatedMemberEquity({
+    memberId: myMemberRecord.id,
+    memberCode: myMemberRecord.member_code,
     memberJoinDate: myMemberRecord.join_date,
     memberPrincipalPaid: myFinancialSummary.totalPaid,
     memberOwnFinePaid: myFinancialSummary.totalFinePaid,
     memberShares: myShares,
     memberStatus: myMemberRecord.status,
     totalActiveShares: totalActiveSharesSafe,
+    totalActiveMembers: publicClubHighlights.totalActiveMembers,
     cohorts: publicClubHighlights.shareCohorts,
+    memberFees,
     projects: clubProjects,
     datedPoolEvents: publicClubHighlights.datedPoolEvents,
     totalFineCollected: totalClubFineCollected,
+    totalAdmissionFees,
     totalBankInterest,
     totalClubExpenses,
     totalBankCharges,
@@ -348,19 +356,19 @@ export const MemberProfile: React.FC = () => {
 
   const equityDonutData: EquityDonutDatum[] = [
     {
-      name: 'Liquid Share Cash',
-      value: Math.max(0, equity.myLiquidEquityBalance),
+      name: 'Principal Deposited',
+      value: Math.max(0, equity.myPrincipalEquity),
       color: '#1D4ED8',
     },
     {
-      name: 'Active Project Capital',
-      value: Math.max(0, equity.myActiveProjectAllocation),
-      color: '#D6AC62',
-    },
-    {
-      name: 'Post-Join Fine Dividend',
+      name: 'Fine Pool Dividend',
       value: Math.max(0, equity.myFinePoolDividend),
       color: '#38BDF8',
+    },
+    {
+      name: 'Entry Fee Dividend',
+      value: Math.max(0, equity.myAdmissionFeeDividend),
+      color: '#D6AC62',
     },
     {
       name: 'Interest & Project Gain',
@@ -370,7 +378,7 @@ export const MemberProfile: React.FC = () => {
   ].filter((d) => d.value > 0);
 
   if (equityDonutData.length === 0) {
-    equityDonutData.push({ name: 'Principal Deposit', value: Math.max(1, equity.myPrincipalEquity), color: '#1D4ED8' });
+    equityDonutData.push({ name: 'Principal Deposited', value: Math.max(1, equity.myPrincipalEquity), color: '#1D4ED8' });
   }
 
   const hoveredSlice =
@@ -490,7 +498,11 @@ export const MemberProfile: React.FC = () => {
                 </span>
               </div>
               <span className="font-mono text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] tabular-nums">
-                {equity.excludedProjectsCount > 0 ? (
+                {equity.hasShareIncrease ? (
+                  <span className="text-[#92600A] dark:text-[#F0C56E] font-semibold">
+                    +{equity.totalIncreasedShares} added {equity.latestIncreaseDate ? formatDate(equity.latestIncreaseDate) : ''} · prior P&amp;L excluded
+                  </span>
+                ) : equity.excludedProjectsCount > 0 ? (
                   <span className="text-[#92600A] dark:text-[#F0C56E] font-semibold">
                     {equity.excludedProjectsCount} pre-join project{equity.excludedProjectsCount > 1 ? 's' : ''} excluded
                   </span>
@@ -506,10 +518,10 @@ export const MemberProfile: React.FC = () => {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#0F1B33] dark:text-white">
-                  Equity Allocation Breakdown
+                  Equity Source Breakdown
                 </h2>
                 <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
-                  Join-date gated capital &amp; pool mix
+                  Gross share sources{equity.myExpenseAndFeeShare > 0 ? ` · Exp. −${formatBDT(equity.myExpenseAndFeeShare)}` : ''}
                 </p>
               </div>
               <span className="text-[11px] font-mono font-bold text-[#1D4ED8] dark:text-[#60A5FA] tabular-nums">
@@ -606,10 +618,12 @@ export const MemberProfile: React.FC = () => {
             <Coins className="w-4 h-4 text-[#D6AC62]" />
           </div>
           <div className="text-xl font-extrabold text-[#92600A] dark:text-[#F0C56E]">
-            +{formatBDT(equity.myFinePoolDividend + equity.myInterestDividend)}
+            +{formatBDT(equity.myFinePoolDividend + equity.myAdmissionFeeDividend + equity.myInterestDividend)}
           </div>
           <p className="text-[11px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] truncate">
-            Fines +{formatBDT(equity.myFinePoolDividend)} · Int +{formatBDT(equity.myInterestDividend)}
+            {myMemberRecord.status === 'inactive'
+              ? 'Inactive: no interest/profit added; expenses deducted'
+              : `Fines +${formatBDT(equity.myFinePoolDividend)} · Fees +${formatBDT(equity.myAdmissionFeeDividend)} · Int +${formatBDT(equity.myInterestDividend)}`}
           </p>
         </div>
 
@@ -669,6 +683,13 @@ export const MemberProfile: React.FC = () => {
           </p>
         </div>
       </section>
+
+      {/* 4B. Share & Name Ownership History Timeline */}
+      <ShareTranchesCard
+        equity={equity}
+        totalShares={myShares}
+        memberStatus={myMemberRecord.status}
+      />
 
       {/* 5. ORGANISED 12-COL SPLIT WORKSPACE: Shareholder Identity + Tabbed Ledger Hub */}
       <section

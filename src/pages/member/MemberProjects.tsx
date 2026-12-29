@@ -38,6 +38,7 @@ export const MemberProjects: React.FC = () => {
     clubProjects,
     publicClubHighlights,
     totalClubCollected,
+    totalAdmissionFees,
     totalBankInterest,
     totalBankCharges,
     totalClubExpenses,
@@ -187,6 +188,14 @@ export const MemberProjects: React.FC = () => {
           <span>
             সদস্য জমা <strong className="text-[#0369A1] dark:text-[#38BDF8]">{formatBDT(totalClubCollected)}</strong>
           </span>
+          {totalAdmissionFees > 0 && (
+            <>
+              <span className="text-[#4E5E78]">+</span>
+              <span>
+                ভর্তি ফি <strong className="text-[#92600A] dark:text-[#F0C56E]">{formatBDT(totalAdmissionFees)}</strong>
+              </span>
+            </>
+          )}
           {totalBankInterest > 0 && (
             <>
               <span className="text-[#4E5E78]">+</span>

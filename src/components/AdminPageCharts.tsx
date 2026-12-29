@@ -240,25 +240,29 @@ export const MemberDirectoryCharts: React.FC<{
   );
 };
 
-// 2. AdminMemberProfile Join-Date Equity Donut
+// 2. AdminMemberProfile Join-Date Equity Donut (non-overlapping gross equity sources)
 export const MemberProfileEquityDonut: React.FC<{
   equity: DateGatedMemberEquityResult;
 }> = ({ equity }) => {
   const data: DonutDatum[] = [
-    { name: 'Liquid Share Equity', value: Math.max(0, equity.myLiquidEquityBalance), color: '#1D4ED8' },
-    { name: 'Active Project Capital', value: Math.max(0, equity.myActiveProjectAllocation), color: '#D6AC62' },
+    { name: 'Principal Deposited', value: Math.max(0, equity.myPrincipalEquity), color: '#1D4ED8' },
     { name: 'Post-Join Fine Pool', value: Math.max(0, equity.myFinePoolDividend), color: '#38BDF8' },
+    { name: 'Entry Fee Dividend', value: Math.max(0, equity.myAdmissionFeeDividend), color: '#D6AC62' },
     {
-      name: 'Interest & Project P&L',
+      name: 'Interest & Project Gain',
       value: Math.max(0, equity.myInterestDividend + equity.myProjectPLShare),
       color: '#10B981',
     },
-  ];
+  ].filter((d) => d.value > 0);
+
+  if (data.length === 0) {
+    data.push({ name: 'Principal Deposited', value: Math.max(1, equity.myPrincipalEquity), color: '#1D4ED8' });
+  }
 
   return (
     <InteractiveDonutCard
       title="Cohort-Gated Equity Mix"
-      subtitle={`Eligible since ${equity.memberJoinDate}`}
+      subtitle={`Eligible since ${equity.memberJoinDate}${equity.myExpenseAndFeeShare > 0 ? ` · Exp. −${formatBDT(equity.myExpenseAndFeeShare)}` : ''}`}
       centerLabel="Net Equity"
       centerValue={formatBDT(equity.myTotalEquityBalance)}
       data={data}

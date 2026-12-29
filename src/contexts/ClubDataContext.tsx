@@ -30,6 +30,8 @@ import {
   DatedPoolEvent,
   AuditLogAction,
   AuditLogEntry,
+  MemberFeeEntry,
+  MemberFeeType,
 } from '../types';
 import { getSupabaseClient, isSupabaseConfigured } from '../services/supabase/client';
 import {
@@ -40,6 +42,7 @@ import {
 import { useAuth } from './AuthContext';
 import { MONTH_NAMES, SHORT_MONTH_NAMES, formatBDT, getMonthName } from '../utils/formatters';
 import {
+  buildClubShareCohorts,
   buildDatedPoolEvents,
   buildMemberCompleteLedger,
   calculateDueBreakdown,
@@ -101,8 +104,10 @@ interface ClubDataContextType {
   bankDeposits: BankDeposit[];
   clubExpenses: ClubExpense[];
   clubProjects: ClubProject[];
+  memberFees: MemberFeeEntry[];
   totalClubPrincipalCollected: number;
   totalClubFineCollected: number;
+  totalAdmissionFees: number;
   totalClubCollected: number;
   totalBankDeposited: number;
   totalBankInterest: number;
@@ -325,6 +330,20 @@ interface ClubDataContextType {
   ) => Promise<{ success: boolean; error?: string }>;
   deleteClubProject: (id: string) => Promise<{ success: boolean; error?: string }>;
 
+  // Admin member admission & share-increase fees (৳250 equal-split profit)
+  addMemberFee: (params: {
+    member_id?: string | null;
+    member_code?: string | null;
+    member_name?: string | null;
+    fee_type: MemberFeeType;
+    shares_added: number;
+    amount: number;
+    fee_date: string;
+    payment_destination: ExpensePaymentSource;
+    notes?: string | null;
+  }) => Promise<{ success: boolean; fee?: MemberFeeEntry; error?: string }>;
+  deleteMemberFee: (id: string) => Promise<{ success: boolean; error?: string }>;
+
   resetDemoData: () => void;
 }
 
@@ -342,6 +361,7 @@ const CLUB_PROJECTS_STORAGE_KEY = 'bondhon_local_club_projects_v1';
 const PUBLIC_HIGHLIGHTS_CACHE_KEY = 'bondhon_public_highlights_v1';
 const PROOF_LINKS_STORAGE_KEY = 'bondhon_proof_links_v1';
 const AUDIT_LOGS_STORAGE_KEY = 'bondhon_local_audit_logs_v1';
+const MEMBER_FEES_STORAGE_KEY = 'bondhon_local_member_fees_v1';
 
 const readProofLinksMap = (): Record<string, string> => {
   try {
@@ -380,6 +400,9 @@ const DEFAULT_PUBLIC_HIGHLIGHTS: PublicClubHighlights = {
   totalPrincipalCollected: 0,
   totalFineCollected: 0,
   totalCollected: 0,
+  totalAdmissionFees: 0,
+  totalCashAdmissionFees: 0,
+  totalBankAdmissionFees: 0,
   totalBankDeposited: 0,
   totalBankInterest: 0,
   totalBankCharges: 0,
@@ -518,6 +541,24 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return [];
   });
 
+  const [memberFees, setMemberFees] = useState<MemberFeeEntry[]>(() => {
+    const saved = localStorage.getItem(MEMBER_FEES_STORAGE_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.map((row) => ({
+            ...(row as MemberFeeEntry),
+            amount: Number((row as MemberFeeEntry).amount || 0),
+            shares_added: Math.max(1, Number((row as MemberFeeEntry).shares_added || 1)),
+          }));
+        }
+      } catch { /* ignore */ }
+    }
+    return [];
+  });
+  const [supabaseMemberFeesAvailable, setSupabaseMemberFeesAvailable] = useState<boolean>(false);
+
   const [proofLinksMap, setProofLinksMap] = useState<Record<string, string>>(() =>
     readProofLinksMap()
   );
@@ -529,6 +570,9 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
           const totalCol = Number(parsed.totalCollected || 0);
+          const totalAdm = Number(parsed.totalAdmissionFees || 0);
+          const totalCashAdm = Number(parsed.totalCashAdmissionFees || 0);
+          const totalBankAdm = Number(parsed.totalBankAdmissionFees || 0);
           const totalDep = Number(parsed.totalBankDeposited || 0);
           const totalInt = Number(parsed.totalBankInterest || 0);
           const totalChg = Number(parsed.totalBankCharges || 0);
@@ -540,13 +584,18 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           const netAvail =
             parsed.netClubAvailableBalance !== undefined
               ? Number(parsed.netClubAvailableBalance)
-              : totalCol + totalInt - totalChg - totalExp - projInvested + projRevenue;
+              : totalCol + totalAdm + totalInt - totalChg - totalExp - projInvested + projRevenue;
           const curBank =
             parsed.currentBankBalance !== undefined
               ? Number(parsed.currentBankBalance)
-              : totalDep + totalInt - totalChg - totalWd - totalBankExp;
+              : totalDep + totalBankAdm + totalInt - totalChg - totalWd - totalBankExp;
           return {
             ...(parsed as PublicClubHighlights),
+            totalAdmissionFees: totalAdm,
+            totalCashAdmissionFees: totalCashAdm,
+            totalBankAdmissionFees: totalBankAdm,
+            totalActiveMembers:
+              parsed.totalActiveMembers !== undefined ? Number(parsed.totalActiveMembers) : undefined,
             totalBankInterest: totalInt,
             totalBankCharges: totalChg,
             totalBankWithdrawals: totalWd,
@@ -670,6 +719,12 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       localStorage.setItem(CLUB_PROJECTS_STORAGE_KEY, JSON.stringify(clubProjects));
     }
   }, [clubProjects, supabaseProjectsAvailable]);
+
+  useEffect(() => {
+    if (!supabaseMemberFeesAvailable) {
+      localStorage.setItem(MEMBER_FEES_STORAGE_KEY, JSON.stringify(memberFees));
+    }
+  }, [memberFees, supabaseMemberFeesAvailable]);
 
   useEffect(() => {
     localStorage.setItem('bondhon_default_due_amount', String(defaultDueAmount));
@@ -861,6 +916,9 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (!pubStatsErr && pubStats && typeof pubStats === 'object') {
           const raw = pubStats as Record<string, unknown>;
           const totalCollectedVal = Number(raw.totalCollected || 0);
+          const totalAdmissionFeesVal = Number(raw.totalAdmissionFees || 0);
+          const totalCashAdmissionFeesVal = Number(raw.totalCashAdmissionFees || 0);
+          const totalBankAdmissionFeesVal = Number(raw.totalBankAdmissionFees || 0);
           const totalDepositedVal = Number(raw.totalBankDeposited || 0);
           const totalInterestVal = Number(raw.totalBankInterest || 0);
           const totalChargesVal = Number(raw.totalBankCharges || 0);
@@ -882,6 +940,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             raw.netClubAvailableBalance !== undefined
               ? Number(raw.netClubAvailableBalance)
               : totalCollectedVal +
+                totalAdmissionFeesVal +
                 totalInterestVal -
                 totalChargesVal -
                 totalExpensesVal -
@@ -891,6 +950,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             raw.currentBankBalance !== undefined
               ? Number(raw.currentBankBalance)
               : totalDepositedVal +
+                totalBankAdmissionFeesVal +
                 totalInterestVal -
                 totalChargesVal -
                 totalWithdrawalsVal -
@@ -904,6 +964,10 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             totalPrincipalCollected: Number(raw.totalPrincipalCollected || 0),
             totalFineCollected: Number(raw.totalFineCollected || 0),
             totalCollected: totalCollectedVal,
+            totalAdmissionFees: totalAdmissionFeesVal,
+            totalCashAdmissionFees: totalCashAdmissionFeesVal,
+            totalBankAdmissionFees: totalBankAdmissionFeesVal,
+            totalActiveMembers: raw.totalActiveMembers !== undefined ? Number(raw.totalActiveMembers) : undefined,
             totalActiveShares: raw.totalActiveShares !== undefined ? Number(raw.totalActiveShares) : undefined,
             totalBankDeposited: totalDepositedVal,
             totalBankInterest: totalInterestVal,
@@ -940,6 +1004,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               : [],
             shareCohorts: Array.isArray(raw.shareCohorts)
               ? (raw.shareCohorts as ShareCohortMember[]).map((sc) => ({
+                  id: sc.id ? String(sc.id) : undefined,
                   shares_count: Math.max(1, Number(sc.shares_count || 1)),
                   join_date: String(sc.join_date || '2024-04-01').slice(0, 10),
                   status: sc.status === 'inactive' ? 'inactive' : 'active',
@@ -987,6 +1052,27 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // 5. Fetch notifications & announcements for ANY authenticated user (Admin & Member)
       if (user) {
         await refreshNotifications();
+        // Allow normal members to read their own share/name increase records via RLS
+        if (!canAccessAdmin) {
+          try {
+            const { data: ownFeeData, error: ownFeeErr } = await client
+              .from('member_fees')
+              .select('*')
+              .order('fee_date', { ascending: false })
+              .order('created_at', { ascending: false });
+            if (!ownFeeErr && Array.isArray(ownFeeData)) {
+              setMemberFees(
+                ownFeeData.map((row) => ({
+                  ...(row as MemberFeeEntry),
+                  amount: Number((row as MemberFeeEntry).amount || 0),
+                  shares_added: Math.max(1, Number((row as MemberFeeEntry).shares_added || 1)),
+                }))
+              );
+            }
+          } catch {
+            // RLS policy may not be deployed yet; fallback gracefully
+          }
+        }
       }
 
       // 6. Fetch Sonali Bank ledger & Club Expenses if Admin or President Viewer
@@ -1041,6 +1127,27 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           }
         } catch {
           // keep local clubExpenses fallback
+        }
+
+        try {
+          const { data: feeData, error: feeErr } = await client
+            .from('member_fees')
+            .select('*')
+            .order('fee_date', { ascending: false })
+            .order('created_at', { ascending: false });
+
+          if (!feeErr && Array.isArray(feeData)) {
+            setSupabaseMemberFeesAvailable(true);
+            setMemberFees(
+              feeData.map((row) => ({
+                ...(row as MemberFeeEntry),
+                amount: Number((row as MemberFeeEntry).amount || 0),
+                shares_added: Math.max(1, Number((row as MemberFeeEntry).shares_added || 1)),
+              }))
+            );
+          }
+        } catch {
+          // keep local memberFees fallback if migration hasn't run yet
         }
 
         try {
@@ -2281,11 +2388,22 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
     const totalClubExpensesLocal = totalCashExpensesLocal + totalBankExpensesLocal;
 
+    let totalCashAdmissionFeesLocal = 0;
+    let totalBankAdmissionFeesLocal = 0;
+    memberFees.forEach((f) => {
+      const amt = Number(f.amount || 0);
+      if (amt <= 0) return;
+      if (f.payment_destination === 'bank') totalBankAdmissionFeesLocal += amt;
+      else totalCashAdmissionFeesLocal += amt;
+    });
+    const totalAdmissionFeesLocal = totalCashAdmissionFeesLocal + totalBankAdmissionFeesLocal;
+
     const projAgg = aggregateClubProjects(clubProjects);
 
     const totalCollected = totalPrincipalCollected + totalFineCollected;
     const netClubAvailableBalance =
       totalCollected +
+      totalAdmissionFeesLocal +
       totalBankInterestLocal -
       totalBankChargesLocal -
       totalClubExpensesLocal -
@@ -2293,6 +2411,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       projAgg.totalProjectRevenue;
     const currentBankBalance =
       totalBankDepositedLocal +
+      totalBankAdmissionFeesLocal +
       totalBankInterestLocal -
       totalBankChargesLocal -
       totalBankWithdrawalsLocal -
@@ -2301,23 +2420,24 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       projAgg.bankProjectSales;
     const cashInHandBalance = netClubAvailableBalance - currentBankBalance;
 
-    const shareCohorts: ShareCohortMember[] = members
-      .filter((m) => m.status === 'active')
-      .map((m) => ({
-        id: m.id,
-        shares_count: Math.max(1, Number(m.shares_count || 1)),
-        join_date: (m.join_date || '2024-04-01').slice(0, 10),
-        status: m.status,
-      }));
-    const datedPoolEvents = buildDatedPoolEvents(enrichedDues, bankDeposits, clubExpenses);
+    const activeMembersList = members.filter((m) => m.status === 'active');
+    const shareCohorts: ShareCohortMember[] = buildClubShareCohorts(members, memberFees);
+    const datedPoolEvents = buildDatedPoolEvents(
+      enrichedDues,
+      bankDeposits,
+      clubExpenses,
+      memberFees
+    );
 
     return {
       totalPrincipalCollected,
       totalFineCollected,
       totalCollected,
-      totalActiveShares: members
-        .filter((m) => m.status === 'active')
-        .reduce((sum, m) => sum + (m.shares_count || 1), 0),
+      totalAdmissionFees: totalAdmissionFeesLocal,
+      totalCashAdmissionFees: totalCashAdmissionFeesLocal,
+      totalBankAdmissionFees: totalBankAdmissionFeesLocal,
+      totalActiveMembers: activeMembersList.length,
+      totalActiveShares: activeMembersList.reduce((sum, m) => sum + (m.shares_count || 1), 0),
       totalBankDeposited: totalBankDepositedLocal,
       totalBankInterest: totalBankInterestLocal,
       totalBankCharges: totalBankChargesLocal,
@@ -2340,7 +2460,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       shareCohorts,
       datedPoolEvents,
     };
-  }, [enrichedDues, members, bankDeposits, clubExpenses, clubProjects]);
+  }, [enrichedDues, members, bankDeposits, clubExpenses, clubProjects, memberFees]);
 
   // Cache full highlights whenever Executive/Admin or local demo mode holds full club records
   useEffect(() => {
@@ -2377,6 +2497,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     ) {
       const nextAvail =
         base.totalCollected +
+        (base.totalAdmissionFees || 0) +
         base.totalBankInterest -
         base.totalBankCharges -
         base.totalClubExpenses -
@@ -2384,6 +2505,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         localProjAgg.totalProjectRevenue;
       const nextBank =
         base.totalBankDeposited +
+        (base.totalBankAdmissionFees || 0) +
         base.totalBankInterest -
         base.totalBankCharges -
         base.totalBankWithdrawals -
@@ -2409,6 +2531,7 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const totalClubPrincipalCollected = publicClubHighlights.totalPrincipalCollected;
   const totalClubFineCollected = publicClubHighlights.totalFineCollected;
+  const totalAdmissionFees = publicClubHighlights.totalAdmissionFees || 0;
   const totalClubCollected = publicClubHighlights.totalCollected;
   const totalBankDeposited = publicClubHighlights.totalBankDeposited;
   const totalBankInterest = publicClubHighlights.totalBankInterest;
@@ -2430,7 +2553,8 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const depositableFunds = Math.max(
     0,
-    totalClubCollected -
+    totalClubCollected +
+      (publicClubHighlights.totalCashAdmissionFees || 0) -
       totalCashExpenses +
       totalBankWithdrawals -
       localProjAgg.cashProjectCosts +
@@ -3916,6 +4040,108 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   // ==========================================
+  // ADMIN MEMBER ADMISSION & SHARE-INCREASE FEES (৳250 EQUAL-SPLIT PROFIT)
+  // ==========================================
+
+  const addMemberFee = async (params: {
+    member_id?: string | null;
+    member_code?: string | null;
+    member_name?: string | null;
+    fee_type: MemberFeeType;
+    shares_added: number;
+    amount: number;
+    fee_date: string;
+    payment_destination: ExpensePaymentSource;
+    notes?: string | null;
+  }) => {
+    if (!isAdmin) {
+      return { success: false, error: 'Unauthorized: Only Admins can record member fees.' };
+    }
+    const cleanAmount = Math.max(0, Number(params.amount || 0));
+    const cleanShares = Math.max(1, Math.round(Number(params.shares_added || 1)));
+    if (cleanAmount <= 0 && params.fee_type !== 'share_increase') {
+      return { success: false, error: 'Fee amount must be greater than ৳0.' };
+    }
+
+    const client = getSupabaseClient();
+    const record: MemberFeeEntry = {
+      id:
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `fee-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      member_id: params.member_id || null,
+      member_code: params.member_code || null,
+      member_name: params.member_name || null,
+      fee_type: params.fee_type,
+      shares_added: cleanShares,
+      amount: cleanAmount,
+      fee_date: (params.fee_date || new Date().toISOString().slice(0, 10)).slice(0, 10),
+      payment_destination: params.payment_destination || 'cash',
+      notes: params.notes?.trim() || null,
+      recorded_by: user?.id || null,
+      created_at: new Date().toISOString(),
+    };
+
+    if (supabaseSyncedMembers && supabaseMemberFeesAvailable && client) {
+      try {
+        const { data, error: insErr } = await client
+          .from('member_fees')
+          .insert({
+            member_id: record.member_id,
+            member_code: record.member_code,
+            member_name: record.member_name,
+            fee_type: record.fee_type,
+            shares_added: record.shares_added,
+            amount: record.amount,
+            fee_date: record.fee_date,
+            payment_destination: record.payment_destination,
+            notes: record.notes,
+            recorded_by: record.recorded_by,
+          })
+          .select('*')
+          .single();
+        if (insErr) throw insErr;
+        const saved: MemberFeeEntry = {
+          ...(data as MemberFeeEntry),
+          amount: Number((data as MemberFeeEntry).amount || 0),
+          shares_added: Math.max(1, Number((data as MemberFeeEntry).shares_added || 1)),
+        };
+        setMemberFees((prev) => [saved, ...prev]);
+        return { success: true, fee: saved };
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        // Gracefully persist locally if table hasn't been migrated yet
+        if (msg.toLowerCase().includes('member_fees') || msg.toLowerCase().includes('does not exist')) {
+          setMemberFees((prev) => [record, ...prev]);
+          return { success: true, fee: record };
+        }
+        return { success: false, error: msg };
+      }
+    }
+
+    setMemberFees((prev) => [record, ...prev]);
+    return { success: true, fee: record };
+  };
+
+  const deleteMemberFee = async (id: string) => {
+    if (!isAdmin) {
+      return { success: false, error: 'Unauthorized: Only Admins can delete member fees.' };
+    }
+    const client = getSupabaseClient();
+    if (supabaseSyncedMembers && supabaseMemberFeesAvailable && client) {
+      try {
+        const { error: delErr } = await client.from('member_fees').delete().eq('id', id);
+        if (delErr) throw delErr;
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        return { success: false, error: msg };
+      }
+    }
+    setMemberFees((prev) => prev.filter((f) => f.id !== id));
+    return { success: true };
+  };
+
+  // ==========================================
   // ADMIN CLUB PROJECTS & INVESTMENTS ACTIONS
   // ==========================================
 
@@ -4349,8 +4575,10 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       bankDeposits: resolvedBankDeposits,
       clubExpenses,
       clubProjects,
+      memberFees,
       totalClubPrincipalCollected,
       totalClubFineCollected,
+      totalAdmissionFees,
       totalClubCollected,
       totalBankDeposited,
       totalBankInterest,
@@ -4418,6 +4646,8 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       addClubProject,
       updateClubProject,
       deleteClubProject,
+      addMemberFee,
+      deleteMemberFee,
       resetDemoData,
     }),
     [
@@ -4437,8 +4667,10 @@ export const ClubDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       resolvedBankDeposits,
       clubExpenses,
       clubProjects,
+      memberFees,
       totalClubPrincipalCollected,
       totalClubFineCollected,
+      totalAdmissionFees,
       totalClubCollected,
       totalBankDeposited,
       totalBankInterest,

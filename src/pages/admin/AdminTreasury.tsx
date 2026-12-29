@@ -6,7 +6,6 @@ import { BankDeposit, BankEntryType, ClubExpense } from '../../types';
 import { formatBDT, formatDate } from '../../utils/formatters';
 import { getProjectTotalCost } from '../../utils/projectAccounting';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
-import { downloadCsv } from '../../utils/csvExport';
 import { MetricCard } from '../../components/MetricCard';
 import { BankEntryModal } from '../../components/BankEntryModal';
 import { ClubExpenseModal } from '../../components/ClubExpenseModal';
@@ -91,6 +90,7 @@ export const AdminTreasury: React.FC = () => {
     clubProjects,
     totalClubPrincipalCollected,
     totalClubFineCollected,
+    totalAdmissionFees,
     totalClubCollected,
     totalBankDeposited,
     totalBankInterest,
@@ -319,6 +319,17 @@ export const AdminTreasury: React.FC = () => {
       }
     });
 
+    if (totalAdmissionFees > 0) {
+      rows.push([
+        todayIso,
+        'Admission Fee',
+        'Member Admission & Share-Increase Fees',
+        'Club Profit Pool',
+        '-',
+        `+BDT ${Math.round(totalAdmissionFees).toLocaleString('en-US')}`,
+      ]);
+    }
+
     bankDeposits
       .filter((b) => b.entry_type === 'interest' || b.entry_type === 'charge')
       .forEach((b) => {
@@ -374,6 +385,9 @@ export const AdminTreasury: React.FC = () => {
       orientation: 'landscape',
       kpis: [
         { label: 'Total Collected', value: `BDT ${Math.round(totalClubCollected).toLocaleString('en-US')}` },
+        ...(totalAdmissionFees > 0
+          ? [{ label: 'Entry Fees', value: `BDT ${Math.round(totalAdmissionFees).toLocaleString('en-US')}` }]
+          : []),
         { label: 'Bank Interest', value: `BDT ${Math.round(totalBankInterest).toLocaleString('en-US')}` },
         { label: 'Total Deductions', value: `BDT ${Math.round(totalDeductions).toLocaleString('en-US')}` },
         { label: 'Net Available Balance', value: `BDT ${Math.round(netClubAvailableBalance).toLocaleString('en-US')}` },
@@ -396,33 +410,6 @@ export const AdminTreasury: React.FC = () => {
         `BDT ${Math.round(netClubAvailableBalance).toLocaleString('en-US')}`,
       ],
     });
-  };
-
-  const handleExportCsv = () => {
-    const todayIso = new Date().toISOString().substring(0, 10);
-    if (activeTab === 'bank') {
-      downloadCsv(
-        `Bondhon_2017_Bank_Statement_${todayIso}.csv`,
-        ['Date', 'Entry Type', 'Description', 'Reference', 'Signed Amount (BDT)', 'Running Balance (BDT)'],
-        [...bankStatementRows]
-          .reverse()
-          .map((r) => [r.date, r.label, r.note, r.refNo, r.signedAmount, r.runningBalance])
-      );
-    } else {
-      downloadCsv(
-        `Bondhon_2017_Club_Expenses_${todayIso}.csv`,
-        ['Date', 'Title', 'Category', 'Payment Source', 'Reference', 'Amount (BDT)', 'Notes'],
-        clubExpenses.map((e) => [
-          e.expense_date,
-          e.title,
-          e.category,
-          e.payment_source,
-          e.reference_no || '',
-          e.amount,
-          e.notes || '',
-        ])
-      );
-    }
   };
 
   return (
@@ -484,7 +471,7 @@ export const AdminTreasury: React.FC = () => {
           trend={{
             positive:
               netClubAvailableBalance + activeProjectsCapital >=
-              totalClubCollected - totalDeductions,
+              totalClubCollected + totalAdmissionFees - totalDeductions,
             text:
               realizedProjectNetPL !== 0
                 ? `P&L ${realizedProjectNetPL >= 0 ? '+' : '-'}${formatBDT(Math.abs(realizedProjectNetPL))}`
@@ -533,6 +520,14 @@ export const AdminTreasury: React.FC = () => {
           <span className="text-[#0F1B2E] dark:text-slate-200">
             Collections <strong className="text-[#38BDF8]">{formatBDT(totalClubCollected)}</strong>
           </span>
+          {totalAdmissionFees > 0 && (
+            <>
+              <span className="text-[#4E5E78]">+</span>
+              <span className="text-[#0F1B2E] dark:text-slate-200">
+                Entry Fees <strong className="text-amber-500 dark:text-[#F0C56E]">{formatBDT(totalAdmissionFees)}</strong>
+              </span>
+            </>
+          )}
           <span className="text-[#4E5E78]">+</span>
           <span className="text-[#0F1B2E] dark:text-slate-200">
             Interest <strong className="text-[#F0C56E]">{formatBDT(totalBankInterest)}</strong>
@@ -616,15 +611,6 @@ export const AdminTreasury: React.FC = () => {
               <option value="project_outflow" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Project Investments (-)</option>
             </select>
           )}
-
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-bold text-[#0F1B2E] dark:text-slate-100 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] hover:border-[#1D4ED8] dark:hover:border-[#60A5FA] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Download className="w-3.5 h-3.5 text-[#D6AC62]" />
-            <span>Export CSV</span>
-          </button>
 
           <button
             type="button"
@@ -880,6 +866,17 @@ export const AdminTreasury: React.FC = () => {
                   )}
                 </React.Fragment>
               ))}
+
+              {totalAdmissionFees > 0 && (
+                <div className="px-5 py-2.5 flex items-center justify-between bg-amber-500/8">
+                  <span className="font-semibold text-[#92600A] dark:text-[#F0C56E]">
+                    Admission &amp; Share-Increase Fees
+                  </span>
+                  <span className="font-mono font-bold text-[#92600A] dark:text-[#F0C56E] tabular-nums">
+                    +{formatBDT(totalAdmissionFees)}
+                  </span>
+                </div>
+              )}
 
               {totalBankInterest > 0 && (
                 <div className="px-5 py-2.5 flex items-center justify-between bg-[#D6AC62]/8">

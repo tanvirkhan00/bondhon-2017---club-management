@@ -20,6 +20,7 @@ import { RecordPaymentModal } from '../../components/RecordPaymentModal';
 import { EditPaymentModal } from '../../components/EditPaymentModal';
 import { PaymentReceiptModal } from '../../components/PaymentReceiptModal';
 import { MemberDocumentsCard } from '../../components/MemberDocumentsCard';
+import { ShareTranchesCard } from '../../components/ShareTranchesCard';
 import {
   ArrowLeft,
   Edit2,
@@ -48,7 +49,9 @@ export const AdminMemberProfile: React.FC = () => {
     deleteDueRecord,
     myMemberRecord,
     publicClubHighlights,
+    memberFees,
     totalClubFineCollected,
+    totalAdmissionFees,
     totalBankInterest,
     totalClubExpenses,
     totalBankCharges,
@@ -88,16 +91,21 @@ export const AdminMemberProfile: React.FC = () => {
   const memberEquity = useMemo(() => {
     if (!member || !summary) return null;
     return computeDateGatedMemberEquity({
+      memberId: member.id,
+      memberCode: member.member_code,
       memberJoinDate: member.join_date,
       memberPrincipalPaid: summary.totalPaid,
       memberOwnFinePaid: summary.totalFinePaid,
       memberShares: member.shares_count || 1,
       memberStatus: member.status,
       totalActiveShares: totalActiveSharesSafe,
-      cohorts: members,
+      totalActiveMembers: members.filter((m) => m.status === 'active').length,
+      cohorts: publicClubHighlights.shareCohorts,
+      memberFees,
       projects: clubProjects,
       datedPoolEvents: publicClubHighlights.datedPoolEvents,
       totalFineCollected: totalClubFineCollected,
+      totalAdmissionFees,
       totalBankInterest,
       totalClubExpenses,
       totalBankCharges,
@@ -108,10 +116,13 @@ export const AdminMemberProfile: React.FC = () => {
     member,
     summary,
     members,
+    memberFees,
     clubProjects,
+    publicClubHighlights.shareCohorts,
     publicClubHighlights.datedPoolEvents,
     totalActiveSharesSafe,
     totalClubFineCollected,
+    totalAdmissionFees,
     totalBankInterest,
     totalClubExpenses,
     totalBankCharges,
@@ -324,10 +335,10 @@ export const AdminMemberProfile: React.FC = () => {
               </div>
               <div className="p-2.5 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C]/80 border border-[#DFE6F0] dark:border-[#233452]">
                 <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
-                  + Fine Pool Share
+                  + Fines &amp; Fees Pool
                 </span>
                 <span className="font-bold text-[#92600A] dark:text-[#F0C56E]">
-                  +{formatBDT(memberEquity.myFinePoolDividend)}
+                  +{formatBDT(memberEquity.myFinePoolDividend + memberEquity.myAdmissionFeeDividend)}
                 </span>
               </div>
               <div className="p-2.5 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C]/80 border border-[#DFE6F0] dark:border-[#233452]">
@@ -367,7 +378,9 @@ export const AdminMemberProfile: React.FC = () => {
 
             {memberEquity.isCohortRestricted && (
               <div className="px-3 py-2 rounded-xl bg-[#D6AC62]/10 border border-[#D6AC62]/30 text-[11px] text-[#92600A] dark:text-[#F0C56E]">
-                Join-date rule active ({memberEquity.memberJoinDate}): Excluded {memberEquity.excludedProjectsCount} pre-join project(s) totaling {formatBDT(memberEquity.excludedInvestmentsCost)} in historical cost.
+                {memberEquity.hasShareIncrease
+                  ? `Per-tranche cohort active: +${memberEquity.totalIncreasedShares} added share(s) effective ${memberEquity.latestIncreaseDate} — excluded from prior projects' profit/loss, interest & expenses.`
+                  : `Join-date rule active (${memberEquity.memberJoinDate}): Excluded ${memberEquity.excludedProjectsCount} pre-join project(s) totaling ${formatBDT(memberEquity.excludedInvestmentsCost)} in historical cost.`}
               </div>
             )}
           </div>
@@ -376,6 +389,15 @@ export const AdminMemberProfile: React.FC = () => {
             <MemberProfileEquityDonut equity={memberEquity} />
           </div>
         </section>
+      )}
+
+      {/* Professional Share & Name Ownership History Timeline */}
+      {memberEquity && (
+        <ShareTranchesCard
+          equity={memberEquity}
+          totalShares={member.shares_count || 1}
+          memberStatus={member.status}
+        />
       )}
 
       {/* Interactive Member Profile Analytics */}

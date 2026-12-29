@@ -878,7 +878,7 @@ export const Home: React.FC = () => {
                 বিলম্ব জরিমানা ৫০ ৳
               </h3>
               <p className="text-xs text-[#4E5E78] dark:text-slate-300 leading-relaxed">
-                ১২ তারিখের পরে কোনো সদস্য কিস্তি জমা দিলে মূল কিস্তির সাথে অতিরিক্ত <strong className="text-[#0F1B2E] dark:text-white">৫০ টাকা বিলম্ব জরিমানা</strong> বাধ্যতামূলকভাবে কার্যকর হইবে।
+                ১২ তারিখের পরে কোনো সদস্য কিস্তি জমা দিলে মূল কিস্তির সাথে অতিরিক্ত <strong className="text-[#0F1B2E] dark:text-white">৫০ টাকা বিলম্ব জরিমানা</strong> বাধ্যতামূলকভাবে কার্যকর হবে।
               </p>
             </div>
 

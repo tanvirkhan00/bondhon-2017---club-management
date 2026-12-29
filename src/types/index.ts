@@ -312,16 +312,103 @@ export interface ShareCohortMember {
   status: MemberStatus;
 }
 
+export interface ShareTranche {
+  id: string;
+  member_id?: string | null;
+  member_code?: string | null;
+  shares_count: number;
+  effective_date: string;
+  source: 'initial' | 'share_increase';
+  fee_amount?: number;
+  payment_destination?: ExpensePaymentSource;
+  notes?: string | null;
+  source_fee_id?: string | null;
+}
+
+export interface ShareTrancheSummary extends ShareTranche {
+  eligibleProjectsCount: number;
+  excludedProjectsCount: number;
+  excludedInvestmentsCost: number;
+  excludedProjectPL: number;
+}
+
 export interface DatedPoolEvent {
-  event_type: 'fine' | 'interest' | 'charge' | 'expense';
+  event_type: 'fine' | 'interest' | 'charge' | 'expense' | 'admission_fee';
   event_date: string;
   amount: number;
+}
+
+export type MemberFeeType = 'new_member' | 'share_increase';
+
+export interface MemberFeeEntry {
+  id: string;
+  member_id?: string | null;
+  member_code?: string | null;
+  member_name?: string | null;
+  fee_type: MemberFeeType;
+  shares_added: number;
+  amount: number;
+  fee_date: string;
+  payment_destination: ExpensePaymentSource;
+  notes?: string | null;
+  recorded_by?: string | null;
+  created_at?: string;
+}
+
+export interface DynamicFormField {
+  id: string;
+  label: string;
+  placeholder?: string;
+  width: 'full' | 'half';
+  subLabel?: string;
+}
+
+export interface DynamicRuleClause {
+  id: string;
+  number: string;
+  bnNumber: string;
+  title: string;
+  body: string;
+  highlight?: 'blue' | 'amber' | 'rose';
+}
+
+export interface CommitteeSignatory {
+  id: string;
+  name: string;
+  role: string;
+  phone?: string;
+}
+
+export interface ClubFormConfig {
+  clubName: string;
+  clubSubtitle: string;
+  address: string;
+  establishedDate: string;
+  admissionFeePerShare: number;
+  monthlyFeePerShare: number;
+  lateFinePerShare: number;
+  dueDeadlineDay: number;
+  tenureYears: number;
+  formTitle: string;
+  rulesTitle: string;
+  declarationText: string;
+  pledgeText: string;
+  nomineeSectionTitle: string;
+  nomineeColumns: string[];
+  formFields: DynamicFormField[];
+  ruleClauses: DynamicRuleClause[];
+  signatories: CommitteeSignatory[];
+  updatedAt?: string;
 }
 
 export interface PublicClubHighlights {
   totalPrincipalCollected: number;
   totalFineCollected: number;
   totalCollected: number;
+  totalAdmissionFees?: number;
+  totalCashAdmissionFees?: number;
+  totalBankAdmissionFees?: number;
+  totalActiveMembers?: number;
   totalActiveShares?: number;
   totalBankDeposited: number;
   totalBankInterest: number;
@@ -343,6 +430,7 @@ export interface PublicClubHighlights {
   topFineContributors: TopFineContributor[];
   topPaymentContributors?: TopPaymentContributor[];
   shareCohorts?: ShareCohortMember[];
+  memberShareIncreases?: MemberFeeEntry[];
   datedPoolEvents?: DatedPoolEvent[];
   updatedAt?: string;
 }

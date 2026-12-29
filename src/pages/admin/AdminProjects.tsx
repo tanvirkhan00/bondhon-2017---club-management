@@ -10,7 +10,6 @@ import {
   PROJECT_STATUS_META,
 } from '../../utils/projectAccounting';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
-import { downloadCsv } from '../../utils/csvExport';
 import { MetricCard } from '../../components/MetricCard';
 import { ProjectsAnalyticsCharts } from '../../components/AdminPageCharts';
 import { ProjectFormModal } from '../../components/ProjectFormModal';
@@ -38,6 +37,7 @@ export const AdminProjects: React.FC = () => {
   const {
     clubProjects,
     totalClubCollected,
+    totalAdmissionFees,
     totalBankInterest,
     totalBankCharges,
     totalClubExpenses,
@@ -141,27 +141,6 @@ export const AdminProjects: React.FC = () => {
     });
   };
 
-  const handleExportCsv = () => {
-    downloadCsv(
-      `Bondhon_2017_Projects_PL_${new Date().toISOString().substring(0, 10)}.csv`,
-      ['Purchase Date', 'Project Name', 'Category', 'Purchase Price', 'Extra Expenses', 'Total Cost', 'Sale Return', 'Net Profit/Loss', 'Status'],
-      filteredProjects.map((p) => {
-        const m = getProjectNetProfitLoss(p);
-        return [
-          p.purchase_date,
-          p.name,
-          PROJECT_CATEGORY_META[p.category]?.label || p.category,
-          p.purchase_price,
-          m.extraExpenses,
-          m.totalCost,
-          m.saleAmount,
-          m.isSettled ? m.netProfitLoss : 'Unrealized',
-          p.status,
-        ];
-      })
-    );
-  };
-
   return (
     <PageTransition className="space-y-6">
       {/* Header */}
@@ -177,15 +156,6 @@ export const AdminProjects: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Download className="w-3.5 h-3.5 text-[#D6AC62]" />
-            <span>Export CSV</span>
-          </button>
-
           <button
             type="button"
             onClick={handleExportPdf}
@@ -260,6 +230,14 @@ export const AdminProjects: React.FC = () => {
           <span>
             Collected <strong className="text-[#38BDF8]">{formatBDT(totalClubCollected)}</strong>
           </span>
+          {totalAdmissionFees > 0 && (
+            <>
+              <span className="text-[#4E5E78]">+</span>
+              <span>
+                Entry Fees <strong className="text-[#F0C56E]">{formatBDT(totalAdmissionFees)}</strong>
+              </span>
+            </>
+          )}
           {totalBankInterest > 0 && (
             <>
               <span className="text-[#4E5E78]">+</span>
