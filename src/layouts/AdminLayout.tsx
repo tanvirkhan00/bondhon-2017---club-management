@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useAuth } from '../hooks/useAuth';
+import {
+  AdminRealtimeProvider,
+  formatSecondsAgo,
+  useAdminRealtime,
+} from '../contexts/AdminRealtimeContext';
+import { LiveToastStack } from '../components/admin/analytics/AnalyticsPrimitives';
 import {
   LayoutDashboard,
   Users,
@@ -23,6 +29,8 @@ import {
   Trophy,
   Briefcase,
   ShieldAlert,
+  WifiOff,
+  RefreshCw,
 } from 'lucide-react';
 import crestImage from '../assets/images/bondhon_club_crest_1793703027252.jpg';
 import { WelcomePreloader } from '../components/WelcomePreloader';
@@ -30,8 +38,69 @@ import { NotificationCenter } from '../components/NotificationCenter';
 
 const SIDEBAR_COLLAPSED_KEY = 'bondhon_admin_sidebar_collapsed';
 
-export const AdminLayout: React.FC = () => {
+const LiveStatusBadge: React.FC = () => {
+  const { status, secondsAgo } = useAdminRealtime();
+
+  if (status === 'offline') {
+    return (
+      <span
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-medium border whitespace-nowrap shrink-0"
+        style={{
+          backgroundColor: 'rgba(240, 106, 106, 0.12)',
+          borderColor: 'rgba(240, 106, 106, 0.35)',
+          color: '#F06A6A',
+        }}
+        title="Realtime connection offline"
+      >
+        <WifiOff className="w-3.5 h-3.5 shrink-0" />
+        <span>Offline</span>
+      </span>
+    );
+  }
+
+  if (status === 'reconnecting') {
+    return (
+      <span
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-medium border whitespace-nowrap shrink-0"
+        style={{
+          backgroundColor: 'rgba(229, 168, 75, 0.12)',
+          borderColor: 'rgba(229, 168, 75, 0.35)',
+          color: '#E5A84B',
+        }}
+        title="Reconnecting to live updates"
+      >
+        <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
+        <span>Reconnecting</span>
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[12px] font-medium border whitespace-nowrap shrink-0 tabular-nums"
+      style={{
+        backgroundColor: 'rgba(63, 185, 132, 0.12)',
+        borderColor: 'rgba(63, 185, 132, 0.32)',
+        color: '#3FB984',
+      }}
+      title="Connected to live updates"
+    >
+      <span className="relative flex w-2 h-2 shrink-0">
+        <span className="adm-dot-ping absolute inline-flex h-full w-full rounded-full bg-[#3FB984]" />
+        <span className="relative inline-flex rounded-full h-2 w-2 bg-[#3FB984]" />
+      </span>
+      <span>Live</span>
+      <span className="hidden sm:inline text-[#9AA4B2] font-normal">
+        · {formatSecondsAgo(secondsAgo)}
+      </span>
+    </span>
+  );
+};
+
+const AdminShellInner: React.FC = () => {
   const { profile, isAdmin, isViewer, signOut } = useAuth();
+  const { isTabVisible } = useAdminRealtime();
+  const prefersReduced = useReducedMotion();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
@@ -126,25 +195,25 @@ export const AdminLayout: React.FC = () => {
     const collapsed = !isMobile && sidebarCollapsed;
 
     return (
-      <div className="flex flex-col h-full bg-[#0F1B33] dark:bg-[#0C1528] text-slate-200 select-none">
-        {/* Sidebar Brand Header */}
+      <div className="flex flex-col h-full bg-[#121419] text-[#EDEFF3] select-none">
+        {/* Brand Header */}
         <div
           className={`h-16 flex items-center ${
-            collapsed ? 'justify-center px-3' : 'justify-between px-5'
-          } border-b border-[#18294A] dark:border-[#233452] shrink-0`}
+            collapsed ? 'justify-center px-2.5' : 'justify-between px-4'
+          } border-b border-[#2A2F3A] shrink-0`}
         >
-          <Link to="/" className="flex items-center gap-3 min-w-0">
+          <Link to="/" onClick={() => setSidebarOpen(false)} className="flex items-center gap-3 min-w-0">
             <img
               src={crestImage}
               alt="Bondhon 2017 Crest"
-              className="w-8 h-8 rounded-full object-cover ring-2 ring-[#D6AC62]/60 shrink-0"
+              className="w-8 h-8 rounded-full object-cover ring-1 ring-[#D6AC62]/70 shrink-0"
             />
             {!collapsed && (
               <div className="min-w-0">
-                <span className="font-bold text-white text-sm block leading-tight truncate">
+                <span className="font-semibold text-[#EDEFF3] text-[14px] block leading-tight truncate">
                   Bondhon 2017
                 </span>
-                <span className="text-[11px] text-[#D6AC62] font-medium block truncate">
+                <span className="text-[12px] text-[#D6AC62] font-medium block truncate">
                   {isViewer ? 'Executive View' : 'Admin Console'}
                 </span>
               </div>
@@ -153,8 +222,9 @@ export const AdminLayout: React.FC = () => {
 
           {isMobile && (
             <button
+              type="button"
               onClick={() => setSidebarOpen(false)}
-              className="text-slate-400 hover:text-white min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-[#18294A] cursor-pointer"
+              className="text-[#9AA4B2] hover:text-[#EDEFF3] min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-[#1F232C] cursor-pointer"
               aria-label="Close sidebar"
             >
               <X className="w-5 h-5" />
@@ -162,35 +232,46 @@ export const AdminLayout: React.FC = () => {
           )}
         </div>
 
-        {/* Grouped Navigation Links */}
-        <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+        {/* Grouped Navigation Links with Gliding Active Highlight */}
+        <nav className="flex-1 px-2.5 py-4 space-y-5 overflow-y-auto" aria-label="Admin navigation">
           {navGroups.map((group) => (
             <div key={group.title} className="space-y-1">
               {!collapsed && (
-                <div className="px-3 pb-1 text-[11px] font-semibold text-slate-400/80">
+                <div className="px-3 pb-1 text-[12px] font-medium text-[#9AA4B2]/80">
                   {group.title}
                 </div>
               )}
               {group.items.map((item) => {
                 const Icon = item.icon;
+                const isActive = location.pathname === item.to;
                 return (
                   <NavLink
                     key={item.to}
                     to={item.to}
                     title={collapsed ? item.label : undefined}
                     onClick={() => setSidebarOpen(false)}
-                    className={({ isActive }) =>
-                      `flex items-center ${
-                        collapsed ? 'justify-center px-2.5' : 'gap-3 px-3.5'
-                      } py-2.5 rounded-xl text-xs sm:text-[13px] font-medium transition-all ${
-                        isActive
-                          ? 'bg-[#1D4ED8] text-white shadow-[0_4px_14px_-4px_rgba(29,78,216,0.55)] font-semibold'
-                          : 'text-slate-300/85 hover:text-white hover:bg-[#18294A]'
-                      }`
-                    }
+                    className={`relative flex items-center ${
+                      collapsed ? 'justify-center px-2' : 'gap-3 px-3'
+                    } min-h-[44px] lg:min-h-[38px] rounded-xl text-[13px] font-medium transition-colors ${
+                      isActive ? 'text-[#EDEFF3]' : 'text-[#9AA4B2] hover:text-[#EDEFF3]'
+                    }`}
                   >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    {!collapsed && <span className="truncate whitespace-nowrap">{item.label}</span>}
+                    {isActive && (
+                      <motion.span
+                        layoutId={isMobile ? 'admin-sidebar-active-mobile' : 'admin-sidebar-active'}
+                        transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-[#1F232C] border border-[#2A2F3A]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon
+                      className={`relative z-10 w-4 h-4 shrink-0 ${
+                        isActive ? 'text-[#5B8DEF]' : ''
+                      }`}
+                    />
+                    {!collapsed && (
+                      <span className="relative z-10 truncate whitespace-nowrap">{item.label}</span>
+                    )}
                   </NavLink>
                 );
               })}
@@ -198,29 +279,29 @@ export const AdminLayout: React.FC = () => {
           ))}
         </nav>
 
-        {/* Footer Shortcuts & Admin Account */}
-        <div className="p-3 border-t border-[#18294A] dark:border-[#233452] space-y-3 shrink-0">
+        {/* Footer Shortcuts & Account */}
+        <div className="p-2.5 border-t border-[#2A2F3A] space-y-2.5 shrink-0">
           {!collapsed ? (
-            <div className="space-y-1 text-xs">
+            <div className="space-y-1 text-[13px]">
               <Link
                 to="/member/profile"
                 onClick={() => setSidebarOpen(false)}
-                className="flex items-center justify-between px-3 py-2 rounded-lg text-slate-300/85 hover:text-white hover:bg-[#18294A] transition-colors"
+                className="flex items-center justify-between px-3 min-h-[44px] lg:min-h-[36px] rounded-lg text-[#9AA4B2] hover:text-[#EDEFF3] hover:bg-[#1F232C] transition-colors"
               >
                 <span className="flex items-center gap-2">
-                  <UserCheck className="w-3.5 h-3.5 text-[#60A5FA]" />
+                  <UserCheck className="w-4 h-4 text-[#3DD6C6]" />
                   <span>Member Portal</span>
                 </span>
-                <ExternalLink className="w-3 h-3 text-slate-400" />
+                <ExternalLink className="w-3.5 h-3.5" />
               </Link>
 
               <Link
                 to="/"
                 onClick={() => setSidebarOpen(false)}
-                className="flex items-center justify-between px-3 py-2 rounded-lg text-slate-300/85 hover:text-white hover:bg-[#18294A] transition-colors"
+                className="flex items-center justify-between px-3 min-h-[44px] lg:min-h-[36px] rounded-lg text-[#9AA4B2] hover:text-[#EDEFF3] hover:bg-[#1F232C] transition-colors"
               >
                 <span>Public Website</span>
-                <ExternalLink className="w-3 h-3 text-slate-400" />
+                <ExternalLink className="w-3.5 h-3.5" />
               </Link>
             </div>
           ) : (
@@ -228,14 +309,14 @@ export const AdminLayout: React.FC = () => {
               <Link
                 to="/member/profile"
                 title="Member Portal"
-                className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-[#18294A] transition-colors"
+                className="p-2 rounded-lg text-[#9AA4B2] hover:text-[#EDEFF3] hover:bg-[#1F232C] transition-colors"
               >
-                <UserCheck className="w-4 h-4 text-[#60A5FA]" />
+                <UserCheck className="w-4 h-4 text-[#3DD6C6]" />
               </Link>
               <Link
                 to="/"
                 title="Public Website"
-                className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-[#18294A] transition-colors"
+                className="p-2 rounded-lg text-[#9AA4B2] hover:text-[#EDEFF3] hover:bg-[#1F232C] transition-colors"
               >
                 <ExternalLink className="w-4 h-4" />
               </Link>
@@ -243,24 +324,25 @@ export const AdminLayout: React.FC = () => {
           )}
 
           <div
-            className={`pt-2.5 border-t border-[#18294A] dark:border-[#233452] flex items-center ${
-              collapsed ? 'justify-center' : 'justify-between px-1'
+            className={`pt-2 border-t border-[#2A2F3A] flex items-center ${
+              collapsed ? 'justify-center' : 'justify-between px-1.5'
             }`}
           >
             {!collapsed && (
               <div className="text-left overflow-hidden mr-2">
-                <span className="text-xs font-semibold text-white block truncate">
+                <span className="text-[13px] font-semibold text-[#EDEFF3] block truncate">
                   {profile?.full_name || (isViewer ? 'Club President' : 'Admin')}
                 </span>
-                <span className="text-[10px] text-[#D6AC62] font-mono">
-                  {isViewer ? 'President · View Only' : 'Administrator'}
+                <span className="text-[12px] text-[#D6AC62]">
+                  {isViewer ? 'President · Read-Only' : 'Administrator'}
                 </span>
               </div>
             )}
 
             <button
+              type="button"
               onClick={handleLogout}
-              className="p-2 rounded-lg text-slate-300 hover:text-rose-300 hover:bg-[#18294A] transition-colors cursor-pointer"
+              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-[#9AA4B2] hover:text-[#F06A6A] hover:bg-[#1F232C] transition-colors cursor-pointer"
               title="Sign Out"
               aria-label="Sign Out"
             >
@@ -273,9 +355,9 @@ export const AdminLayout: React.FC = () => {
   };
 
   return (
-    <div className="dark">
+    <div className={`dark admin-live-shell ${isTabVisible ? '' : 'adm-paused'}`}>
       <WelcomePreloader />
-      <div className="min-h-screen flex bg-[#F6F7FB] dark:bg-[#09101D] text-[#0F1B2E] dark:text-[#F3F6FC]">
+      <div className="min-h-screen flex bg-[#0E1014] text-[#EDEFF3]">
         {/* Mobile Sidebar Overlay & Slide-out Drawer */}
         <AnimatePresence>
           {sidebarOpen && (
@@ -285,15 +367,15 @@ export const AdminLayout: React.FC = () => {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.16 }}
-                className="fixed inset-0 z-40 bg-[#09101D]/70 backdrop-blur-[2px] lg:hidden"
+                className="fixed inset-0 z-40 bg-black/65 backdrop-blur-[2px] lg:hidden"
                 onClick={() => setSidebarOpen(false)}
               />
               <motion.aside
                 initial={{ x: '-100%' }}
                 animate={{ x: 0 }}
                 exit={{ x: '-100%' }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="fixed top-0 bottom-0 left-0 z-50 w-[260px] lg:hidden shadow-2xl"
+                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                className="fixed top-0 bottom-0 left-0 z-50 w-[260px] max-w-[85vw] border-r border-[#2A2F3A] lg:hidden"
               >
                 <SidebarContent isMobile />
               </motion.aside>
@@ -301,34 +383,36 @@ export const AdminLayout: React.FC = () => {
           )}
         </AnimatePresence>
 
-        {/* Desktop Sidebar (Smooth collapsible 260px / 76px) */}
-        <aside
-          className={`hidden lg:flex lg:flex-col shrink-0 border-r border-[#18294A] dark:border-[#233452] transition-[width] duration-200 ease-out sticky top-0 h-screen ${
-            sidebarCollapsed ? 'w-[76px]' : 'w-[260px]'
+        {/* Desktop Sidebar slides in on load */}
+        <motion.aside
+          initial={prefersReduced ? false : { x: -24, opacity: 0 }}
+          animate={{ x: 0, opacity: 1 }}
+          transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+          className={`hidden lg:flex lg:flex-col shrink-0 border-r border-[#2A2F3A] transition-[width] duration-200 ease-out sticky top-0 h-screen ${
+            sidebarCollapsed ? 'w-[72px]' : 'w-[248px]'
           }`}
         >
           <SidebarContent />
-        </aside>
+        </motion.aside>
 
         {/* Main Column */}
         <div className="flex-1 flex flex-col min-w-0">
-          {/* Top bar header */}
-          <header className="h-14 sm:h-16 bg-white/95 dark:bg-[#0D172B]/95 backdrop-blur-md border-b border-[#DFE6F0] dark:border-[#233452] px-3 sm:px-6 flex items-center justify-between gap-3 sm:gap-4 sticky top-0 z-30">
+          {/* Top Bar */}
+          <header className="h-16 bg-[#121419]/95 backdrop-blur-md border-b border-[#2A2F3A] px-3 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-30">
             <div className="flex items-center gap-2 min-w-0">
-              {/* Mobile Hamburger */}
               <button
+                type="button"
                 onClick={() => setSidebarOpen(true)}
-                className="lg:hidden min-w-[44px] min-h-[44px] -ml-1.5 flex items-center justify-center rounded-lg text-[#0F1B2E] dark:text-slate-200 hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] cursor-pointer shrink-0"
+                className="lg:hidden min-w-[44px] min-h-[44px] -ml-1.5 flex items-center justify-center rounded-lg text-[#EDEFF3] hover:bg-[#1F232C] cursor-pointer shrink-0"
                 aria-label="Open sidebar"
               >
                 <Menu className="w-5 h-5" />
               </button>
 
-              {/* Desktop Collapse Toggle */}
               <button
                 type="button"
                 onClick={toggleCollapsed}
-                className="hidden lg:inline-flex p-2 rounded-lg text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B2E] dark:hover:text-white hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] transition-colors cursor-pointer"
+                className="hidden lg:inline-flex w-9 h-9 items-center justify-center rounded-lg text-[#9AA4B2] hover:text-[#EDEFF3] hover:bg-[#1F232C] transition-colors cursor-pointer"
                 title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                 aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               >
@@ -339,50 +423,53 @@ export const AdminLayout: React.FC = () => {
                 )}
               </button>
 
-              <div className="flex items-center gap-2 text-xs text-[#4E5E78] dark:text-[#9BB0CD] min-w-0">
+              <div className="flex items-center gap-2 text-[13px] text-[#9AA4B2] min-w-0">
                 <span className="hidden sm:inline font-medium">
                   {isViewer ? 'Executive' : 'Admin'}
                 </span>
                 <span className="hidden sm:inline">/</span>
-                <span className="font-bold text-[#0F1B2E] dark:text-[#F3F6FC] text-sm sm:text-base truncate">
+                <span className="font-semibold text-[#EDEFF3] text-[15px] sm:text-[16px] truncate">
                   {pageTitle}
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <LiveStatusBadge />
               <NotificationCenter scope="admin" />
 
               {isViewer ? (
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold text-[#D6AC62] bg-[#17243C] border border-[#D6AC62]/30 px-2.5 py-1.5 rounded-lg whitespace-nowrap">
+                <span className="hidden sm:inline-flex items-center gap-1.5 text-[12px] font-medium text-[#D6AC62] bg-[#171A21] border border-[#D6AC62]/30 px-2.5 py-1.5 rounded-lg whitespace-nowrap">
                   <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Executive Viewer · Read-Only</span>
-                  <span className="sm:hidden">View Only</span>
+                  <span>Read-Only</span>
                 </span>
               ) : (
-                <span className="hidden md:inline-flex items-center gap-1.5 text-xs font-medium text-[#1D4ED8] dark:text-[#60A5FA] px-2 whitespace-nowrap">
+                <span className="hidden md:inline-flex items-center gap-1.5 text-[12px] font-medium text-[#5B8DEF] whitespace-nowrap">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Admin Access</span>
+                  <span>Admin</span>
                 </span>
               )}
             </div>
           </header>
 
           {/* Viewport content */}
-          <main className="flex-1 overflow-y-auto overflow-x-hidden min-w-0 p-3.5 sm:p-6 lg:p-8">
-            <div className="max-w-[1440px] mx-auto space-y-5 min-w-0">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden min-w-0 p-3.5 sm:p-6">
+            <div className="max-w-[1480px] mx-auto space-y-5 min-w-0">
               {isViewer && (
-                <div className="rounded-xl bg-[#111B2E] border border-[#D6AC62]/35 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-2 text-slate-200 min-w-0">
+                <div className="rounded-xl bg-[#171A21] border border-[#D6AC62]/35 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                  <div className="flex items-center gap-2 text-[#EDEFF3] min-w-0">
                     <ShieldCheck className="w-4 h-4 text-[#D6AC62] shrink-0" />
                     <span className="leading-relaxed">
-                      <strong className="text-[#F0C56E]">Club President Executive View (Read-Only):</strong>{' '}
-                      Live audit access to club finances, dues, fines, and receipts. Editing and deletion are disabled.
+                      <strong className="text-[#D6AC62]">
+                        Club President Executive View (Read-Only):
+                      </strong>{' '}
+                      Live audit access to club finances, dues, fines, and receipts. Editing and
+                      deletion are disabled.
                     </span>
                   </div>
                   <Link
                     to="/member/profile"
-                    className="text-[11px] font-semibold text-[#60A5FA] hover:underline whitespace-nowrap shrink-0"
+                    className="text-[12px] font-semibold text-[#5B8DEF] hover:underline whitespace-nowrap shrink-0"
                   >
                     Switch to Member Profile →
                   </Link>
@@ -393,6 +480,14 @@ export const AdminLayout: React.FC = () => {
           </main>
         </div>
       </div>
+
+      <LiveToastStack />
     </div>
   );
 };
+
+export const AdminLayout: React.FC = () => (
+  <AdminRealtimeProvider>
+    <AdminShellInner />
+  </AdminRealtimeProvider>
+);

@@ -46,6 +46,304 @@
   --text-secondary: #9BB0CD;
 }
 
+/* ==========================================================================
+   Admin Panel Scoped Dark Analytics Theme (strictly isolated to /admin/*)
+   Public and member pages remain completely unaffected.
+   ========================================================================== */
+.admin-live-shell {
+  color-scheme: dark;
+  --adm-bg: #0E1014;
+  --adm-sidebar: #121419;
+  --adm-card: #171A21;
+  --adm-hover: #1F232C;
+  --adm-border: #2A2F3A;
+  --adm-text: #EDEFF3;
+  --adm-muted: #9AA4B2;
+  --adm-blue: #5B8DEF;
+  --adm-teal: #3DD6C6;
+  --adm-violet: #9B8CFF;
+  --adm-brass: #D6AC62;
+  --adm-success: #3FB984;
+  --adm-warning: #E5A84B;
+  --adm-danger: #F06A6A;
+
+  --bg-canvas: var(--adm-bg);
+  --bg-surface: var(--adm-card);
+  --bg-surface-muted: var(--adm-hover);
+  --border-subtle: var(--adm-border);
+  --text-primary: var(--adm-text);
+  --text-secondary: var(--adm-muted);
+
+  font-family: "Inter", "Hind Siliguri", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 14px;
+  background-color: var(--adm-bg);
+  color: var(--adm-text);
+}
+
+.admin-live-shell select,
+.admin-live-shell input,
+.admin-live-shell textarea {
+  color-scheme: dark;
+}
+
+.admin-live-shell select option,
+.admin-live-shell select optgroup {
+  background-color: var(--adm-card);
+  color: var(--adm-text);
+}
+
+.admin-live-shell .surface-card {
+  background-color: var(--adm-card);
+  border: 1px solid var(--adm-border);
+  box-shadow: none;
+}
+
+/* Harmonize legacy admin dark surface/border/text utilities to the unified analytics palette */
+.admin-live-shell .dark\:bg-\[\#111B2E\],
+.admin-live-shell .dark\:bg-\[\#09101D\],
+.admin-live-shell .dark\:bg-\[\#0F1B33\] {
+  background-color: var(--adm-card);
+}
+
+.admin-live-shell .dark\:bg-\[\#17243C\],
+.admin-live-shell .dark\:bg-\[\#18294A\] {
+  background-color: var(--adm-hover);
+}
+
+.admin-live-shell .dark\:border-\[\#233452\],
+.admin-live-shell .dark\:border-\[\#223862\] {
+  border-color: var(--adm-border);
+}
+
+.admin-live-shell .dark\:text-\[\#9BB0CD\] {
+  color: var(--adm-muted);
+}
+
+.admin-live-shell .dark\:text-\[\#F3F6FC\] {
+  color: var(--adm-text);
+}
+
+.admin-live-shell .dark\:text-\[\#60A5FA\],
+.admin-live-shell .dark\:text-\[\#38BDF8\] {
+  color: var(--adm-blue);
+}
+
+.admin-live-shell .dark\:hover\:bg-\[\#17243C\]:hover,
+.admin-live-shell .dark\:hover\:bg-\[\#17243C\]\/65:hover,
+.admin-live-shell .dark\:hover\:bg-\[\#18294A\]:hover {
+  background-color: var(--adm-hover);
+}
+
+/* Subtle interactive button hover & table row polish inside admin analytics shell */
+.admin-live-shell table tbody tr {
+  transition: background-color 140ms ease;
+}
+
+/* Soft cursor-following spotlight card (desktop pointer only) */
+.adm-spot-card {
+  position: relative;
+  background-color: var(--adm-card);
+  border: 1px solid var(--adm-border);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease, box-shadow 260ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .adm-spot-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 220ms ease;
+    background: radial-gradient(
+      340px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+      rgba(91, 141, 239, 0.085),
+      rgba(61, 214, 198, 0.03) 40%,
+      transparent 72%
+    );
+  }
+
+  .adm-spot-card:hover {
+    transform: translateY(-2px);
+    border-color: #363D4C;
+  }
+
+  .adm-spot-card:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Faint aurora glow behind the Club Pulse hero only */
+@keyframes adm-aurora-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.42;
+  }
+  50% {
+    transform: translate3d(18px, -10px, 0) scale(1.06);
+    opacity: 0.56;
+  }
+}
+
+.adm-aurora-blob {
+  animation: adm-aurora-drift 14s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Club Pulse ring soft breathe */
+@keyframes adm-pulse-breathe {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.035);
+    opacity: 1;
+  }
+}
+
+.adm-pulse-breathe {
+  animation: adm-pulse-breathe 4.4s ease-in-out infinite;
+  transform-origin: center;
+}
+
+/* Realtime data change brief card glow */
+@keyframes adm-card-flash {
+  0% {
+    box-shadow: 0 0 0 1px rgba(61, 214, 198, 0.65), 0 0 28px -8px rgba(61, 214, 198, 0.35);
+    border-color: rgba(61, 214, 198, 0.65);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(61, 214, 198, 0), 0 0 0 0 rgba(61, 214, 198, 0);
+    border-color: var(--adm-border);
+  }
+}
+
+.adm-card-flash {
+  animation: adm-card-flash 1.6s cubic-bezier(0.16, 1, 0.3, 1) 1;
+}
+
+/* Travelling shine sweep across trend chart area */
+@keyframes adm-shine-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.adm-chart-shine {
+  animation: adm-shine-sweep 5.2s ease-in-out infinite;
+}
+
+/* Pulsing dot for latest chart point / live indicator */
+@keyframes adm-dot-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.adm-dot-ping {
+  animation: adm-dot-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  transform-origin: center;
+}
+
+/* Weather icon condition-specific motion inside DashboardClock */
+@keyframes weather-spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes weather-drift {
+  0%, 100% { transform: translateX(-2px); }
+  50% { transform: translateX(2px); }
+}
+
+@keyframes weather-bob {
+  0%, 100% { transform: translateY(-1.5px); }
+  50% { transform: translateY(2px); }
+}
+
+@keyframes weather-storm {
+  0%, 84%, 100% { transform: translateY(0) scale(1); opacity: 1; }
+  88% { transform: translateY(-1px) scale(1.09); opacity: 0.85; }
+  92% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+.weather-anim-clear {
+  display: inline-block;
+  animation: weather-spin-slow 18s linear infinite;
+}
+
+.weather-anim-cloud {
+  display: inline-block;
+  animation: weather-drift 4.2s ease-in-out infinite;
+}
+
+.weather-anim-rain {
+  display: inline-block;
+  animation: weather-bob 1.8s ease-in-out infinite;
+}
+
+.weather-anim-snow {
+  display: inline-block;
+  animation: weather-drift 5.5s ease-in-out infinite;
+}
+
+.weather-anim-storm {
+  display: inline-block;
+  animation: weather-storm 3.4s ease-in-out infinite;
+}
+
+/* Pause ambient animations when tab is hidden */
+.adm-paused .adm-aurora-blob,
+.adm-paused .adm-pulse-breathe,
+.adm-paused .adm-chart-shine,
+.adm-paused .adm-dot-ping,
+.adm-paused .weather-anim-clear,
+.adm-paused .weather-anim-cloud,
+.adm-paused .weather-anim-rain,
+.adm-paused .weather-anim-snow,
+.adm-paused .weather-anim-storm {
+  animation-play-state: paused !important;
+}
+
+/* Lighter effects on mobile */
+@media (max-width: 767px) {
+  .adm-aurora-blob {
+    display: none;
+  }
+  .adm-chart-shine {
+    display: none;
+  }
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .adm-aurora-blob,
+  .adm-pulse-breathe,
+  .adm-chart-shine,
+  .adm-dot-ping,
+  .adm-card-flash,
+  .weather-anim-clear,
+  .weather-anim-cloud,
+  .weather-anim-rain,
+  .weather-anim-snow,
+  .weather-anim-storm {
+    animation: none !important;
+  }
+  .adm-spot-card::before {
+    display: none;
+  }
+}
+
 html {
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;

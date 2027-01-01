@@ -6,7 +6,8 @@ import { BankDeposit, BankEntryType, ClubExpense } from '../../types';
 import { formatBDT, formatDate } from '../../utils/formatters';
 import { getProjectTotalCost } from '../../utils/projectAccounting';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
-import { MetricCard } from '../../components/MetricCard';
+import { KpiSparkCard, FundFlowWaterfallChart } from '../../components/admin/analytics/DashboardAnalyticsWidgets';
+import { useAdminRealtime } from '../../contexts/AdminRealtimeContext';
 import { BankEntryModal } from '../../components/BankEntryModal';
 import { ClubExpenseModal } from '../../components/ClubExpenseModal';
 import { ProofImageModal, ProofImagePreviewTarget } from '../../components/ProofImageModal';
@@ -83,6 +84,7 @@ interface UnifiedBankRow {
 
 export const AdminTreasury: React.FC = () => {
   const { canEditAdmin } = useAuth();
+  const { pulsedKeys } = useAdminRealtime();
   const {
     monthlyDues,
     bankDeposits,
@@ -236,6 +238,41 @@ export const AdminTreasury: React.FC = () => {
   }, [monthlyDues]);
 
   const totalDeductions = totalBankCharges + totalClubExpenses;
+
+  // Real treasury sparklines derived strictly from chronological statement & dues history
+  const treasurySparklines = useMemo(() => {
+    const chrono = [...bankStatementRows].reverse();
+    const bankBalSeries = chrono.slice(-16).map((r) => Math.max(0, r.runningBalance));
+    const collectionSeries = yearlyCollectionRows.map((y) => y.principal + y.fine);
+    const expenseByMonth = new Map<string, number>();
+    bankDeposits.forEach((b) => {
+      if (b.entry_type === 'charge') {
+        const k = String(b.deposited_at || '').slice(0, 7);
+        if (k) expenseByMonth.set(k, (expenseByMonth.get(k) || 0) + Number(b.amount || 0));
+      }
+    });
+    clubExpenses.forEach((e) => {
+      const k = String(e.expense_date || '').slice(0, 7);
+      if (k) expenseByMonth.set(k, (expenseByMonth.get(k) || 0) + Number(e.amount || 0));
+    });
+    const deductionSeries = Array.from(expenseByMonth.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-12)
+      .map(([, v]) => v);
+    const cashSeries = Array<number>(12).fill(0);
+    const nowYear = new Date().getFullYear();
+    monthlyDues.forEach((d) => {
+      if (d.year === nowYear && d.month >= 1 && d.month <= 12) {
+        cashSeries[d.month - 1] += Number(d.amount_paid || 0) + Number(d.fine_paid || 0);
+      }
+    });
+    return {
+      collectionSeries,
+      bankBalSeries,
+      deductionSeries,
+      cashSeries,
+    };
+  }, [bankStatementRows, yearlyCollectionRows, bankDeposits, clubExpenses, monthlyDues]);
 
   const openBankModal = (type: BankEntryType, entry: BankDeposit | null = null) => {
     setEditingBank(entry);
@@ -451,63 +488,60 @@ export const AdminTreasury: React.FC = () => {
 
       {/* 5 Primary Treasury & Collection Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-        <MetricCard
+        <KpiSparkCard
           label="Total Member Collection"
-          value={formatBDT(totalClubCollected)}
-          subLabel={`Dues: ${formatBDT(totalClubPrincipalCollected)} · Fine: ${formatBDT(totalClubFineCollected)}`}
-          icon={Coins}
-          accent="sapphire"
-          trend={{
-            positive: true,
-            text: `${yearlyCollectionRows.length} fiscal ${yearlyCollectionRows.length === 1 ? 'year' : 'years'}`,
-          }}
+          value={totalClubCollected}
+          sublabel={`Dues: ${formatBDT(totalClubPrincipalCollected)} · Fine: ${formatBDT(totalClubFineCollected)}`}
+          changeLabel={`${yearlyCollectionRows.length} FY`}
+          sparkData={treasurySparklines.collectionSeries}
+          sparkColor="#5B8DEF"
+          delay={0.02}
+          pulseStamp={pulsedKeys.collected}
         />
-        <MetricCard
-          label="Club Net Available Balance"
-          value={formatBDT(netClubAvailableBalance)}
-          subLabel={`Int: +${formatBDT(totalBankInterest)} · Ded: -${formatBDT(totalDeductions)} · Proj: ${formatBDT(activeProjectsCapital)}`}
-          icon={Scale}
-          accent="sapphire"
-          trend={{
-            positive:
-              netClubAvailableBalance + activeProjectsCapital >=
-              totalClubCollected + totalAdmissionFees - totalDeductions,
-            text:
-              realizedProjectNetPL !== 0
-                ? `P&L ${realizedProjectNetPL >= 0 ? '+' : '-'}${formatBDT(Math.abs(realizedProjectNetPL))}`
-                : totalDeductions > 0
-                  ? `-${formatBDT(totalDeductions)} deducted`
-                  : 'Reconciled',
-          }}
+        <KpiSparkCard
+          label="Club Net Available"
+          value={netClubAvailableBalance}
+          sublabel={`Int: +${formatBDT(totalBankInterest)} · Proj: ${formatBDT(activeProjectsCapital)}`}
+          changeLabel={
+            realizedProjectNetPL !== 0
+              ? `P&L ${realizedProjectNetPL >= 0 ? '+' : '-'}${formatBDT(Math.abs(realizedProjectNetPL))}`
+              : 'Reconciled'
+          }
+          sparkData={treasurySparklines.bankBalSeries}
+          sparkColor="#3DD6C6"
+          delay={0.05}
+          pulseStamp={Math.max(pulsedKeys.bank, pulsedKeys.expenses, pulsedKeys.projects, pulsedKeys.collected)}
         />
-        <MetricCard
-          label="Current Bank Account Cash"
-          value={formatBDT(currentBankBalance)}
-          subLabel={`Sonali Bank A/C 2102201027292`}
-          icon={Landmark}
-          accent="navy"
-          trend={{
-            positive: true,
-            text: `${formatBDT(totalBankDeposited)} deposited`,
-          }}
+        <KpiSparkCard
+          label="Bank Account Cash"
+          value={currentBankBalance}
+          sublabel="Sonali Bank A/C 2102201027292"
+          changeLabel={`${formatBDT(totalBankDeposited)} dep`}
+          sparkData={treasurySparklines.bankBalSeries}
+          sparkColor="#9B8CFF"
+          delay={0.08}
+          pulseStamp={pulsedKeys.bank}
         />
-        <MetricCard
-          label="Cash in Hand (Undeposited)"
-          value={formatBDT(cashInHandBalance)}
-          subLabel={`${bankDepositProgress}% depositable cash banked`}
-          icon={Wallet}
-          accent="gold"
+        <KpiSparkCard
+          label="Cash in Hand"
+          value={cashInHandBalance}
+          sublabel={`${bankDepositProgress}% depositable banked`}
+          changeLabel={`${bankDepositProgress}%`}
+          sparkData={treasurySparklines.cashSeries}
+          sparkColor="#D6AC62"
+          delay={0.11}
+          pulseStamp={Math.max(pulsedKeys.bank, pulsedKeys.collected)}
         />
-        <MetricCard
-          label="Fees, Charges & Expenses"
-          value={formatBDT(totalDeductions)}
-          subLabel={`Bank fees: ${formatBDT(totalBankCharges)} · Club exp: ${formatBDT(totalClubExpenses)}`}
-          icon={Receipt}
-          accent="rose"
-          trend={{
-            positive: totalBankInterest + realizedProjectNetPL >= totalDeductions,
-            text: `Yield: ${totalBankInterest + realizedProjectNetPL >= 0 ? '+' : '-'}${formatBDT(Math.abs(totalBankInterest + realizedProjectNetPL))}`,
-          }}
+        <KpiSparkCard
+          label="Fees & Expenses"
+          value={totalDeductions}
+          sublabel={`Fees: ${formatBDT(totalBankCharges)} · Exp: ${formatBDT(totalClubExpenses)}`}
+          changeLabel={`Yield ${totalBankInterest + realizedProjectNetPL >= 0 ? '+' : '-'}${formatBDT(Math.abs(totalBankInterest + realizedProjectNetPL))}`}
+          sparkData={treasurySparklines.deductionSeries}
+          sparkColor="#F06A6A"
+          positiveIsGood={false}
+          delay={0.14}
+          pulseStamp={Math.max(pulsedKeys.expenses, pulsedKeys.bank)}
         />
       </div>
 
@@ -565,6 +599,21 @@ export const AdminTreasury: React.FC = () => {
         totalClubExpenses={totalClubExpenses}
         bankDeposits={bankDeposits}
         clubExpenses={clubExpenses}
+        pulseStamp={Math.max(pulsedKeys.bank, pulsedKeys.expenses)}
+      />
+
+      {/* Live Fund Flow Waterfall */}
+      <FundFlowWaterfallChart
+        principalCollected={totalClubPrincipalCollected}
+        fineCollected={totalClubFineCollected}
+        admissionFees={totalAdmissionFees}
+        bankInterest={totalBankInterest}
+        projectNetPL={realizedProjectNetPL}
+        clubExpenses={totalClubExpenses}
+        bankCharges={totalBankCharges}
+        activeProjectsCapital={activeProjectsCapital}
+        availableFund={netClubAvailableBalance}
+        pulseStamp={Math.max(pulsedKeys.bank, pulsedKeys.expenses, pulsedKeys.projects, pulsedKeys.collected)}
       />
 
       {/* View Switcher & Export */}

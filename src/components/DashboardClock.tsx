@@ -478,7 +478,24 @@ export const DashboardClock: React.FC<DashboardClockProps> = memo(({ className =
                 className={`w-10 h-10 rounded-xl border flex items-center justify-center text-xl leading-none shrink-0 select-none ${weatherTileClass}`}
                 title={weather.current.condition.label}
               >
-                <span role="img" aria-label={weather.current.condition.label}>
+                <span
+                  role="img"
+                  aria-label={weather.current.condition.label}
+                  className={
+                    weather.current.condition.kind === 'clear'
+                      ? weather.current.isDay
+                        ? 'weather-anim-clear'
+                        : 'weather-anim-cloud'
+                      : weather.current.condition.kind === 'drizzle' ||
+                        weather.current.condition.kind === 'rain'
+                      ? 'weather-anim-rain'
+                      : weather.current.condition.kind === 'snow'
+                      ? 'weather-anim-snow'
+                      : weather.current.condition.kind === 'storm'
+                      ? 'weather-anim-storm'
+                      : 'weather-anim-cloud'
+                  }
+                >
                   {weather.current.condition.emoji}
                 </span>
               </div>

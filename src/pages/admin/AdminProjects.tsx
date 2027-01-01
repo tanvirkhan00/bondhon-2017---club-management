@@ -10,7 +10,8 @@ import {
   PROJECT_STATUS_META,
 } from '../../utils/projectAccounting';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
-import { MetricCard } from '../../components/MetricCard';
+import { KpiSparkCard } from '../../components/admin/analytics/DashboardAnalyticsWidgets';
+import { useAdminRealtime } from '../../contexts/AdminRealtimeContext';
 import { ProjectsAnalyticsCharts } from '../../components/AdminPageCharts';
 import { ProjectFormModal } from '../../components/ProjectFormModal';
 import { ProjectDetailModal } from '../../components/ProjectDetailModal';
@@ -34,6 +35,7 @@ import {
 
 export const AdminProjects: React.FC = () => {
   const { canEditAdmin } = useAuth();
+  const { pulsedKeys } = useAdminRealtime();
   const {
     clubProjects,
     totalClubCollected,
@@ -81,6 +83,23 @@ export const AdminProjects: React.FC = () => {
       },
       { active: 0, sold: 0, completed: 0, loss: 0 } as Record<ProjectStatus, number>
     );
+  }, [clubProjects]);
+
+  // Real project sparklines derived strictly from chronological clubProjects
+  const projectSparklines = useMemo(() => {
+    const sorted = [...clubProjects].sort((a, b) =>
+      (a.purchase_date || '').localeCompare(b.purchase_date || '')
+    );
+    const invested = sorted.map((p) => getProjectNetProfitLoss(p).totalCost);
+    const activeCap = sorted.map((p) =>
+      p.status === 'active' ? getProjectNetProfitLoss(p).totalCost : 0
+    );
+    const returns = sorted.map((p) => getProjectNetProfitLoss(p).saleAmount);
+    const netPl = sorted.map((p) => {
+      const m = getProjectNetProfitLoss(p);
+      return m.isSettled ? m.netProfitLoss : 0;
+    });
+    return { invested, activeCap, returns, netPl };
   }, [clubProjects]);
 
   const handleOpenCreate = () => {
@@ -180,43 +199,50 @@ export const AdminProjects: React.FC = () => {
 
       {/* Top 4 P&L Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <MetricCard
+        <KpiSparkCard
           label="Total Project Invested"
-          value={formatBDT(totalProjectInvested)}
-          subLabel={`${clubProjects.length} total · includes purchase & extra costs`}
-          icon={Briefcase}
-          accent="navy"
+          value={totalProjectInvested}
+          sublabel={`${clubProjects.length} total · purchase & extra costs`}
+          changeLabel={`${clubProjects.length} assets`}
+          sparkData={projectSparklines.invested}
+          sparkColor="#5B8DEF"
+          delay={0.02}
+          pulseStamp={pulsedKeys.projects}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Active Capital Deployed"
-          value={formatBDT(activeProjectsCapital)}
-          subLabel={`${countsByStatus.active} running project${countsByStatus.active === 1 ? '' : 's'}`}
-          icon={Wallet}
-          accent="gold"
+          value={activeProjectsCapital}
+          sublabel={`${countsByStatus.active} running project${countsByStatus.active === 1 ? '' : 's'}`}
+          changeLabel={`${countsByStatus.active} live`}
+          sparkData={projectSparklines.activeCap}
+          sparkColor="#E5A84B"
+          delay={0.05}
+          pulseStamp={pulsedKeys.projects}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Total Sale Returns"
-          value={formatBDT(totalProjectRevenue)}
-          subLabel={`${countsByStatus.sold + countsByStatus.completed + countsByStatus.loss} settled project${
+          value={totalProjectRevenue}
+          sublabel={`${countsByStatus.sold + countsByStatus.completed + countsByStatus.loss} settled project${
             countsByStatus.sold + countsByStatus.completed + countsByStatus.loss === 1 ? '' : 's'
           }`}
-          icon={Coins}
-          accent="sapphire"
+          sparkData={projectSparklines.returns}
+          sparkColor="#3DD6C6"
+          delay={0.08}
+          pulseStamp={pulsedKeys.projects}
         />
-        <MetricCard
-          label="Realized Net Profit / Loss"
-          value={
-            realizedProjectNetPL >= 0
-              ? `+${formatBDT(realizedProjectNetPL)}`
-              : `-${formatBDT(Math.abs(realizedProjectNetPL))}`
+        <KpiSparkCard
+          label="Realized Net P&L"
+          value={realizedProjectNetPL}
+          formatter={(v) =>
+            v >= 0 ? `+${formatBDT(Math.round(v))}` : `-${formatBDT(Math.abs(Math.round(v)))}`
           }
-          subLabel={`Club Available Fund: ${formatBDT(netClubAvailableBalance)}`}
-          icon={realizedProjectNetPL >= 0 ? TrendingUp : TrendingDown}
-          accent={realizedProjectNetPL >= 0 ? 'sapphire' : 'rose'}
-          trend={{
-            positive: realizedProjectNetPL >= 0,
-            text: realizedProjectNetPL >= 0 ? 'Net Profit' : 'Net Loss',
-          }}
+          sublabel={`Club Available Fund: ${formatBDT(netClubAvailableBalance)}`}
+          changeLabel={realizedProjectNetPL >= 0 ? 'Net Profit' : 'Net Loss'}
+          sparkData={projectSparklines.netPl.map((v) => Math.max(0, v))}
+          sparkColor={realizedProjectNetPL >= 0 ? '#3FB984' : '#F06A6A'}
+          positiveIsGood={realizedProjectNetPL >= 0}
+          delay={0.11}
+          pulseStamp={pulsedKeys.projects}
         />
       </div>
 
@@ -269,7 +295,7 @@ export const AdminProjects: React.FC = () => {
       </div>
 
       {/* Digital Charts: Sector Allocation & Cost vs Sale Return */}
-      <ProjectsAnalyticsCharts projects={clubProjects} />
+      <ProjectsAnalyticsCharts projects={clubProjects} pulseStamp={pulsedKeys.projects} />
 
       {/* Search & Status Filter Bar */}
       <div className="surface-card p-3.5 rounded-2xl flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">

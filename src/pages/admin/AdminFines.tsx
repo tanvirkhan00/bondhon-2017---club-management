@@ -20,7 +20,9 @@ import {
   isAfterMonthDeadline,
   MonthlyDueWithMeta,
 } from '../../utils/fineCalculator';
-import { MetricCard } from '../../components/MetricCard';
+import { KpiSparkCard } from '../../components/admin/analytics/DashboardAnalyticsWidgets';
+import { MemberAvatar } from '../../components/admin/analytics/AnalyticsPrimitives';
+import { useAdminRealtime } from '../../contexts/AdminRealtimeContext';
 import { FinesAnalyticsCharts } from '../../components/AdminPageCharts';
 import { Modal } from '../../components/ui/Modal';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
@@ -59,6 +61,7 @@ export const AdminFines: React.FC = () => {
     waiveMemberFine,
   } = useClubData();
   const { canEditAdmin } = useAuth();
+  const { pulsedKeys } = useAdminRealtime();
 
   const [activeTab, setActiveTab] = useState<'sheet' | 'members'>('sheet');
   const [searchQuery, setSearchQuery] = useState('');
@@ -153,6 +156,25 @@ export const AdminFines: React.FC = () => {
       pendingFineCount,
     };
   }, [allEffectiveDues, memberMap]);
+
+  // Real monthly fine sparkline series for selectedYear
+  const fineSparklines = useMemo(() => {
+    const charged = Array<number>(12).fill(0);
+    const collected = Array<number>(12).fill(0);
+    const pending = Array<number>(12).fill(0);
+    const combined = Array<number>(12).fill(0);
+    allEffectiveDues.forEach((due) => {
+      if (due.year !== selectedYear || due.month < 1 || due.month > 12) return;
+      const idx = due.month - 1;
+      const mem = due.member || memberMap.get(due.member_id);
+      const bd = calculateDueBreakdown(due, mem?.shares_count || 1);
+      charged[idx] += bd.fineDue;
+      collected[idx] += bd.finePaid;
+      pending[idx] += bd.fineOutstanding;
+      combined[idx] += bd.totalOutstanding;
+    });
+    return { charged, collected, pending, combined };
+  }, [allEffectiveDues, memberMap, selectedYear]);
 
   const totalActiveSharesSafe = Math.max(
     1,
@@ -411,33 +433,46 @@ export const AdminFines: React.FC = () => {
 
       {/* KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard
+        <KpiSparkCard
           label="Total Fines Charged"
-          value={formatBDT(fineKpis.totalFineCharged)}
-          subLabel="৳50 per share late assessment"
-          icon={AlertTriangle}
-          accent="navy"
+          value={fineKpis.totalFineCharged}
+          sublabel="৳50 per share late assessment"
+          changeLabel={`${selectedYear}`}
+          sparkData={fineSparklines.charged}
+          sparkColor="#9B8CFF"
+          positiveIsGood={false}
+          delay={0.02}
+          pulseStamp={pulsedKeys.outstanding}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Fines Collected"
-          value={formatBDT(fineKpis.totalFineCollected)}
-          subLabel="Settled into club treasury"
-          icon={Banknote}
-          accent="sapphire"
+          value={fineKpis.totalFineCollected}
+          sublabel="Settled into club treasury"
+          sparkData={fineSparklines.collected}
+          sparkColor="#3DD6C6"
+          delay={0.05}
+          pulseStamp={pulsedKeys.collected}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Pending Fines"
-          value={formatBDT(fineKpis.totalFinePending)}
-          subLabel={`${fineKpis.pendingFineCount} monthly entries due`}
-          icon={Clock}
-          accent="gold"
+          value={fineKpis.totalFinePending}
+          sublabel={`${fineKpis.pendingFineCount} monthly entries due`}
+          changeLabel={fineKpis.pendingFineCount === 0 ? 'Cleared' : `${fineKpis.pendingFineCount} due`}
+          sparkData={fineSparklines.pending}
+          sparkColor="#E5A84B"
+          positiveIsGood={false}
+          delay={0.08}
+          pulseStamp={pulsedKeys.outstanding}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Combined Outstanding"
-          value={formatBDT(fineKpis.totalCombinedOutstanding)}
-          subLabel="Principal + unpaid late fines"
-          icon={AlertCircle}
-          accent="rose"
+          value={fineKpis.totalCombinedOutstanding}
+          sublabel="Principal + unpaid late fines"
+          sparkData={fineSparklines.combined}
+          sparkColor="#F06A6A"
+          positiveIsGood={false}
+          delay={0.11}
+          pulseStamp={pulsedKeys.outstanding}
         />
       </div>
 
@@ -479,6 +514,7 @@ export const AdminFines: React.FC = () => {
         memberFineRows={memberFineSummaries
           .map((r) => ({ code: r.member.member_code, Paid: r.finePaid, Pending: r.finePending }))
           .sort((a, b) => b.Paid + b.Pending - (a.Paid + a.Pending))}
+        pulseStamp={Math.max(pulsedKeys.collected, pulsedKeys.outstanding)}
       />
 
       {/* View Tabs & Filters */}
@@ -613,25 +649,33 @@ export const AdminFines: React.FC = () => {
                           {getMonthName(due.month)} {due.year}
                         </td>
                         <td className="py-3 px-4">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-mono font-bold text-[#4E5E78] dark:text-slate-400">
-                              {member?.member_code}
-                            </span>
-                            {member ? (
-                              <Link
-                                to={`/admin/members/${member.id}`}
-                                className="font-semibold text-[#0F1B2E] dark:text-slate-100 hover:text-[#1D4ED8] dark:hover:text-[#60A5FA]"
-                              >
-                                {member.full_name}
-                              </Link>
-                            ) : (
-                              <span className="font-semibold text-[#0F1B2E] dark:text-slate-100">—</span>
-                            )}
-                            {breakdown.sharesCount > 1 && (
-                              <span className="text-[11px] font-semibold text-[#92600A] dark:text-[#F0C56E] tabular-nums">
-                                · {breakdown.sharesCount} Shares
+                          <div className="flex items-center gap-2">
+                            <MemberAvatar
+                              name={member?.full_name}
+                              memberCode={member?.member_code}
+                              src={member?.profile_image_url}
+                              size="xs"
+                            />
+                            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                              <span className="font-mono font-bold text-[#4E5E78] dark:text-slate-400">
+                                {member?.member_code}
                               </span>
-                            )}
+                              {member ? (
+                                <Link
+                                  to={`/admin/members/${member.id}`}
+                                  className="font-semibold text-[#0F1B2E] dark:text-slate-100 hover:text-[#1D4ED8] dark:hover:text-[#60A5FA]"
+                                >
+                                  {member.full_name}
+                                </Link>
+                              ) : (
+                                <span className="font-semibold text-[#0F1B2E] dark:text-slate-100">—</span>
+                              )}
+                              {breakdown.sharesCount > 1 && (
+                                <span className="text-[11px] font-semibold text-[#92600A] dark:text-[#F0C56E] tabular-nums">
+                                  · {breakdown.sharesCount} Shares
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums">
@@ -735,9 +779,15 @@ export const AdminFines: React.FC = () => {
                     <td className="py-3 px-4 font-semibold text-[#0F1B2E] dark:text-slate-100">
                       <Link
                         to={`/admin/members/${row.member.id}`}
-                        className="hover:text-[#1D4ED8] dark:hover:text-[#60A5FA]"
+                        className="inline-flex items-center gap-2 hover:text-[#1D4ED8] dark:hover:text-[#60A5FA]"
                       >
-                        {row.member.full_name}
+                        <MemberAvatar
+                          name={row.member.full_name}
+                          memberCode={row.member.member_code}
+                          src={row.member.profile_image_url}
+                          size="xs"
+                        />
+                        <span>{row.member.full_name}</span>
                       </Link>
                     </td>
                     <td className="py-3 px-4 text-center font-mono tabular-nums">

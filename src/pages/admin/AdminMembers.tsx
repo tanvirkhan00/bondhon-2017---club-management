@@ -8,7 +8,8 @@ import { computeMemberFinancialSummary, computeDateGatedMemberEquity } from '../
 import { loadClubFormConfig } from '../../utils/clubConfigStore';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
 import { StatusBadge } from '../../components/StatusBadge';
-import { MetricCard } from '../../components/MetricCard';
+import { KpiSparkCard } from '../../components/admin/analytics/DashboardAnalyticsWidgets';
+import { useAdminRealtime } from '../../contexts/AdminRealtimeContext';
 import { MemberDirectoryCharts } from '../../components/AdminPageCharts';
 import { Modal } from '../../components/ui/Modal';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
@@ -46,6 +47,7 @@ type SortOption = 'code' | 'paid_desc' | 'due_desc' | 'shares_desc';
 
 export const AdminMembers: React.FC = () => {
   const { canEditAdmin } = useAuth();
+  const { pulsedKeys } = useAdminRealtime();
   const {
     members,
     addMember,
@@ -155,6 +157,39 @@ export const AdminMembers: React.FC = () => {
       dueMemberCount,
     };
   }, [members, memberPaymentSummaries, defaultDueAmount]);
+
+  // Real sparkline series computed strictly from live member & dues data
+  const memberSparklines = useMemo(() => {
+    const nowYear = new Date().getFullYear();
+    const activeMembers = members.filter((m) => m.status === 'active');
+    const regSeries = Array.from({ length: 12 }, (_, idx) => {
+      const endKey = nowYear * 100 + (idx + 1);
+      return members.filter((m) => {
+        const dt = new Date(m.join_date || '2024-04-01');
+        return dt.getFullYear() * 100 + (dt.getMonth() + 1) <= endKey;
+      }).length;
+    });
+    const shareSeries = Array.from({ length: 12 }, (_, idx) => {
+      const endKey = nowYear * 100 + (idx + 1);
+      return activeMembers
+        .filter((m) => {
+          const dt = new Date(m.join_date || '2024-04-01');
+          return dt.getFullYear() * 100 + (dt.getMonth() + 1) <= endKey;
+        })
+        .reduce((s, m) => s + (m.shares_count || 1), 0);
+    });
+    const collectedSeries = Array<number>(12).fill(0);
+    const dueSeries = Array<number>(12).fill(0);
+    monthlyDues.forEach((d) => {
+      if (d.year === nowYear && d.month >= 1 && d.month <= 12) {
+        const idx = d.month - 1;
+        collectedSeries[idx] += Number(d.amount_paid || 0) + Number(d.fine_paid || 0);
+        const rem = Math.max(0, Number(d.amount_due || 0) - Number(d.amount_paid || 0));
+        dueSeries[idx] += rem;
+      }
+    });
+    return { regSeries, shareSeries, collectedSeries, dueSeries };
+  }, [members, monthlyDues]);
 
   // Filtered and sorted members list
   const filteredMembers = useMemo(() => {
@@ -508,33 +543,47 @@ export const AdminMembers: React.FC = () => {
 
       {/* Directory Summary Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard
+        <KpiSparkCard
           label="Registered Members"
           value={members.length}
-          subLabel={`${activeCount} active · ${inactiveCount} inactive`}
-          icon={Users}
-          accent="navy"
+          formatter={(v) => String(Math.round(v))}
+          sublabel={`${activeCount} active · ${inactiveCount} inactive`}
+          changeLabel={`${activeCount} active`}
+          sparkData={memberSparklines.regSeries}
+          sparkColor="#5B8DEF"
+          delay={0.02}
+          pulseStamp={pulsedKeys.members}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Share Allocations"
-          value={`${directoryTotals.totalShares} Shares`}
-          subLabel={`${formatBDT(directoryTotals.totalMonthlyTarget)} monthly target`}
-          icon={Layers}
-          accent="gold"
+          value={directoryTotals.totalShares}
+          formatter={(v) => `${Math.round(v)} Shares`}
+          sublabel={`${formatBDT(directoryTotals.totalMonthlyTarget)} monthly target`}
+          changeLabel={`${defaultDueAmount}/sh`}
+          sparkData={memberSparklines.shareSeries}
+          sparkColor="#D6AC62"
+          delay={0.05}
+          pulseStamp={pulsedKeys.members}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Lifetime Collected"
-          value={formatBDT(directoryTotals.totalCollectedAll)}
-          subLabel="Settled contributions & fines"
-          icon={Banknote}
-          accent="sapphire"
+          value={directoryTotals.totalCollectedAll}
+          sublabel="Settled contributions & fines"
+          sparkData={memberSparklines.collectedSeries}
+          sparkColor="#3DD6C6"
+          delay={0.08}
+          pulseStamp={pulsedKeys.collected}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Outstanding Balance"
-          value={formatBDT(directoryTotals.totalDueAll)}
-          subLabel={`${directoryTotals.dueMemberCount} members with dues`}
-          icon={AlertCircle}
-          accent="rose"
+          value={directoryTotals.totalDueAll}
+          sublabel={`${directoryTotals.dueMemberCount} members with dues`}
+          changeLabel={directoryTotals.dueMemberCount === 0 ? 'Settled' : `${directoryTotals.dueMemberCount} due`}
+          sparkData={memberSparklines.dueSeries}
+          sparkColor="#F06A6A"
+          positiveIsGood={false}
+          delay={0.11}
+          pulseStamp={pulsedKeys.outstanding}
         />
       </div>
 
@@ -620,7 +669,11 @@ export const AdminMembers: React.FC = () => {
       </div>
 
       {/* Digital Charts: Shareholder Tiers & Paid vs Due */}
-      <MemberDirectoryCharts members={members} monthlyDues={monthlyDues} />
+      <MemberDirectoryCharts
+        members={members}
+        monthlyDues={monthlyDues}
+        pulseStamp={Math.max(pulsedKeys.members, pulsedKeys.collected)}
+      />
 
       {/* Unified Search, Filter & Sort Toolbar */}
       <div className="surface-card p-3.5 rounded-2xl space-y-3">

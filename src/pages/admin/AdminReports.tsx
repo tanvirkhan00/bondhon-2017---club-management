@@ -12,7 +12,8 @@ import {
   downloadMemberRankingsPdf,
   downloadCustomRangeTransactionsPdf,
 } from '../../utils/reportPdfGenerator';
-import { MetricCard } from '../../components/MetricCard';
+import { KpiSparkCard } from '../../components/admin/analytics/DashboardAnalyticsWidgets';
+import { useAdminRealtime } from '../../contexts/AdminRealtimeContext';
 import { ReportsAnalyticsCharts } from '../../components/AdminPageCharts';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import { PaymentReceiptModal } from '../../components/PaymentReceiptModal';
@@ -36,6 +37,7 @@ export const AdminReports: React.FC = () => {
     monthlyDues,
     members,
   } = useClubData();
+  const { pulsedKeys } = useAdminRealtime();
 
   const [activeTab, setActiveTab] = useState<'monthly' | 'members' | 'custom'>('monthly');
   const [customStartDate, setCustomStartDate] = useState<string>(() => `${new Date().getFullYear()}-01-01`);
@@ -69,6 +71,22 @@ export const AdminReports: React.FC = () => {
       fullYearHorizon: horizon,
     };
   }, [monthSummaries, selectedYear]);
+
+  // Real monthly sparklines derived strictly from monthSummaries & active members
+  const reportSparklines = useMemo(() => {
+    const targets = monthSummaries.map((m) => m.target);
+    const collected = monthSummaries.map((m) => m.collected);
+    const outstanding = monthSummaries.map((m) => Math.max(0, m.target - m.collected));
+    const activeMembers = members.filter((m) => m.status === 'active');
+    const growth = Array.from({ length: 12 }, (_, idx) => {
+      const endKey = selectedYear * 100 + (idx + 1);
+      return activeMembers.filter((m) => {
+        const dt = new Date(m.join_date || '2024-04-01');
+        return dt.getFullYear() * 100 + (dt.getMonth() + 1) <= endKey;
+      }).length;
+    });
+    return { targets, collected, outstanding, growth };
+  }, [monthSummaries, members, selectedYear]);
 
   // Member-wise ranking report using real-time complete ledger
   const memberRankings = useMemo(() => {
@@ -182,33 +200,46 @@ export const AdminReports: React.FC = () => {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard
+        <KpiSparkCard
           label={`${selectedYear} Billed Target`}
-          value={formatBDT(totalYearTarget)}
-          subLabel={`${elapsedSummaries.length} due mos · FY horizon ${formatBDT(fullYearHorizon)}`}
-          icon={Target}
-          accent="navy"
+          value={totalYearTarget}
+          sublabel={`${elapsedSummaries.length} due mos · FY horizon ${formatBDT(fullYearHorizon)}`}
+          changeLabel={`FY ${selectedYear}`}
+          sparkData={reportSparklines.targets}
+          sparkColor="#5B8DEF"
+          delay={0.02}
+          pulseStamp={pulsedKeys.pulse}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Annual Collection"
-          value={formatBDT(totalYearCollected)}
-          subLabel={`${yearCollectionRate}% of billed target`}
-          icon={Banknote}
-          accent="sapphire"
+          value={totalYearCollected}
+          sublabel={`${yearCollectionRate}% of billed target`}
+          changeLabel={`${yearCollectionRate}%`}
+          sparkData={reportSparklines.collected}
+          sparkColor="#3DD6C6"
+          delay={0.05}
+          pulseStamp={pulsedKeys.collected}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Outstanding Balance"
-          value={formatBDT(totalYearOutstanding)}
-          subLabel="Elapsed unpaid principal dues"
-          icon={AlertCircle}
-          accent="rose"
+          value={totalYearOutstanding}
+          sublabel="Elapsed unpaid principal dues"
+          changeLabel={totalYearOutstanding === 0 ? 'Settled' : 'Pending'}
+          sparkData={reportSparklines.outstanding}
+          sparkColor="#F06A6A"
+          positiveIsGood={false}
+          delay={0.08}
+          pulseStamp={pulsedKeys.outstanding}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Contributing Members"
           value={members.filter((m) => m.status === 'active').length}
-          subLabel="Active roster"
-          icon={Users}
-          accent="gold"
+          formatter={(v) => String(Math.round(v))}
+          sublabel="Active roster"
+          sparkData={reportSparklines.growth}
+          sparkColor="#D6AC62"
+          delay={0.11}
+          pulseStamp={pulsedKeys.members}
         />
       </div>
 
@@ -218,6 +249,7 @@ export const AdminReports: React.FC = () => {
         monthSummaries={monthSummaries}
         totalCollected={totalYearCollected}
         totalOutstanding={totalYearOutstanding}
+        pulseStamp={Math.max(pulsedKeys.collected, pulsedKeys.outstanding)}
       />
 
       {/* Report Tabs & PDF Export Action */}

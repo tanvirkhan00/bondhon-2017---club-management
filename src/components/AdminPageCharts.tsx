@@ -6,8 +6,10 @@ import {
   Cell,
   BarChart,
   Bar,
-  AreaChart,
+  ComposedChart,
   Area,
+  Line,
+  Brush,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -27,12 +29,23 @@ import {
   calculateDueBreakdown,
   computeMemberFinancialSummary,
   DateGatedMemberEquityResult,
-  parseLocalDate,
 } from '../utils/fineCalculator';
 import { resolvePaymentMethod } from '../utils/receiptGenerator';
 import { getProjectNetProfitLoss, PROJECT_CATEGORY_META } from '../utils/projectAccounting';
+import { ChartFrame } from './admin/analytics/AnalyticsPrimitives';
+
+const GRID_STROKE = 'rgba(154, 164, 178, 0.14)';
+const AXIS_COLOR = '#9AA4B2';
+const COLOR_BLUE = '#5B8DEF';
+const COLOR_TEAL = '#3DD6C6';
+const COLOR_VIOLET = '#9B8CFF';
+const COLOR_BRASS = '#D6AC62';
+const COLOR_SUCCESS = '#3FB984';
+const COLOR_WARNING = '#E5A84B';
+const COLOR_DANGER = '#F06A6A';
 
 interface DonutDatum {
+  key?: string;
   name: string;
   value: number;
   color: string;
@@ -46,19 +59,23 @@ const DarkChartTooltip: React.FC<{
 }> = ({ active, label, payload, currency = true }) => {
   if (!active || !payload || payload.length === 0) return null;
   return (
-    <div className="rounded-xl border border-[#233452] bg-[#0B1220] px-3 py-2 shadow-lg text-xs">
-      {label && <p className="font-semibold text-slate-200 mb-1">{label}</p>}
-      <div className="space-y-0.5">
+    <div className="rounded-xl border border-[#2A2F3A] bg-[#121419] px-3.5 py-2.5 text-[12px] text-[#EDEFF3] min-w-[170px]">
+      {label && (
+        <p className="font-semibold text-[#EDEFF3] pb-1.5 mb-1.5 border-b border-[#2A2F3A]">
+          {label}
+        </p>
+      )}
+      <div className="space-y-1 tabular-nums">
         {payload.map((entry, idx) => (
-          <div key={`${entry.name}-${idx}`} className="flex items-center justify-between gap-3">
-            <span className="flex items-center gap-1.5 text-[#9BB0CD]">
+          <div key={`${entry.name}-${idx}`} className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5 text-[#9AA4B2]">
               <span
-                className="w-2 h-2 rounded-full shrink-0"
-                style={{ backgroundColor: entry.color || '#38BDF8' }}
+                className="w-2.5 h-2.5 rounded-[3px] shrink-0"
+                style={{ backgroundColor: entry.color || COLOR_TEAL }}
               />
               <span>{entry.name}</span>
             </span>
-            <span className="font-mono font-bold text-white tabular-nums">
+            <span className="font-semibold text-[#EDEFF3]">
               {currency
                 ? formatBDT(Number(entry.value || 0))
                 : Number(entry.value || 0).toLocaleString('en-US')}
@@ -77,56 +94,104 @@ const InteractiveDonutCard: React.FC<{
   centerValue: string;
   data: DonutDatum[];
   currency?: boolean;
-}> = ({ title, subtitle, centerLabel, centerValue, data, currency = true }) => {
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const safeData = data.filter((d) => d.value > 0);
-  const activeSlice = hoveredIdx !== null ? safeData[hoveredIdx] || null : null;
+  delay?: number;
+  pulseStamp?: number;
+  onSliceClick?: (datum: DonutDatum) => void;
+}> = ({
+  title,
+  subtitle,
+  centerLabel,
+  centerValue,
+  data,
+  currency = true,
+  delay = 0.08,
+  pulseStamp = 0,
+  onSliceClick,
+}) => {
+  const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+
+  const normalized = useMemo(
+    () =>
+      data
+        .filter((d) => d.value > 0)
+        .map((d) => ({ ...d, key: d.key || d.name })),
+    [data]
+  );
+
+  const visibleData = useMemo(
+    () => normalized.filter((d) => !hidden[d.key]),
+    [normalized, hidden]
+  );
+
+  const totalVisible = useMemo(
+    () => visibleData.reduce((s, d) => s + d.value, 0),
+    [visibleData]
+  );
+
+  const activeSlice =
+    hoveredKey !== null ? visibleData.find((d) => d.key === hoveredKey) || null : null;
 
   return (
-    <div className="surface-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 min-w-0">
-      <div>
-        <h3 className="text-sm font-bold text-[#F3F6FC] truncate">{title}</h3>
-        <p className="text-[11px] text-[#9BB0CD] truncate">{subtitle}</p>
-      </div>
-
-      {safeData.length === 0 ? (
-        <div className="h-44 flex items-center justify-center text-xs text-[#9BB0CD]">
-          No chart data recorded yet
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-3">
-          <div className="sm:col-span-6 h-44 relative">
+    <ChartFrame
+      title={title}
+      subtitle={subtitle}
+      legend={normalized.map((d) => ({ key: d.key, label: d.name, color: d.color }))}
+      hiddenSeries={hidden}
+      onToggleSeries={(k) => setHidden((prev) => ({ ...prev, [k]: !prev[k] }))}
+      empty={normalized.length === 0}
+      delay={delay}
+      pulseStamp={pulseStamp}
+    >
+      {(isFs) => (
+        <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-4">
+          <div className={`sm:col-span-5 relative w-full ${isFs ? 'h-[320px]' : 'h-[200px]'}`}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={safeData}
+                  data={visibleData}
                   dataKey="value"
                   nameKey="name"
                   cx="50%"
                   cy="50%"
-                  innerRadius={44}
-                  outerRadius={66}
+                  innerRadius={isFs ? 78 : 50}
+                  outerRadius={isFs ? 114 : 74}
                   paddingAngle={3}
                   stroke="none"
-                  onMouseEnter={(_, idx) => setHoveredIdx(idx)}
-                  onMouseLeave={() => setHoveredIdx(null)}
+                  onMouseLeave={() => setHoveredKey(null)}
+                  onClick={(entry) => {
+                    if (onSliceClick && entry?.payload) {
+                      onSliceClick(entry.payload as DonutDatum);
+                    }
+                  }}
                 >
-                  {safeData.map((entry, idx) => (
-                    <Cell
-                      key={entry.name}
-                      fill={entry.color}
-                      opacity={hoveredIdx === null || hoveredIdx === idx ? 1 : 0.45}
-                    />
-                  ))}
+                  {visibleData.map((entry) => {
+                    const lifted = hoveredKey === entry.key;
+                    return (
+                      <Cell
+                        key={entry.key}
+                        fill={entry.color}
+                        onMouseEnter={() => setHoveredKey(entry.key)}
+                        style={{
+                          cursor: onSliceClick ? 'pointer' : 'default',
+                          transform: lifted ? 'scale(1.05)' : 'scale(1)',
+                          transformOrigin: '50% 50%',
+                          transition:
+                            'transform 180ms cubic-bezier(0.16, 1, 0.3, 1), opacity 160ms ease',
+                          opacity: hoveredKey && !lifted ? 0.45 : 1,
+                        }}
+                      />
+                    );
+                  })}
                 </Pie>
                 <RechartsTooltip content={<DarkChartTooltip currency={currency} />} />
               </PieChart>
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-2">
-              <span className="text-[10px] text-[#9BB0CD] truncate max-w-[85px]">
+              <span className="text-[12px] text-[#9AA4B2] truncate max-w-[96px]">
                 {activeSlice ? activeSlice.name : centerLabel}
               </span>
-              <span className="text-xs font-extrabold font-mono text-white tabular-nums">
+              <span className="text-[14px] font-semibold text-[#EDEFF3] tabular-nums">
                 {activeSlice
                   ? currency
                     ? formatBDT(activeSlice.value)
@@ -136,32 +201,39 @@ const InteractiveDonutCard: React.FC<{
             </div>
           </div>
 
-          <div className="sm:col-span-6 space-y-2 text-xs min-w-0">
-            {safeData.map((item, idx) => (
-              <div
-                key={item.name}
-                onMouseEnter={() => setHoveredIdx(idx)}
-                onMouseLeave={() => setHoveredIdx(null)}
-                className="flex items-center justify-between gap-2 cursor-default"
-              >
-                <span className="flex items-center gap-1.5 text-[#9BB0CD] truncate">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: item.color }}
-                  />
-                  <span className="truncate">{item.name}</span>
-                </span>
-                <span className="font-mono font-bold text-[#F3F6FC] tabular-nums shrink-0">
-                  {currency
-                    ? formatBDT(item.value)
-                    : item.value.toLocaleString('en-US')}
-                </span>
-              </div>
-            ))}
+          <div className="sm:col-span-7 divide-y divide-[#2A2F3A] text-[13px] min-w-0">
+            {visibleData.map((item) => {
+              const pct = totalVisible > 0 ? Math.round((item.value / totalVisible) * 100) : 0;
+              return (
+                <div
+                  key={item.key}
+                  onMouseEnter={() => setHoveredKey(item.key)}
+                  onMouseLeave={() => setHoveredKey(null)}
+                  onClick={() => onSliceClick?.(item)}
+                  className={`py-2.5 flex items-center justify-between gap-2 ${
+                    onSliceClick ? 'cursor-pointer hover:bg-[#1F232C]/60 px-2 rounded-lg' : 'cursor-default'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 text-[#EDEFF3] truncate">
+                    <span
+                      className="w-2.5 h-2.5 rounded-[3px] shrink-0"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <span className="truncate font-medium">{item.name}</span>
+                  </span>
+                  <span className="font-medium text-[#EDEFF3] tabular-nums shrink-0">
+                    {currency
+                      ? formatBDT(item.value)
+                      : item.value.toLocaleString('en-US')}{' '}
+                    <span className="text-[12px] text-[#9AA4B2]">({pct}%)</span>
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
-    </div>
+    </ChartFrame>
   );
 };
 
@@ -169,7 +241,11 @@ const InteractiveDonutCard: React.FC<{
 export const MemberDirectoryCharts: React.FC<{
   members: Member[];
   monthlyDues: MonthlyDue[];
-}> = ({ members, monthlyDues }) => {
+  pulseStamp?: number;
+}> = ({ members, monthlyDues, pulseStamp = 0 }) => {
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const toggleSeries = (k: string) => setHidden((prev) => ({ ...prev, [k]: !prev[k] }));
+
   const { tierDonut, topMembersBar } = useMemo(() => {
     const active = members.filter((m) => m.status === 'active');
     const oneShare = active.filter((m) => (m.shares_count || 1) === 1).length;
@@ -178,10 +254,10 @@ export const MemberDirectoryCharts: React.FC<{
     const inactive = members.filter((m) => m.status === 'inactive').length;
 
     const donut: DonutDatum[] = [
-      { name: '1 Share', value: oneShare, color: '#1D4ED8' },
-      { name: '2 Shares', value: twoShare, color: '#38BDF8' },
-      { name: '3+ Shares', value: threePlus, color: '#D6AC62' },
-      { name: 'Inactive', value: inactive, color: '#64748B' },
+      { name: '1 Share', value: oneShare, color: COLOR_BLUE },
+      { name: '2 Shares', value: twoShare, color: COLOR_TEAL },
+      { name: '3+ Shares', value: threePlus, color: COLOR_BRASS },
+      { name: 'Inactive', value: inactive, color: '#5A6272' },
     ];
 
     const now = new Date();
@@ -195,8 +271,7 @@ export const MemberDirectoryCharts: React.FC<{
           Due: s.totalOutstanding,
         };
       })
-      .sort((a, b) => b.Paid - a.Paid)
-      .slice(0, 10);
+      .sort((a, b) => b.Paid - a.Paid);
 
     return { tierDonut: donut, topMembersBar: bars };
   }, [members, monthlyDues]);
@@ -211,52 +286,77 @@ export const MemberDirectoryCharts: React.FC<{
           centerValue={String(members.length)}
           data={tierDonut}
           currency={false}
+          delay={0.08}
+          pulseStamp={pulseStamp}
         />
       </div>
 
-      <div className="xl:col-span-7 surface-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
-        <div>
-          <h3 className="text-sm font-bold text-[#F3F6FC]">
-            Member Principal Paid vs Pending Balance
-          </h3>
-          <p className="text-[11px] text-[#9BB0CD]">
-            Top 10 contributors compared against cumulative outstanding dues
-          </p>
-        </div>
-        <div className="h-44">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={topMembersBar} margin={{ top: 6, right: 8, left: -12, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" vertical={false} />
-              <XAxis dataKey="code" tick={{ fontSize: 10, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 10, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-              <RechartsTooltip content={<DarkChartTooltip />} />
-              <Bar dataKey="Paid" fill="#38BDF8" radius={[5, 5, 0, 0]} maxBarSize={24} />
-              <Bar dataKey="Due" fill="#E11D48" radius={[5, 5, 0, 0]} maxBarSize={24} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+      <div className="xl:col-span-7 min-w-0">
+        <ChartFrame
+          title="Member Principal Paid vs Pending Balance"
+          subtitle="Contributors compared against cumulative outstanding dues"
+          legend={[
+            { key: 'Paid', label: 'Principal Paid', color: COLOR_TEAL },
+            { key: 'Due', label: 'Pending Due', color: COLOR_DANGER },
+          ]}
+          hiddenSeries={hidden}
+          onToggleSeries={toggleSeries}
+          empty={topMembersBar.length === 0}
+          delay={0.14}
+          pulseStamp={pulseStamp}
+        >
+          {(isFs) => (
+            <div className={`w-full ${isFs ? 'h-[420px]' : 'h-[230px]'}`}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={isFs ? topMembersBar : topMembersBar.slice(0, 12)}
+                  margin={{ top: 8, right: 8, left: -8, bottom: 4 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+                  <XAxis dataKey="code" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                  <YAxis
+                    tick={{ fontSize: 12, fill: AXIS_COLOR }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(v) => `৳${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`}
+                  />
+                  <RechartsTooltip content={<DarkChartTooltip />} cursor={{ fill: 'rgba(154,164,178,0.06)' }} />
+                  {!hidden.Paid && (
+                    <Bar dataKey="Paid" fill={COLOR_TEAL} radius={[4, 4, 0, 0]} maxBarSize={26} animationDuration={750} />
+                  )}
+                  {!hidden.Due && (
+                    <Bar dataKey="Due" fill={COLOR_DANGER} radius={[4, 4, 0, 0]} maxBarSize={26} animationDuration={750} />
+                  )}
+                  {topMembersBar.length > 6 && (
+                    <Brush dataKey="code" height={20} stroke="#2A2F3A" fill="#121419" travellerWidth={8} />
+                  )}
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartFrame>
       </div>
     </section>
   );
 };
 
-// 2. AdminMemberProfile Join-Date Equity Donut (non-overlapping gross equity sources)
+// 2. AdminMemberProfile Join-Date Equity Donut
 export const MemberProfileEquityDonut: React.FC<{
   equity: DateGatedMemberEquityResult;
 }> = ({ equity }) => {
   const data: DonutDatum[] = [
-    { name: 'Principal Deposited', value: Math.max(0, equity.myPrincipalEquity), color: '#1D4ED8' },
-    { name: 'Post-Join Fine Pool', value: Math.max(0, equity.myFinePoolDividend), color: '#38BDF8' },
-    { name: 'Entry Fee Dividend', value: Math.max(0, equity.myAdmissionFeeDividend), color: '#D6AC62' },
+    { name: 'Principal Deposited', value: Math.max(0, equity.myPrincipalEquity), color: COLOR_BLUE },
+    { name: 'Post-Join Fine Pool', value: Math.max(0, equity.myFinePoolDividend), color: COLOR_TEAL },
+    { name: 'Entry Fee Dividend', value: Math.max(0, equity.myAdmissionFeeDividend), color: COLOR_BRASS },
     {
       name: 'Interest & Project Gain',
       value: Math.max(0, equity.myInterestDividend + equity.myProjectPLShare),
-      color: '#10B981',
+      color: COLOR_SUCCESS,
     },
   ].filter((d) => d.value > 0);
 
   if (data.length === 0) {
-    data.push({ name: 'Principal Deposited', value: Math.max(1, equity.myPrincipalEquity), color: '#1D4ED8' });
+    data.push({ name: 'Principal Deposited', value: Math.max(1, equity.myPrincipalEquity), color: COLOR_BLUE });
   }
 
   return (
@@ -276,7 +376,12 @@ export const MonthlyDuesCharts: React.FC<{
   selectedMonth: number;
   selectedYear: number;
   dues: MonthlyDue[];
-}> = ({ selectedMonth, selectedYear, dues }) => {
+  pulseStamp?: number;
+  onSelectStatus?: (status: 'paid' | 'partial' | 'unpaid') => void;
+}> = ({ selectedMonth, selectedYear, dues, pulseStamp = 0, onSelectStatus }) => {
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const toggleSeries = (k: string) => setHidden((prev) => ({ ...prev, [k]: !prev[k] }));
+
   const { statusDonut, channelBar } = useMemo(() => {
     let paid = 0;
     let partial = 0;
@@ -296,15 +401,14 @@ export const MonthlyDuesCharts: React.FC<{
     });
 
     const donut: DonutDatum[] = [
-      { name: 'Settled (Paid)', value: paid, color: '#10B981' },
-      { name: 'Partial', value: partial, color: '#D6AC62' },
-      { name: 'Unpaid', value: unpaid, color: '#E11D48' },
+      { key: 'paid', name: 'Settled (Paid)', value: paid, color: COLOR_SUCCESS },
+      { key: 'partial', name: 'Partial', value: partial, color: COLOR_WARNING },
+      { key: 'unpaid', name: 'Unpaid', value: unpaid, color: COLOR_DANGER },
     ];
 
-    const bars = Array.from(methodTotals.entries()).map(([method, Amount]) => ({
-      method,
-      Amount,
-    }));
+    const bars = Array.from(methodTotals.entries())
+      .map(([method, Amount]) => ({ method, Amount }))
+      .sort((a, b) => b.Amount - a.Amount);
 
     return { statusDonut: donut, channelBar: bars };
   }, [dues]);
@@ -314,40 +418,67 @@ export const MonthlyDuesCharts: React.FC<{
       <div className="xl:col-span-5 min-w-0">
         <InteractiveDonutCard
           title={`${getMonthName(selectedMonth)} ${selectedYear} Status Split`}
-          subtitle="Member settlement ratio for selected cycle"
+          subtitle={
+            onSelectStatus
+              ? 'Click a segment to filter the dues table below'
+              : 'Member settlement ratio for selected cycle'
+          }
           centerLabel="Members"
           centerValue={String(dues.length)}
           data={statusDonut}
           currency={false}
+          delay={0.08}
+          pulseStamp={pulseStamp}
+          onSliceClick={
+            onSelectStatus
+              ? (datum) => {
+                  const k = datum.key as 'paid' | 'partial' | 'unpaid' | undefined;
+                  if (k) onSelectStatus(k);
+                }
+              : undefined
+          }
         />
       </div>
 
-      <div className="xl:col-span-7 surface-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
-        <div>
-          <h3 className="text-sm font-bold text-[#F3F6FC]">
-            Collection by Payment Gateway ({getMonthName(selectedMonth)})
-          </h3>
-          <p className="text-[11px] text-[#9BB0CD]">
-            Total principal &amp; fine collected via bKash, Nagad, Rocket, Bank &amp; Cash
-          </p>
-        </div>
-        {channelBar.length === 0 ? (
-          <div className="h-44 flex items-center justify-center text-xs text-[#9BB0CD]">
-            No settled collections recorded for this cycle yet
-          </div>
-        ) : (
-          <div className="h-44">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={channelBar} margin={{ top: 6, right: 8, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" vertical={false} />
-                <XAxis dataKey="method" tick={{ fontSize: 11, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-                <RechartsTooltip content={<DarkChartTooltip />} />
-                <Bar dataKey="Amount" fill="#1D4ED8" radius={[6, 6, 0, 0]} maxBarSize={36} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
+      <div className="xl:col-span-7 min-w-0">
+        <ChartFrame
+          title={`Collection by Payment Gateway (${getMonthName(selectedMonth)})`}
+          subtitle="Total principal & fine collected via bKash, Nagad, Rocket, Bank & Cash"
+          legend={[{ key: 'Amount', label: 'Collected', color: COLOR_BLUE }]}
+          hiddenSeries={hidden}
+          onToggleSeries={toggleSeries}
+          empty={channelBar.length === 0}
+          delay={0.14}
+          pulseStamp={pulseStamp}
+        >
+          {(isFs) => (
+            <div className={`w-full ${isFs ? 'h-[400px]' : 'h-[220px]'}`}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={channelBar} margin={{ top: 8, right: 8, left: -8, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+                  <XAxis dataKey="method" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                  <YAxis
+                    tick={{ fontSize: 12, fill: AXIS_COLOR }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(v) => `৳${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`}
+                  />
+                  <RechartsTooltip content={<DarkChartTooltip />} cursor={{ fill: 'rgba(154,164,178,0.06)' }} />
+                  {!hidden.Amount && (
+                    <Bar dataKey="Amount" radius={[6, 6, 0, 0]} maxBarSize={42} animationDuration={750}>
+                      {channelBar.map((entry, idx) => (
+                        <Cell
+                          key={entry.method}
+                          fill={[COLOR_BLUE, COLOR_TEAL, COLOR_VIOLET, COLOR_BRASS, COLOR_SUCCESS][idx % 5]}
+                        />
+                      ))}
+                    </Bar>
+                  )}
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartFrame>
       </div>
     </section>
   );
@@ -359,11 +490,15 @@ export const FinesAnalyticsCharts: React.FC<{
   totalPending: number;
   totalWaivedCount: number;
   memberFineRows: { code: string; Paid: number; Pending: number }[];
-}> = ({ totalCollected, totalPending, totalWaivedCount, memberFineRows }) => {
+  pulseStamp?: number;
+}> = ({ totalCollected, totalPending, totalWaivedCount, memberFineRows, pulseStamp = 0 }) => {
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const toggleSeries = (k: string) => setHidden((prev) => ({ ...prev, [k]: !prev[k] }));
+
   const donutData: DonutDatum[] = [
-    { name: 'Collected Pool', value: totalCollected, color: '#D6AC62' },
-    { name: 'Pending Fine', value: totalPending, color: '#E11D48' },
-    { name: 'Waived Cycles', value: totalWaivedCount * 50, color: '#38BDF8' },
+    { name: 'Collected Pool', value: totalCollected, color: COLOR_BRASS },
+    { name: 'Pending Fine', value: totalPending, color: COLOR_DANGER },
+    { name: 'Waived Cycles', value: totalWaivedCount * 50, color: COLOR_TEAL },
   ];
 
   return (
@@ -376,36 +511,50 @@ export const FinesAnalyticsCharts: React.FC<{
           centerValue={formatBDT(totalCollected)}
           data={donutData}
           currency
+          delay={0.08}
+          pulseStamp={pulseStamp}
         />
       </div>
 
-      <div className="xl:col-span-7 surface-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
-        <div>
-          <h3 className="text-sm font-bold text-[#F3F6FC]">
-            Member Fine Exposure (Top 10)
-          </h3>
-          <p className="text-[11px] text-[#9BB0CD]">
-            Paid vs outstanding late fees per member (redistributed proportionally by share cohort)
-          </p>
-        </div>
-        {memberFineRows.length === 0 ? (
-          <div className="h-44 flex items-center justify-center text-xs text-[#9BB0CD]">
-            No late fines recorded across active members
-          </div>
-        ) : (
-          <div className="h-44">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={memberFineRows.slice(0, 10)} margin={{ top: 6, right: 8, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" vertical={false} />
-                <XAxis dataKey="code" tick={{ fontSize: 10, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-                <RechartsTooltip content={<DarkChartTooltip />} />
-                <Bar dataKey="Paid" fill="#D6AC62" radius={[5, 5, 0, 0]} maxBarSize={24} />
-                <Bar dataKey="Pending" fill="#E11D48" radius={[5, 5, 0, 0]} maxBarSize={24} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
+      <div className="xl:col-span-7 min-w-0">
+        <ChartFrame
+          title="Member Fine Exposure"
+          subtitle="Paid vs outstanding late fees per member (split across active shares)"
+          legend={[
+            { key: 'Paid', label: 'Fine Paid', color: COLOR_BRASS },
+            { key: 'Pending', label: 'Fine Pending', color: COLOR_DANGER },
+          ]}
+          hiddenSeries={hidden}
+          onToggleSeries={toggleSeries}
+          empty={memberFineRows.length === 0}
+          delay={0.14}
+          pulseStamp={pulseStamp}
+        >
+          {(isFs) => (
+            <div className={`w-full ${isFs ? 'h-[420px]' : 'h-[230px]'}`}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={isFs ? memberFineRows : memberFineRows.slice(0, 12)}
+                  margin={{ top: 8, right: 8, left: -8, bottom: 4 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+                  <XAxis dataKey="code" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                  <RechartsTooltip content={<DarkChartTooltip />} cursor={{ fill: 'rgba(154,164,178,0.06)' }} />
+                  {!hidden.Paid && (
+                    <Bar dataKey="Paid" fill={COLOR_BRASS} radius={[4, 4, 0, 0]} maxBarSize={26} animationDuration={750} />
+                  )}
+                  {!hidden.Pending && (
+                    <Bar dataKey="Pending" fill={COLOR_DANGER} radius={[4, 4, 0, 0]} maxBarSize={26} animationDuration={750} />
+                  )}
+                  {memberFineRows.length > 6 && (
+                    <Brush dataKey="code" height={20} stroke="#2A2F3A" fill="#121419" travellerWidth={8} />
+                  )}
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartFrame>
       </div>
     </section>
   );
@@ -414,7 +563,11 @@ export const FinesAnalyticsCharts: React.FC<{
 // 5. AdminPaymentHistory Charts
 export const PaymentHistoryCharts: React.FC<{
   dues: MonthlyDue[];
-}> = ({ dues }) => {
+  pulseStamp?: number;
+}> = ({ dues, pulseStamp = 0 }) => {
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const toggleSeries = (k: string) => setHidden((prev) => ({ ...prev, [k]: !prev[k] }));
+
   const { channelDonut, periodTrendBar } = useMemo(() => {
     const channelMap = new Map<string, number>();
     const monthMap = new Map<string, { label: string; Principal: number; Fine: number }>();
@@ -437,7 +590,7 @@ export const PaymentHistoryCharts: React.FC<{
       }
     });
 
-    const palette = ['#1D4ED8', '#38BDF8', '#D6AC62', '#10B981', '#8B5CF6'];
+    const palette = [COLOR_BLUE, COLOR_TEAL, COLOR_BRASS, COLOR_SUCCESS, COLOR_VIOLET];
     const donut: DonutDatum[] = Array.from(channelMap.entries()).map(([name, value], i) => ({
       name,
       value,
@@ -446,7 +599,7 @@ export const PaymentHistoryCharts: React.FC<{
 
     const bars = Array.from(monthMap.entries())
       .sort(([a], [b]) => a.localeCompare(b))
-      .slice(-12)
+      .slice(-18)
       .map(([, v]) => v);
 
     return { channelDonut: donut, periodTrendBar: bars };
@@ -462,36 +615,45 @@ export const PaymentHistoryCharts: React.FC<{
           centerValue={formatBDT(channelDonut.reduce((s, c) => s + c.value, 0))}
           data={channelDonut}
           currency
+          pulseStamp={pulseStamp}
         />
       </div>
 
-      <div className="xl:col-span-7 surface-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
-        <div>
-          <h3 className="text-sm font-bold text-[#F3F6FC]">
-            Ledger Collection Timeline
-          </h3>
-          <p className="text-[11px] text-[#9BB0CD]">
-            Principal vs late fines settled across the latest 12 billing periods
-          </p>
-        </div>
-        {periodTrendBar.length === 0 ? (
-          <div className="h-44 flex items-center justify-center text-xs text-[#9BB0CD]">
-            No paid entries match current filters
-          </div>
-        ) : (
-          <div className="h-44">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={periodTrendBar} margin={{ top: 6, right: 8, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-                <RechartsTooltip content={<DarkChartTooltip />} />
-                <Bar dataKey="Principal" stackId="a" fill="#1D4ED8" radius={[0, 0, 0, 0]} maxBarSize={28} />
-                <Bar dataKey="Fine" stackId="a" fill="#D6AC62" radius={[5, 5, 0, 0]} maxBarSize={28} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
+      <div className="xl:col-span-7 min-w-0">
+        <ChartFrame
+          title="Ledger Collection Timeline"
+          subtitle="Principal vs late fines settled across billing periods"
+          legend={[
+            { key: 'Principal', label: 'Principal', color: COLOR_BLUE },
+            { key: 'Fine', label: 'Late Fine', color: COLOR_BRASS },
+          ]}
+          hiddenSeries={hidden}
+          onToggleSeries={toggleSeries}
+          empty={periodTrendBar.length === 0}
+          pulseStamp={pulseStamp}
+        >
+          {(isFs) => (
+            <div className={`w-full ${isFs ? 'h-[400px]' : 'h-[230px]'}`}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={periodTrendBar} margin={{ top: 8, right: 8, left: -8, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+                  <XAxis dataKey="label" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                  <RechartsTooltip content={<DarkChartTooltip />} cursor={{ fill: 'rgba(154,164,178,0.06)' }} />
+                  {!hidden.Principal && (
+                    <Bar dataKey="Principal" stackId="a" fill={COLOR_BLUE} maxBarSize={28} animationDuration={750} />
+                  )}
+                  {!hidden.Fine && (
+                    <Bar dataKey="Fine" stackId="a" fill={COLOR_BRASS} radius={[4, 4, 0, 0]} maxBarSize={28} animationDuration={750} />
+                  )}
+                  {periodTrendBar.length > 6 && (
+                    <Brush dataKey="label" height={20} stroke="#2A2F3A" fill="#121419" travellerWidth={8} />
+                  )}
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartFrame>
       </div>
     </section>
   );
@@ -507,6 +669,7 @@ export const TreasuryAnalyticsCharts: React.FC<{
   totalClubExpenses: number;
   bankDeposits: BankDeposit[];
   clubExpenses: ClubExpense[];
+  pulseStamp?: number;
 }> = ({
   currentBankBalance,
   cashInHandBalance,
@@ -516,12 +679,16 @@ export const TreasuryAnalyticsCharts: React.FC<{
   totalClubExpenses,
   bankDeposits,
   clubExpenses,
+  pulseStamp = 0,
 }) => {
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const toggleSeries = (k: string) => setHidden((prev) => ({ ...prev, [k]: !prev[k] }));
+
   const liquidityDonut: DonutDatum[] = [
-    { name: 'Sonali Bank Cash', value: Math.max(0, currentBankBalance), color: '#1D4ED8' },
-    { name: 'Cash in Hand', value: Math.max(0, cashInHandBalance), color: '#D6AC62' },
-    { name: 'Bank Charges + Club Exp', value: Math.max(0, totalBankCharges + totalClubExpenses), color: '#E11D48' },
-    { name: 'Interest Earned', value: Math.max(0, totalBankInterest), color: '#10B981' },
+    { name: 'Sonali Bank Cash', value: Math.max(0, currentBankBalance), color: COLOR_BLUE },
+    { name: 'Cash in Hand', value: Math.max(0, cashInHandBalance), color: COLOR_BRASS },
+    { name: 'Bank Charges + Club Exp', value: Math.max(0, totalBankCharges + totalClubExpenses), color: COLOR_DANGER },
+    { name: 'Interest Earned', value: Math.max(0, totalBankInterest), color: COLOR_SUCCESS },
   ];
 
   const monthlyFlowBars = useMemo(() => {
@@ -548,7 +715,7 @@ export const TreasuryAnalyticsCharts: React.FC<{
 
     return Array.from(map.entries())
       .sort(([a], [b]) => a.localeCompare(b))
-      .slice(-10)
+      .slice(-18)
       .map(([, v]) => v);
   }, [bankDeposits, clubExpenses]);
 
@@ -562,36 +729,52 @@ export const TreasuryAnalyticsCharts: React.FC<{
           centerValue={formatBDT(currentBankBalance)}
           data={liquidityDonut}
           currency
+          delay={0.08}
+          pulseStamp={pulseStamp}
         />
       </div>
 
-      <div className="xl:col-span-7 surface-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
-        <div>
-          <h3 className="text-sm font-bold text-[#F3F6FC]">
-            Monthly Bank Credits vs Club Outflows
-          </h3>
-          <p className="text-[11px] text-[#9BB0CD]">
-            Deposits &amp; interest against charges, withdrawals &amp; operational expenses
-          </p>
-        </div>
-        {monthlyFlowBars.length === 0 ? (
-          <div className="h-44 flex items-center justify-center text-xs text-[#9BB0CD]">
-            Add a bank transaction or club expense to render flow history
-          </div>
-        ) : (
-          <div className="h-44">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyFlowBars} margin={{ top: 6, right: 8, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" vertical={false} />
-                <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-                <RechartsTooltip content={<DarkChartTooltip />} />
-                <Bar dataKey="Credits" fill="#38BDF8" radius={[5, 5, 0, 0]} maxBarSize={26} />
-                <Bar dataKey="Outflows" fill="#E11D48" radius={[5, 5, 0, 0]} maxBarSize={26} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
+      <div className="xl:col-span-7 min-w-0">
+        <ChartFrame
+          title="Monthly Bank Credits vs Club Outflows"
+          subtitle="Deposits & interest against charges, withdrawals & operational expenses"
+          legend={[
+            { key: 'Credits', label: 'Bank Credits', color: COLOR_TEAL },
+            { key: 'Outflows', label: 'Outflows / Exp.', color: COLOR_DANGER },
+          ]}
+          hiddenSeries={hidden}
+          onToggleSeries={toggleSeries}
+          empty={monthlyFlowBars.length === 0}
+          delay={0.14}
+          pulseStamp={pulseStamp}
+        >
+          {(isFs) => (
+            <div className={`w-full ${isFs ? 'h-[420px]' : 'h-[230px]'}`}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={monthlyFlowBars} margin={{ top: 8, right: 8, left: -8, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                  <YAxis
+                    tick={{ fontSize: 12, fill: AXIS_COLOR }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(v) => `৳${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`}
+                  />
+                  <RechartsTooltip content={<DarkChartTooltip />} cursor={{ fill: 'rgba(154,164,178,0.06)' }} />
+                  {!hidden.Credits && (
+                    <Bar dataKey="Credits" fill={COLOR_TEAL} radius={[4, 4, 0, 0]} maxBarSize={28} animationDuration={750} />
+                  )}
+                  {!hidden.Outflows && (
+                    <Bar dataKey="Outflows" fill={COLOR_DANGER} radius={[4, 4, 0, 0]} maxBarSize={28} animationDuration={750} />
+                  )}
+                  {monthlyFlowBars.length > 6 && (
+                    <Brush dataKey="month" height={20} stroke="#2A2F3A" fill="#121419" travellerWidth={8} />
+                  )}
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartFrame>
       </div>
     </section>
   );
@@ -600,24 +783,28 @@ export const TreasuryAnalyticsCharts: React.FC<{
 // 7. AdminProjects Charts
 export const ProjectsAnalyticsCharts: React.FC<{
   projects: ClubProject[];
-}> = ({ projects }) => {
+  pulseStamp?: number;
+}> = ({ projects, pulseStamp = 0 }) => {
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const toggleSeries = (k: string) => setHidden((prev) => ({ ...prev, [k]: !prev[k] }));
+
   const { categoryDonut, performanceBar, totalInvested } = useMemo(() => {
     const catTotals = new Map<string, number>();
     let invested = 0;
 
-    const bars = projects.slice(0, 10).map((p) => {
+    const bars = projects.map((p) => {
       const m = getProjectNetProfitLoss(p);
       invested += m.totalCost;
       const catLabel = PROJECT_CATEGORY_META[p.category]?.label || p.category;
       catTotals.set(catLabel, (catTotals.get(catLabel) || 0) + m.totalCost);
       return {
-        name: p.name.length > 13 ? `${p.name.slice(0, 13)}…` : p.name,
+        name: p.name.length > 14 ? `${p.name.slice(0, 14)}…` : p.name,
         Cost: m.totalCost,
         Return: m.saleAmount,
       };
     });
 
-    const palette = ['#D6AC62', '#1D4ED8', '#10B981', '#38BDF8', '#E11D48', '#8B5CF6'];
+    const palette = [COLOR_BRASS, COLOR_BLUE, COLOR_SUCCESS, COLOR_TEAL, COLOR_DANGER, COLOR_VIOLET];
     const donut: DonutDatum[] = Array.from(catTotals.entries()).map(([name, value], idx) => ({
       name,
       value,
@@ -637,36 +824,55 @@ export const ProjectsAnalyticsCharts: React.FC<{
           centerValue={formatBDT(totalInvested)}
           data={categoryDonut}
           currency
+          delay={0.08}
+          pulseStamp={pulseStamp}
         />
       </div>
 
-      <div className="xl:col-span-7 surface-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
-        <div>
-          <h3 className="text-sm font-bold text-[#F3F6FC]">
-            Project Total Cost vs Sale Proceeds
-          </h3>
-          <p className="text-[11px] text-[#9BB0CD]">
-            All investments, extra costs, and realized returns per asset
-          </p>
-        </div>
-        {performanceBar.length === 0 ? (
-          <div className="h-44 flex items-center justify-center text-xs text-[#9BB0CD]">
-            No projects created yet
-          </div>
-        ) : (
-          <div className="h-44">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={performanceBar} margin={{ top: 6, right: 8, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" vertical={false} />
-                <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-                <RechartsTooltip content={<DarkChartTooltip />} />
-                <Bar dataKey="Cost" fill="#D6AC62" radius={[5, 5, 0, 0]} maxBarSize={26} />
-                <Bar dataKey="Return" fill="#10B981" radius={[5, 5, 0, 0]} maxBarSize={26} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
+      <div className="xl:col-span-7 min-w-0">
+        <ChartFrame
+          title="Project Total Cost vs Sale Proceeds"
+          subtitle="All investments, extra costs, and realized returns per asset"
+          legend={[
+            { key: 'Cost', label: 'Total Cost', color: COLOR_WARNING },
+            { key: 'Return', label: 'Sale Return', color: COLOR_SUCCESS },
+          ]}
+          hiddenSeries={hidden}
+          onToggleSeries={toggleSeries}
+          empty={performanceBar.length === 0}
+          delay={0.14}
+          pulseStamp={pulseStamp}
+        >
+          {(isFs) => (
+            <div className={`w-full ${isFs ? 'h-[420px]' : 'h-[230px]'}`}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={isFs ? performanceBar : performanceBar.slice(0, 10)}
+                  margin={{ top: 8, right: 8, left: -8, bottom: 4 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                  <YAxis
+                    tick={{ fontSize: 12, fill: AXIS_COLOR }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(v) => `৳${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`}
+                  />
+                  <RechartsTooltip content={<DarkChartTooltip />} cursor={{ fill: 'rgba(154,164,178,0.06)' }} />
+                  {!hidden.Cost && (
+                    <Bar dataKey="Cost" fill={COLOR_WARNING} radius={[4, 4, 0, 0]} maxBarSize={28} animationDuration={750} />
+                  )}
+                  {!hidden.Return && (
+                    <Bar dataKey="Return" fill={COLOR_SUCCESS} radius={[4, 4, 0, 0]} maxBarSize={28} animationDuration={750} />
+                  )}
+                  {performanceBar.length > 6 && (
+                    <Brush dataKey="name" height={20} stroke="#2A2F3A" fill="#121419" travellerWidth={8} />
+                  )}
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartFrame>
       </div>
     </section>
   );
@@ -678,22 +884,44 @@ export const ReportsAnalyticsCharts: React.FC<{
   monthSummaries: MonthSummary[];
   totalCollected: number;
   totalOutstanding: number;
-}> = ({ selectedYear, monthSummaries, totalCollected, totalOutstanding }) => {
+  pulseStamp?: number;
+}> = ({ selectedYear, monthSummaries, totalCollected, totalOutstanding, pulseStamp = 0 }) => {
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const toggleSeries = (k: string) => setHidden((prev) => ({ ...prev, [k]: !prev[k] }));
+
   const rateDonut: DonutDatum[] = [
-    { name: 'Collected', value: totalCollected, color: '#38BDF8' },
-    { name: 'Outstanding', value: totalOutstanding, color: '#E11D48' },
+    { name: 'Collected', value: totalCollected, color: COLOR_BLUE },
+    { name: 'Outstanding', value: totalOutstanding, color: COLOR_DANGER },
   ];
 
-  const areaData = monthSummaries.map((m) => ({
-    month: m.shortLabel,
-    Target: m.target,
-    Collected: m.collected,
-  }));
+  const areaData = useMemo(() => {
+    let latestIdx = -1;
+    monthSummaries.forEach((m, idx) => {
+      if (m.collected > 0) latestIdx = idx;
+    });
+    return monthSummaries.map((m, idx) => ({
+      month: m.shortLabel,
+      Target: m.target,
+      Collected: m.collected,
+      isLatest: idx === latestIdx,
+    }));
+  }, [monthSummaries]);
 
   const attainment =
     totalCollected + totalOutstanding > 0
       ? Math.round((totalCollected / (totalCollected + totalOutstanding)) * 100)
       : 100;
+
+  const renderLatestDot = (props: any) => {
+    const { cx, cy, payload } = props;
+    if (!payload?.isLatest || cx === undefined || cy === undefined) return <g key={`empty-${cx}`} />;
+    return (
+      <g key={`latest-${cx}-${cy}`}>
+        <circle cx={cx} cy={cy} r={8} fill={COLOR_TEAL} opacity={0.28} className="adm-dot-ping" />
+        <circle cx={cx} cy={cy} r={4} fill={COLOR_TEAL} stroke="#0E1014" strokeWidth={1.5} />
+      </g>
+    );
+  };
 
   return (
     <section className="grid grid-cols-1 xl:grid-cols-12 gap-4">
@@ -705,36 +933,82 @@ export const ReportsAnalyticsCharts: React.FC<{
           centerValue={`${attainment}%`}
           data={rateDonut}
           currency
+          delay={0.08}
+          pulseStamp={pulseStamp}
         />
       </div>
 
-      <div className="xl:col-span-7 surface-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
-        <div>
-          <h3 className="text-sm font-bold text-[#F3F6FC]">
-            FY {selectedYear} Target vs Collected Curve
-          </h3>
-          <p className="text-[11px] text-[#9BB0CD]">
-            12-month billing target trajectory compared with verified payments
-          </p>
-        </div>
-        <div className="h-44">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={areaData} margin={{ top: 6, right: 8, left: -12, bottom: 0 }}>
-              <defs>
-                <linearGradient id="reportCollectedGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#38BDF8" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#38BDF8" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" vertical={false} />
-              <XAxis dataKey="month" tick={{ fontSize: 10, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 10, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-              <RechartsTooltip content={<DarkChartTooltip />} />
-              <Area type="monotone" dataKey="Target" stroke="#D6AC62" fill="none" strokeDasharray="4 4" strokeWidth={2} />
-              <Area type="monotone" dataKey="Collected" stroke="#38BDF8" fill="url(#reportCollectedGrad)" strokeWidth={2.5} />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
+      <div className="xl:col-span-7 min-w-0">
+        <ChartFrame
+          title={`FY ${selectedYear} Target vs Collected Curve`}
+          subtitle="12-month billing target trajectory compared with verified payments"
+          legend={[
+            { key: 'Collected', label: 'Collected', color: COLOR_BLUE },
+            { key: 'Target', label: 'Target', color: COLOR_BRASS, dashed: true },
+          ]}
+          hiddenSeries={hidden}
+          onToggleSeries={toggleSeries}
+          empty={!areaData.some((d) => d.Collected > 0 || d.Target > 0)}
+          delay={0.14}
+          pulseStamp={pulseStamp}
+        >
+          {(isFs) => (
+            <div className={`relative w-full overflow-hidden ${isFs ? 'h-[420px]' : 'h-[230px]'}`}>
+              <div
+                aria-hidden="true"
+                className="adm-chart-shine pointer-events-none absolute inset-y-4 left-0 w-24 z-10"
+                style={{
+                  background:
+                    'linear-gradient(90deg, transparent, rgba(91,141,239,0.09), transparent)',
+                }}
+              />
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={areaData} margin={{ top: 8, right: 12, left: -8, bottom: 4 }}>
+                  <defs>
+                    <linearGradient id="reportCollectedGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={COLOR_BLUE} stopOpacity={0.38} />
+                      <stop offset="60%" stopColor={COLOR_TEAL} stopOpacity={0.12} />
+                      <stop offset="100%" stopColor={COLOR_TEAL} stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+                  <XAxis dataKey="month" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                  <YAxis
+                    tick={{ fontSize: 12, fill: AXIS_COLOR }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(v) => `৳${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`}
+                  />
+                  <RechartsTooltip content={<DarkChartTooltip />} cursor={{ stroke: 'rgba(154,164,178,0.28)', strokeDasharray: '3 3' }} />
+                  {!hidden.Collected && (
+                    <Area
+                      type="monotone"
+                      dataKey="Collected"
+                      stroke={COLOR_BLUE}
+                      fill="url(#reportCollectedGrad)"
+                      strokeWidth={2.4}
+                      dot={renderLatestDot}
+                      activeDot={{ r: 5, fill: COLOR_TEAL, stroke: '#0E1014', strokeWidth: 2 }}
+                      animationDuration={850}
+                    />
+                  )}
+                  {!hidden.Target && (
+                    <Line
+                      type="monotone"
+                      dataKey="Target"
+                      stroke={COLOR_BRASS}
+                      strokeDasharray="5 4"
+                      strokeWidth={1.8}
+                      dot={false}
+                      animationDuration={700}
+                    />
+                  )}
+                  <Brush dataKey="month" height={20} stroke="#2A2F3A" fill="#121419" travellerWidth={8} />
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartFrame>
       </div>
     </section>
   );
@@ -752,10 +1026,10 @@ export const NoticesAnalyticsCharts: React.FC<{
       counts[a.category] = (counts[a.category] || 0) + 1;
     });
     return [
-      { name: 'General', value: counts.general, color: '#1D4ED8' },
-      { name: 'Finance', value: counts.finance, color: '#D6AC62' },
-      { name: 'Event', value: counts.event, color: '#38BDF8' },
-      { name: 'Urgent', value: counts.urgent, color: '#E11D48' },
+      { name: 'General', value: counts.general, color: COLOR_BLUE },
+      { name: 'Finance', value: counts.finance, color: COLOR_BRASS },
+      { name: 'Event', value: counts.event, color: COLOR_TEAL },
+      { name: 'Urgent', value: counts.urgent, color: COLOR_DANGER },
     ];
   }, [announcements]);
 
@@ -777,26 +1051,26 @@ export const NoticesAnalyticsCharts: React.FC<{
         />
       </div>
 
-      <div className="xl:col-span-7 surface-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
-        <div>
-          <h3 className="text-sm font-bold text-[#F3F6FC]">
-            Member Billing Readiness for Dispatch
-          </h3>
-          <p className="text-[11px] text-[#9BB0CD]">
-            Settled members vs unpaid reminder recipients in current collection target
-          </p>
-        </div>
-        <div className="h-44">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={dispatchData} margin={{ top: 6, right: 8, left: -12, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" vertical={false} />
-              <XAxis dataKey="group" tick={{ fontSize: 11, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 10, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-              <RechartsTooltip content={<DarkChartTooltip currency={false} />} />
-              <Bar dataKey="Count" fill="#38BDF8" radius={[6, 6, 0, 0]} maxBarSize={48} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+      <div className="xl:col-span-7 min-w-0">
+        <ChartFrame
+          title="Member Billing Readiness for Dispatch"
+          subtitle="Settled members vs unpaid reminder recipients in current collection target"
+          empty={settledCount === 0 && unpaidCount === 0}
+        >
+          {(isFs) => (
+            <div className={`w-full ${isFs ? 'h-[380px]' : 'h-[210px]'}`}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={dispatchData} margin={{ top: 8, right: 8, left: -8, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+                  <XAxis dataKey="group" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                  <RechartsTooltip content={<DarkChartTooltip currency={false} />} cursor={{ fill: 'rgba(154,164,178,0.06)' }} />
+                  <Bar dataKey="Count" fill={COLOR_TEAL} radius={[6, 6, 0, 0]} maxBarSize={52} animationDuration={750} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartFrame>
       </div>
     </section>
   );
@@ -811,10 +1085,10 @@ export const SettingsDataCharts: React.FC<{
   projectsCount: number;
 }> = ({ membersCount, duesCount, bankCount, expensesCount, projectsCount }) => {
   const footprintDonut: DonutDatum[] = [
-    { name: 'Monthly Dues Rows', value: duesCount, color: '#1D4ED8' },
-    { name: 'Members', value: membersCount, color: '#38BDF8' },
-    { name: 'Bank Entries', value: bankCount, color: '#10B981' },
-    { name: 'Expenses & Projects', value: expensesCount + projectsCount, color: '#D6AC62' },
+    { name: 'Monthly Dues Rows', value: duesCount, color: COLOR_BLUE },
+    { name: 'Members', value: membersCount, color: COLOR_TEAL },
+    { name: 'Bank Entries', value: bankCount, color: COLOR_SUCCESS },
+    { name: 'Expenses & Projects', value: expensesCount + projectsCount, color: COLOR_BRASS },
   ];
 
   const barData = [
@@ -838,26 +1112,26 @@ export const SettingsDataCharts: React.FC<{
         />
       </div>
 
-      <div className="xl:col-span-7 surface-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
-        <div>
-          <h3 className="text-sm font-bold text-[#F3F6FC]">
-            Database Module Distribution
-          </h3>
-          <p className="text-[11px] text-[#9BB0CD]">
-            Record density by club accounting table
-          </p>
-        </div>
-        <div className="h-44">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={barData} margin={{ top: 6, right: 8, left: -12, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.14)" vertical={false} />
-              <XAxis dataKey="table" tick={{ fontSize: 10, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 10, fill: '#9BB0CD' }} axisLine={false} tickLine={false} />
-              <RechartsTooltip content={<DarkChartTooltip currency={false} />} />
-              <Bar dataKey="Records" fill="#D6AC62" radius={[6, 6, 0, 0]} maxBarSize={36} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+      <div className="xl:col-span-7 min-w-0">
+        <ChartFrame
+          title="Database Module Distribution"
+          subtitle="Record density by club accounting table"
+          empty={barData.every((d) => d.Records === 0)}
+        >
+          {(isFs) => (
+            <div className={`w-full ${isFs ? 'h-[380px]' : 'h-[210px]'}`}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={barData} margin={{ top: 8, right: 8, left: -8, bottom: 4 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+                  <XAxis dataKey="table" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                  <RechartsTooltip content={<DarkChartTooltip currency={false} />} cursor={{ fill: 'rgba(154,164,178,0.06)' }} />
+                  <Bar dataKey="Records" fill={COLOR_BRASS} radius={[6, 6, 0, 0]} maxBarSize={38} animationDuration={750} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </ChartFrame>
       </div>
     </section>
   );

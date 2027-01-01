@@ -6,7 +6,10 @@ import { MonthlyDue } from '../../types';
 import { FISCAL_YEARS, formatBDT, formatDate, getMonthName, MONTH_NAMES } from '../../utils/formatters';
 import { calculateDueBreakdown, MonthlyDueWithMeta, parseLocalDate } from '../../utils/fineCalculator';
 import { StatusBadge } from '../../components/StatusBadge';
-import { MetricCard } from '../../components/MetricCard';
+import { KpiSparkCard } from '../../components/admin/analytics/DashboardAnalyticsWidgets';
+import { MemberDuesHeatmap } from '../../components/admin/analytics/MemberDuesHeatmap';
+import { MemberAvatar } from '../../components/admin/analytics/AnalyticsPrimitives';
+import { useAdminRealtime } from '../../contexts/AdminRealtimeContext';
 import { MonthlyDuesCharts } from '../../components/AdminPageCharts';
 import { Modal } from '../../components/ui/Modal';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
@@ -46,9 +49,11 @@ export const AdminPayments: React.FC = () => {
     clubMonthlyTarget,
   } = useClubData();
   const { canEditAdmin } = useAuth();
+  const { pulsedKeys } = useAdminRealtime();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'paid' | 'partial' | 'unpaid'>('all');
+  const [recordPeriod, setRecordPeriod] = useState<{ month: number; year: number } | null>(null);
   const [generateModalOpen, setGenerateModalOpen] = useState(false);
   const [recordModalOpen, setRecordModalOpen] = useState(false);
   const [dueReminderModalOpen, setDueReminderModalOpen] = useState(false);
@@ -137,6 +142,24 @@ export const AdminPayments: React.FC = () => {
   const paidCount = currentMonthDues.filter((d) => d.status === 'paid').length;
   const partialCount = currentMonthDues.filter((d) => d.status === 'partial').length;
   const unpaidCount = Math.max(0, activeMembersCount - paidCount - partialCount);
+
+  // Real monthly sparklines for selectedYear computed directly from live dues
+  const duesSparklines = useMemo(() => {
+    const targetSeries = Array<number>(12).fill(0);
+    const collectedSeries = Array<number>(12).fill(0);
+    const outstandingSeries = Array<number>(12).fill(0);
+    const paidCountSeries = Array<number>(12).fill(0);
+    monthlyDues.forEach((d) => {
+      if (d.year === selectedYear && d.month >= 1 && d.month <= 12) {
+        const idx = d.month - 1;
+        targetSeries[idx] += Number(d.amount_due || 0);
+        collectedSeries[idx] += Number(d.amount_paid || 0);
+        outstandingSeries[idx] += Math.max(0, Number(d.amount_due || 0) - Number(d.amount_paid || 0));
+        if (d.status === 'paid') paidCountSeries[idx] += 1;
+      }
+    });
+    return { targetSeries, collectedSeries, outstandingSeries, paidCountSeries };
+  }, [monthlyDues, selectedYear]);
 
   const handleOpenEdit = (due: MonthlyDueWithMeta) => {
     if (due.isVirtual) {
@@ -258,41 +281,76 @@ export const AdminPayments: React.FC = () => {
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard
+        <KpiSparkCard
           label={`${getMonthName(selectedMonth)} Target`}
-          value={formatBDT(targetTotal)}
-          subLabel={`${activeMembersCount} active members · ${currentMonthDues.length} entries`}
-          icon={Target}
-          accent="navy"
+          value={targetTotal}
+          sublabel={`${activeMembersCount} active members · ${currentMonthDues.length} entries`}
+          changeLabel={`${selectedYear}`}
+          sparkData={duesSparklines.targetSeries}
+          sparkColor="#5B8DEF"
+          delay={0.02}
+          pulseStamp={pulsedKeys.pulse}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Collected"
-          value={formatBDT(collectedTotal)}
-          subLabel={`${targetTotal > 0 ? Math.round((collectedTotal / targetTotal) * 100) : 0}% of ${formatBDT(targetTotal)}`}
-          icon={Banknote}
-          accent="sapphire"
+          value={collectedTotal}
+          sublabel={`${targetTotal > 0 ? Math.round((collectedTotal / targetTotal) * 100) : 0}% of ${formatBDT(targetTotal)}`}
+          changeLabel={`${targetTotal > 0 ? Math.round((collectedTotal / targetTotal) * 100) : 0}%`}
+          sparkData={duesSparklines.collectedSeries}
+          sparkColor="#3DD6C6"
+          delay={0.05}
+          pulseStamp={pulsedKeys.collected}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Outstanding"
-          value={formatBDT(outstandingTotal)}
-          subLabel={`${unpaidCount} unpaid · ${partialCount} partial`}
-          icon={AlertCircle}
-          accent="rose"
+          value={outstandingTotal}
+          sublabel={`${unpaidCount} unpaid · ${partialCount} partial`}
+          changeLabel={outstandingTotal === 0 ? 'Settled' : `${unpaidCount + partialCount} open`}
+          sparkData={duesSparklines.outstandingSeries}
+          sparkColor="#F06A6A"
+          positiveIsGood={false}
+          delay={0.08}
+          pulseStamp={pulsedKeys.outstanding}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Paid Ratio"
-          value={`${paidCount} / ${activeMembersCount}`}
-          subLabel={`${activeMembersCount > 0 ? Math.round((paidCount / activeMembersCount) * 100) : 0}% members paid`}
-          icon={Users}
-          accent="gold"
+          value={paidCount}
+          formatter={(v) => `${Math.round(v)} / ${activeMembersCount}`}
+          sublabel={`${activeMembersCount > 0 ? Math.round((paidCount / activeMembersCount) * 100) : 0}% members paid`}
+          changeLabel={`${activeMembersCount > 0 ? Math.round((paidCount / activeMembersCount) * 100) : 0}%`}
+          sparkData={duesSparklines.paidCountSeries}
+          sparkColor="#D6AC62"
+          delay={0.11}
+          pulseStamp={pulsedKeys.collected}
         />
       </div>
 
-      {/* Digital Charts: Settlement Split & Payment Gateways */}
+      {/* Digital Charts: Settlement Split (click to filter) & Payment Gateways */}
       <MonthlyDuesCharts
         selectedMonth={selectedMonth}
         selectedYear={selectedYear}
         dues={currentMonthDues}
+        pulseStamp={pulsedKeys.collected}
+        onSelectStatus={(s) => setStatusFilter((prev) => (prev === s ? 'all' : s))}
+      />
+
+      {/* Interactive Member × Month Dues Heatmap */}
+      <MemberDuesHeatmap
+        members={members}
+        monthlyDues={monthlyDues}
+        selectedYear={selectedYear}
+        canEditAdmin={canEditAdmin}
+        pulseStamp={Math.max(pulsedKeys.collected, pulsedKeys.outstanding)}
+        onSelectCell={({ existingDue, memberId, month, year }) => {
+          if (!canEditAdmin) return;
+          if (existingDue) {
+            setEditDue(existingDue);
+          } else {
+            setTargetMemberForRecord(memberId);
+            setRecordPeriod({ month, year });
+            setRecordModalOpen(true);
+          }
+        }}
       />
 
       {/* Filter and Search Bar */}
@@ -409,24 +467,34 @@ export const AdminPayments: React.FC = () => {
                       </td>
 
                       <td className="py-3 px-4 font-medium text-[#0F1B2E] dark:text-slate-100">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <Link
-                            to={`/admin/members/${due.member_id}`}
-                            className="font-semibold hover:text-[#1D4ED8] dark:hover:text-[#60A5FA]"
-                          >
-                            {due.member?.full_name}
-                          </Link>
-                          {due.member?.shares_count && due.member.shares_count > 1 && (
-                            <span className="text-[11px] font-semibold text-[#92600A] dark:text-[#F0C56E] tabular-nums">
-                              · {due.member.shares_count} shares
-                            </span>
-                          )}
+                        <div className="flex items-center gap-2.5">
+                          <MemberAvatar
+                            name={due.member?.full_name}
+                            memberCode={due.member?.member_code}
+                            src={due.member?.profile_image_url}
+                            size="xs"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <Link
+                                to={`/admin/members/${due.member_id}`}
+                                className="font-semibold hover:text-[#1D4ED8] dark:hover:text-[#60A5FA]"
+                              >
+                                {due.member?.full_name}
+                              </Link>
+                              {due.member?.shares_count && due.member.shares_count > 1 && (
+                                <span className="text-[11px] font-semibold text-[#92600A] dark:text-[#F0C56E] tabular-nums">
+                                  · {due.member.shares_count} shares
+                                </span>
+                              )}
+                            </div>
+                            {due.member?.father_name && (
+                              <span className="block text-[11px] text-[#4E5E78] dark:text-slate-400 font-normal">
+                                {due.member.father_name}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        {due.member?.father_name && (
-                          <span className="block text-[11px] text-[#4E5E78] dark:text-slate-400 font-normal">
-                            {due.member.father_name}
-                          </span>
-                        )}
                       </td>
 
                       <td className="py-3 px-4 font-mono text-[#4E5E78] dark:text-slate-400 whitespace-nowrap">
@@ -669,10 +737,13 @@ export const AdminPayments: React.FC = () => {
           {/* Direct Record Payment Modal */}
           <RecordPaymentModal
             isOpen={recordModalOpen}
-            onClose={() => setRecordModalOpen(false)}
+            onClose={() => {
+              setRecordModalOpen(false);
+              setRecordPeriod(null);
+            }}
             initialMemberId={targetMemberForRecord}
-            initialMonth={selectedMonth}
-            initialYear={selectedYear}
+            initialMonth={recordPeriod?.month ?? selectedMonth}
+            initialYear={recordPeriod?.year ?? selectedYear}
           />
 
           {/* Unpaid Dues Reminder Dispatcher Modal */}
