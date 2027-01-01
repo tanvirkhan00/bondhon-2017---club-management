@@ -3,52 +3,57 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", "Hind Siliguri", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter", "Hind Siliguri", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-navy-950: #09101D;
-  --color-navy-900: #0F1B33;
-  --color-navy-800: #18294A;
-  --color-navy-700: #223862;
+  --color-navy-950: #0E1014;
+  --color-navy-900: #121419;
+  --color-navy-800: #171A21;
+  --color-navy-700: #1F232C;
 
-  --color-brand-sapphire: #1D4ED8;
-  --color-brand-sapphire-hover: #1E40AF;
-  --color-brand-cerulean: #0369A1;
+  --color-brand-sapphire: #5B8DEF;
+  --color-brand-sapphire-hover: #4A7DE0;
+  --color-brand-cerulean: #3DD6C6;
   --color-brand-gold: #D6AC62;
-  --color-brand-canvas: #F6F7FB;
-  --color-brand-border: #DFE6F0;
-  --color-brand-ink: #0F1B2E;
-  --color-brand-muted: #4E5E78;
+  --color-brand-canvas: #0E1014;
+  --color-brand-border: #2A2F3A;
+  --color-brand-ink: #EDEFF3;
+  --color-brand-muted: #9AA4B2;
 }
 
-:root {
-  color-scheme: light;
-  --bg-canvas: #F6F7FB;
-  --bg-surface: #FFFFFF;
-  --bg-surface-muted: #EFF3F9;
-  --border-subtle: #DFE6F0;
-  --text-primary: #0F1B2E;
-  --text-secondary: #4E5E78;
-  --navy-primary: #0F1B33;
-  --navy-secondary: #18294A;
-  --sapphire-primary: #1D4ED8;
-  --cerulean-positive: #0369A1;
+:root,
+.dark {
+  color-scheme: dark;
+  --adm-bg: #0E1014;
+  --adm-sidebar: #121419;
+  --adm-card: #171A21;
+  --adm-hover: #1F232C;
+  --adm-border: #2A2F3A;
+  --adm-text: #EDEFF3;
+  --adm-muted: #9AA4B2;
+  --adm-blue: #5B8DEF;
+  --adm-teal: #3DD6C6;
+  --adm-violet: #9B8CFF;
+  --adm-brass: #D6AC62;
+  --adm-success: #3FB984;
+  --adm-warning: #E5A84B;
+  --adm-danger: #F06A6A;
+
+  --bg-canvas: var(--adm-bg);
+  --bg-surface: var(--adm-card);
+  --bg-surface-muted: var(--adm-hover);
+  --border-subtle: var(--adm-border);
+  --text-primary: var(--adm-text);
+  --text-secondary: var(--adm-muted);
+  --navy-primary: #121419;
+  --navy-secondary: #171A21;
+  --sapphire-primary: #5B8DEF;
+  --cerulean-positive: #3DD6C6;
   --gold-accent: #D6AC62;
 }
 
-.dark {
-  color-scheme: dark;
-  --bg-canvas: #09101D;
-  --bg-surface: #111B2E;
-  --bg-surface-muted: #17243C;
-  --border-subtle: #233452;
-  --text-primary: #F3F6FC;
-  --text-secondary: #9BB0CD;
-}
-
 /* ==========================================================================
-   Admin Panel Scoped Dark Analytics Theme (strictly isolated to /admin/*)
-   Public and member pages remain completely unaffected.
+   Unified Dark Analytics Shell & Shared Design Tokens
    ========================================================================== */
 .admin-live-shell {
   color-scheme: dark;
@@ -352,45 +357,35 @@ html {
 
 body {
   font-family: var(--font-sans);
+  font-size: 14px;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   overflow-x: hidden;
 }
 
-/* Native Dropdown Contrast Consistency (Light & Night Mode) */
-select {
-  color-scheme: light;
+/* Native Dropdown Contrast Consistency (Unified Dark Theme) */
+select,
+.dark select {
+  color-scheme: dark;
+  color: #EDEFF3;
 }
 
 select option,
-select optgroup {
-  background-color: #FFFFFF;
-  color: #0F1B2E;
+select optgroup,
+.dark select option,
+.dark select optgroup {
+  background-color: #171A21;
+  color: #EDEFF3;
 }
 
 select option:checked,
 select option:hover,
-select option:focus {
-  background-color: #E0EAFF;
-  color: #1E40AF;
-}
-
-.dark select {
-  color-scheme: dark;
-  color: #F3F6FC;
-}
-
-.dark select option,
-.dark select optgroup {
-  background-color: #111B2E;
-  color: #F3F6FC;
-}
-
+select option:focus,
 .dark select option:checked,
 .dark select option:hover,
 .dark select option:focus {
-  background-color: #1E3A6D;
-  color: #FFFFFF;
+  background-color: #1F232C;
+  color: #5B8DEF;
 }
 
 /* Custom subtle scrollbars */

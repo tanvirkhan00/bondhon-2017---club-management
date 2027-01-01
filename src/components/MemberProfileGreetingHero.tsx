@@ -38,18 +38,18 @@ export const MemberProfileGreetingHero: React.FC<MemberProfileGreetingHeroProps>
       .join('') || 'M';
 
   return (
-    <section className="surface-card rounded-3xl overflow-hidden relative">
+    <section className="rounded-2xl bg-[#171A21] border border-[#2A2F3A] overflow-hidden relative">
       {/* Subtle Top Accent Ribbon */}
-      <div className="h-2 bg-gradient-to-r from-[#0F1B33] via-[#1D4ED8] to-[#D6AC62]" />
+      <div className="h-1.5 bg-gradient-to-r from-[#121419] via-[#5B8DEF] to-[#D6AC62]" />
 
-      {/* Subtle Ambient Decorative Geometry (Light/Dark safe, low-opacity background texture) */}
+      {/* Subtle Ambient Glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-[#1D4ED8]/6 dark:bg-[#38BDF8]/8 blur-2xl"
+        className="pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full bg-[#3DD6C6]/6 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-[#D6AC62]/8 dark:bg-[#D6AC62]/6 blur-2xl"
+        className="pointer-events-none absolute -bottom-24 -left-16 w-64 h-64 rounded-full bg-[#D6AC62]/6 blur-3xl"
       />
 
       <div className="relative p-4 sm:p-8 flex flex-col md:flex-row items-center md:items-start gap-5 sm:gap-6 text-center md:text-left">
@@ -58,7 +58,7 @@ export const MemberProfileGreetingHero: React.FC<MemberProfileGreetingHeroProps>
           initial={{ opacity: 0, scale: 0.94 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="w-24 h-24 rounded-full bg-[#EFF3F9] dark:bg-[#17243C] ring-3 ring-[#D6AC62]/75 flex items-center justify-center text-[#1D4ED8] dark:text-[#60A5FA] font-extrabold text-3xl shrink-0 overflow-hidden shadow-sm"
+          className="w-24 h-24 rounded-full bg-[#1F232C] ring-3 ring-[#D6AC62]/75 flex items-center justify-center text-[#5B8DEF] font-extrabold text-3xl shrink-0 overflow-hidden shadow-sm"
         >
           {avatarUrl ? (
             <img
@@ -77,7 +77,7 @@ export const MemberProfileGreetingHero: React.FC<MemberProfileGreetingHeroProps>
         <div className="flex-1 space-y-2.5 min-w-0 max-w-full">
           {/* Dynamic Time Greeting Kicker */}
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-2.5 gap-y-1 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#0369A1] dark:text-[#38BDF8]">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-[#3DD6C6]">
               <span role="img" aria-hidden="true">
                 {greetingInfo.celestialEmoji}
               </span>
@@ -85,66 +85,66 @@ export const MemberProfileGreetingHero: React.FC<MemberProfileGreetingHeroProps>
                 {greetingInfo.periodLabel} · {greetingInfo.zoneCity} Time ({greetingInfo.shortZone})
               </span>
             </span>
-            <span className="text-[#DFE6F0] dark:text-[#233452]" aria-hidden="true">
+            <span className="text-[#2A2F3A]" aria-hidden="true">
               |
             </span>
-            <span className="font-mono font-bold text-[#0F1B33] dark:text-[#F0C56E]">
+            <span className="font-mono font-bold text-[#D6AC62]">
               {member.member_code}
             </span>
-            <span className="text-[#4E5E78] dark:text-[#9BB0CD]" aria-hidden="true">
+            <span className="text-[#9AA4B2]" aria-hidden="true">
               ·
             </span>
-            <span className="font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+            <span className="font-semibold text-[#5B8DEF]">
               {member.designation || 'Member'}
             </span>
             <StatusBadge status={member.status} size="sm" />
           </div>
 
           {/* Personalized Greeting Headline for Viewed Member */}
-          <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-[#0F1B2E] dark:text-white leading-tight break-words">
+          <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-[#EDEFF3] leading-tight break-words">
             {greetingInfo.greeting},{' '}
-            <span className="text-[#1D4ED8] dark:text-[#60A5FA]">{member.full_name}!</span>
+            <span className="text-[#5B8DEF]">{member.full_name}!</span>
           </h1>
 
           {/* Contact & Membership Details */}
-          <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-5 gap-y-2 text-xs text-[#4E5E78] dark:text-[#9BB0CD] pt-1">
+          <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-5 gap-y-2 text-xs text-[#9AA4B2] pt-1">
             {member.father_name && (
-              <span className="flex items-center gap-1.5 text-[#0F1B2E]/85 dark:text-slate-300">
-                <User className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+              <span className="flex items-center gap-1.5 text-[#EDEFF3]/85">
+                <User className="w-3.5 h-3.5 text-[#5B8DEF]" />
                 <span>{member.father_name}</span>
               </span>
             )}
-            <span className="flex items-center gap-1.5 font-mono text-[#0F1B2E] dark:text-slate-200 tabular-nums">
-              <Phone className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+            <span className="flex items-center gap-1.5 font-mono text-[#EDEFF3] tabular-nums">
+              <Phone className="w-3.5 h-3.5 text-[#5B8DEF]" />
               <span>{member.phone || '—'}</span>
             </span>
             {showEmail && member.email && (
               <span className="flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                <Mail className="w-3.5 h-3.5 text-[#5B8DEF]" />
                 <span className="truncate max-w-[220px]">{member.email}</span>
               </span>
             )}
             {member.blood_group && (
-              <span className="flex items-center gap-1.5 font-mono font-bold text-rose-600 dark:text-rose-400">
+              <span className="flex items-center gap-1.5 font-mono font-bold text-[#F06A6A]">
                 <Droplets className="w-3.5 h-3.5" />
                 <span>Blood: {member.blood_group}</span>
               </span>
             )}
             {showPrivateDob && member.date_of_birth && (
               <span
-                className="flex items-center gap-1.5 font-mono text-[#0F1B2E] dark:text-slate-200"
+                className="flex items-center gap-1.5 font-mono text-[#EDEFF3]"
                 title="Private — visible only to you & admins"
               >
                 <Cake className="w-3.5 h-3.5 text-[#D6AC62]" />
                 <span>DOB: {formatDate(member.date_of_birth)}</span>
-                <Lock className="w-3 h-3 text-[#4E5E78]" />
+                <Lock className="w-3 h-3 text-[#9AA4B2]" />
               </span>
             )}
             <span className="flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+              <Calendar className="w-3.5 h-3.5 text-[#5B8DEF]" />
               <span>Joined {formatDate(member.join_date)}</span>
             </span>
-            <span className="flex items-center gap-1.5 font-semibold text-[#0369A1] dark:text-[#38BDF8] font-mono tabular-nums">
+            <span className="flex items-center gap-1.5 font-semibold text-[#3DD6C6] font-mono tabular-nums">
               <CreditCard className="w-3.5 h-3.5" />
               <span>
                 {formatBDT(monthlyContribution)}/mo
@@ -159,7 +159,7 @@ export const MemberProfileGreetingHero: React.FC<MemberProfileGreetingHeroProps>
                   href={fbHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 font-medium text-[#1877F2] dark:text-[#60A5FA] hover:underline"
+                  className="inline-flex items-center gap-1.5 font-medium text-[#5B8DEF] hover:underline"
                 >
                   <Facebook className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate max-w-[180px]">{formatFacebookHandle(fbHref)}</span>

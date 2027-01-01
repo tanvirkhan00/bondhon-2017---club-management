@@ -110,7 +110,7 @@ export const WelcomePreloader: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label={`${greetingInfo.greeting}, ${displayName}`}
-          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#09101D]/85 backdrop-blur-md cursor-pointer"
+          className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#0E1014]/88 backdrop-blur-md cursor-pointer"
         >
           <motion.div
             initial={{ opacity: 0, y: 16, scale: 0.95 }}
@@ -118,22 +118,22 @@ export const WelcomePreloader: React.FC = () => {
             exit={{ opacity: 0, y: -12, scale: 0.97 }}
             transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-[#111B2E] border border-[#233452] shadow-2xl overflow-hidden text-center cursor-default"
+            className="w-full max-w-md rounded-3xl bg-[#171A21] border border-[#2A2F3A] shadow-2xl overflow-hidden text-center cursor-default"
           >
-            {/* Top Sovereign Sapphire & Brass Ribbon */}
-            <div className="h-1.5 bg-gradient-to-r from-[#0F1B33] via-[#1D4ED8] to-[#D6AC62]" />
+            {/* Top Accent Ribbon */}
+            <div className="h-1 bg-gradient-to-r from-[#5B8DEF] via-[#3DD6C6] to-[#D6AC62]" />
 
             <div className="px-6 py-8 sm:px-8 space-y-5">
               {/* Club Crest Kicker */}
-              <div className="flex items-center justify-center gap-2 text-xs text-[#9BB0CD]">
+              <div className="flex items-center justify-center gap-2 text-xs text-[#9AA4B2]">
                 <img
                   src={crestImage}
                   alt="Bondhon 2017"
                   className="w-5 h-5 rounded-full object-cover ring-1 ring-[#D6AC62]/60"
                 />
-                <span className="font-semibold text-white tracking-wide">Bondhon 2017</span>
+                <span className="font-semibold text-[#EDEFF3] tracking-wide">Bondhon 2017</span>
                 <span aria-hidden="true">·</span>
-                <span className="font-mono text-[#F0C56E]">
+                <span className="font-mono text-[#D6AC62]">
                   {greetingInfo.celestialEmoji} {greetingInfo.zoneCity}
                 </span>
               </div>
@@ -145,7 +145,7 @@ export const WelcomePreloader: React.FC = () => {
                 transition={{ delay: 0.08, duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
                 className="relative w-24 h-24 mx-auto"
               >
-                <div className="w-24 h-24 rounded-full bg-[#17243C] ring-3 ring-[#D6AC62]/85 flex items-center justify-center text-2xl font-extrabold text-[#60A5FA] overflow-hidden shadow-lg">
+                <div className="w-24 h-24 rounded-full bg-[#1F232C] ring-3 ring-[#D6AC62]/80 flex items-center justify-center text-2xl font-bold text-[#5B8DEF] overflow-hidden shadow-lg">
                   {avatarUrl ? (
                     <img
                       src={avatarUrl}
@@ -167,33 +167,33 @@ export const WelcomePreloader: React.FC = () => {
                 transition={{ delay: 0.14, duration: 0.3 }}
                 className="space-y-1.5"
               >
-                <h2 className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-white leading-snug">
+                <h2 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#EDEFF3] leading-snug">
                   {greetingInfo.greeting},{' '}
-                  <span className="text-[#38BDF8]">{displayName}!</span>
+                  <span className="text-[#3DD6C6]">{displayName}!</span>
                 </h2>
-                <p className="text-xs font-mono text-[#9BB0CD]">{roleSubtitle}</p>
+                <p className="text-xs font-mono text-[#9AA4B2]">{roleSubtitle}</p>
               </motion.div>
 
               {/* Smooth Loading Progress Bar */}
-              <div className="space-y-2 pt-1">
-                <div className="w-full h-1.5 bg-[#17243C] rounded-full overflow-hidden border border-[#233452]">
+              <div className="space-y-2.5 pt-1">
+                <div className="w-full h-1.5 bg-[#0E1014] rounded-full overflow-hidden border border-[#2A2F3A]">
                   <motion.div
                     initial={{ scaleX: 0 }}
                     animate={{ scaleX: 1 }}
                     transition={{ duration: 2.1, ease: [0.16, 1, 0.3, 1] }}
                     style={{ originX: 0 }}
-                    className="h-full w-full bg-gradient-to-r from-[#1D4ED8] via-[#38BDF8] to-[#D6AC62] rounded-full"
+                    className="h-full w-full bg-gradient-to-r from-[#5B8DEF] via-[#3DD6C6] to-[#D6AC62] rounded-full"
                   />
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-[#9BB0CD]">
+                <div className="flex items-center justify-between text-xs text-[#9AA4B2]">
                   <span>Preparing your dashboard...</span>
                   <button
                     type="button"
                     onClick={() => setVisible(false)}
-                    className="inline-flex items-center gap-1 font-semibold text-[#60A5FA] hover:text-white cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-1 min-h-[36px] font-semibold text-[#5B8DEF] hover:text-[#EDEFF3] cursor-pointer transition-colors"
                   >
                     <span>Continue</span>
-                    <ArrowRight className="w-3 h-3" />
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>

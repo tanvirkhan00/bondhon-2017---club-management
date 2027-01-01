@@ -13,15 +13,15 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
     switch (normalized) {
       case 'paid':
       case 'active':
-        return 'text-[#0369A1] bg-[#0369A1]/10 border border-[#0369A1]/25 dark:bg-[#38BDF8]/15 dark:text-[#38BDF8] dark:border-[#38BDF8]/35';
+        return 'bg-[#3FB984]/12 text-[#3FB984] border border-[#3FB984]/30';
       case 'partial':
-        return 'text-[#92600A] bg-[#D6AC62]/15 border border-[#D6AC62]/40 dark:bg-[#D6AC62]/15 dark:text-[#F0C56E] dark:border-[#D6AC62]/30';
+        return 'bg-[#E5A84B]/12 text-[#E5A84B] border border-[#E5A84B]/30';
       case 'unpaid':
-        return 'text-rose-700 bg-rose-50 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60';
+        return 'bg-[#F06A6A]/12 text-[#F06A6A] border border-[#F06A6A]/30';
       case 'inactive':
-        return 'text-[#4E5E78] bg-slate-100 border border-[#DFE6F0] dark:bg-[#17243C] dark:text-[#9BB0CD] dark:border-[#233452]';
+        return 'bg-[#1F232C] text-[#9AA4B2] border border-[#2A2F3A]';
       default:
-        return 'text-[#4E5E78] bg-slate-50 border border-[#DFE6F0]';
+        return 'bg-[#1F232C] text-[#9AA4B2] border border-[#2A2F3A]';
     }
   };
 
@@ -42,7 +42,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
     }
   };
 
-  const pad = size === 'sm' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs';
+  const pad = size === 'sm' ? 'px-2.5 py-1 text-xs' : 'px-3 py-1 text-xs';
 
   return (
     <span

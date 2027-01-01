@@ -14,8 +14,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F6F7FB] dark:bg-[#09101D]">
-        <div className="w-8 h-8 border-3 border-[#1D4ED8] dark:border-[#60A5FA] border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-[#0E1014] text-[#EDEFF3]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-[#5B8DEF] border-t-transparent rounded-full animate-spin" />
+          <span className="text-xs font-medium text-[#9AA4B2]">Loading portal...</span>
+        </div>
       </div>
     );
   }

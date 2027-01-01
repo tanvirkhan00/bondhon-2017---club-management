@@ -44,7 +44,7 @@ export const MemberAvatar: React.FC<{
 
   const sizeClass =
     size === 'xs'
-      ? 'w-7 h-7 text-[11px]'
+      ? 'w-7 h-7 text-xs'
       : size === 'md'
       ? 'w-10 h-10 text-[13px]'
       : 'w-8 h-8 text-[12px]';
@@ -180,8 +180,8 @@ export const InteractiveButton: React.FC<InteractiveButtonProps> = ({
 
   const sizeClasses =
     size === 'sm'
-      ? 'min-h-[44px] sm:min-h-[34px] px-3 text-[12px] gap-1.5'
-      : 'min-h-[44px] sm:min-h-[38px] px-4 text-[13px] gap-2';
+      ? 'min-h-[44px] sm:min-h-[44px] px-3 text-[12px] gap-1.5'
+      : 'min-h-[44px] sm:min-h-[44px] px-4 text-[13px] gap-2';
 
   return (
     <motion.button
@@ -355,7 +355,7 @@ export const ChartFrame: React.FC<{
               onClick={() => setFullscreen(true)}
               aria-label={`Expand ${title} full screen`}
               title="Full-screen view"
-              className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[32px] flex items-center justify-center rounded-lg border border-[#2A2F3A] bg-[#121419] text-[#9AA4B2] hover:text-[#EDEFF3] hover:bg-[#1F232C] transition-colors cursor-pointer shrink-0"
+              className="min-w-[44px] min-h-[44px] sm:min-w-[32px] sm:min-h-[44px] flex items-center justify-center rounded-lg border border-[#2A2F3A] bg-[#121419] text-[#9AA4B2] hover:text-[#EDEFF3] hover:bg-[#1F232C] transition-colors cursor-pointer shrink-0"
             >
               <Maximize2 className="w-3.5 h-3.5" />
             </button>
@@ -397,7 +397,7 @@ export const ChartFrame: React.FC<{
                     type="button"
                     onClick={() => setFullscreen(false)}
                     aria-label="Exit full-screen view"
-                    className="min-w-[44px] min-h-[44px] sm:min-w-[34px] sm:min-h-[34px] flex items-center justify-center rounded-lg border border-[#2A2F3A] bg-[#1F232C] text-[#EDEFF3] hover:bg-[#2A2F3A] cursor-pointer"
+                    className="min-w-[44px] min-h-[44px] sm:min-w-[34px] sm:min-h-[44px] flex items-center justify-center rounded-lg border border-[#2A2F3A] bg-[#1F232C] text-[#EDEFF3] hover:bg-[#2A2F3A] cursor-pointer"
                   >
                     <Minimize2 className="w-4 h-4" />
                   </button>
@@ -455,7 +455,7 @@ export const LiveToastStack: React.FC = () => {
               type="button"
               onClick={() => dismissToast(toast.id)}
               aria-label="Dismiss payment notification"
-              className="min-w-[32px] min-h-[32px] flex items-center justify-center rounded-lg text-[#9AA4B2] hover:text-[#EDEFF3] hover:bg-[#1F232C] cursor-pointer"
+              className="min-w-[32px] min-h-[44px] flex items-center justify-center rounded-lg text-[#9AA4B2] hover:text-[#EDEFF3] hover:bg-[#1F232C] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>

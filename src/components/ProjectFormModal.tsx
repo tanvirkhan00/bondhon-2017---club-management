@@ -304,16 +304,16 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
     >
       <form onSubmit={handleSubmit} className="space-y-5 text-xs">
         {/* Live Treasury Context Banner */}
-        <div className="p-3 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] flex flex-wrap items-center justify-between gap-2 font-mono tabular-nums">
-          <span className="text-[#4E5E78] dark:text-[#9BB0CD]">
-            Club Available: <strong className="text-[#0369A1] dark:text-[#38BDF8]">{formatBDT(netClubAvailableBalance)}</strong>
+        <div className="p-3 rounded-xl bg-[#1F232C] border border-[#2A2F3A] flex flex-wrap items-center justify-between gap-2 font-mono tabular-nums">
+          <span className="text-[#9AA4B2]">
+            Club Available: <strong className="text-[#3DD6C6]">{formatBDT(netClubAvailableBalance)}</strong>
           </span>
-          <div className="flex flex-wrap items-center gap-3 text-[11px]">
-            <span className="text-[#4E5E78] dark:text-slate-300">
-              Cash: <strong className="text-[#92600A] dark:text-[#F0C56E]">{formatBDT(cashInHandBalance)}</strong>
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <span className="text-[#9AA4B2]">
+              Cash: <strong className="text-[#D6AC62]">{formatBDT(cashInHandBalance)}</strong>
             </span>
-            <span className="text-[#4E5E78] dark:text-slate-300">
-              Bank: <strong className="text-[#0F1B2E] dark:text-white">{formatBDT(currentBankBalance)}</strong>
+            <span className="text-[#9AA4B2]">
+              Bank: <strong className="text-[#EDEFF3]">{formatBDT(currentBankBalance)}</strong>
             </span>
           </div>
         </div>
@@ -321,7 +321,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
         {/* Section 1: Core Asset Info */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div className="sm:col-span-2">
-            <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1">
+            <label className="block font-semibold text-[#9AA4B2] mb-1">
               Project / Asset Name *
             </label>
             <input
@@ -330,24 +330,24 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               placeholder="e.g. গরু পালন প্রজেক্ট ২০২৬ (২টি ষাঁড়) / Eid Cattle Investment"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-[#F3F6FC] text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+              className="w-full px-3.5 py-2.5 bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1">
+            <label className="block font-semibold text-[#9AA4B2] mb-1">
               Category
             </label>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as ProjectCategory)}
-              className="w-full px-3 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-[#F3F6FC] text-xs focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
+              className="w-full px-3 py-2.5 bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] text-xs focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF] cursor-pointer"
             >
               {CATEGORIES.map((cat) => (
                 <option
                   key={cat}
                   value={cat}
-                  className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100"
+                  className="bg-[#171A21] text-[#EDEFF3]"
                 >
                   {PROJECT_CATEGORY_META[cat].label} — {PROJECT_CATEGORY_META[cat].bnLabel}
                 </option>
@@ -356,7 +356,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
           </div>
 
           <div>
-            <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1">
+            <label className="block font-semibold text-[#9AA4B2] mb-1">
               Quantity / Unit Label (Optional)
             </label>
             <input
@@ -364,12 +364,12 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               placeholder="e.g. 2 Cows / 15 Decimal Land / 1 Lot"
               value={quantityLabel}
               onChange={(e) => setQuantityLabel(e.target.value)}
-              className="w-full px-3 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-[#F3F6FC] text-xs focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+              className="w-full px-3 py-2.5 bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] text-xs focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1">
+            <label className="block font-semibold text-[#9AA4B2] mb-1">
               Purchase / Investment Date *
             </label>
             <input
@@ -377,12 +377,12 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               required
               value={purchaseDate}
               onChange={(e) => setPurchaseDate(e.target.value)}
-              className="w-full px-3 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-[#F3F6FC] font-mono text-xs focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+              className="w-full px-3 py-2.5 bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] font-mono text-xs focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
             />
           </div>
 
           <div>
-            <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1">
+            <label className="block font-semibold text-[#9AA4B2] mb-1">
               Initial Purchase Price (৳) *
             </label>
             <input
@@ -393,14 +393,14 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               value={purchasePrice || ''}
               onChange={(e) => setPurchasePrice(Number(e.target.value))}
               placeholder="e.g. 85000"
-              className="w-full px-3 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-[#F3F6FC] font-mono font-bold text-sm focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+              className="w-full px-3 py-2.5 bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] font-mono font-bold text-sm focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
             />
           </div>
         </div>
 
         {/* Funding Source */}
         <div>
-          <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5">
+          <label className="block font-semibold text-[#9AA4B2] mb-1.5">
             Funded From (Deduction Account)
           </label>
           <div className="grid grid-cols-2 gap-2.5">
@@ -409,14 +409,14 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               onClick={() => setFundingSource('cash')}
               className={`py-2.5 px-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                 fundingSource === 'cash'
-                  ? 'bg-[#D6AC62]/15 border-[#D6AC62] text-[#0F1B2E] dark:text-white'
-                  : 'bg-[#EFF3F9] dark:bg-[#17243C] border-[#DFE6F0] dark:border-[#233452] text-[#4E5E78] dark:text-slate-300'
+                  ? 'bg-[#D6AC62]/15 border-[#D6AC62] text-[#EDEFF3]'
+                  : 'bg-[#1F232C] border-[#2A2F3A] text-[#9AA4B2]'
               }`}
             >
-              <Wallet className="w-4 h-4 text-[#92600A] dark:text-[#F0C56E] shrink-0" />
+              <Wallet className="w-4 h-4 text-[#D6AC62] shrink-0" />
               <div className="min-w-0">
                 <span className="font-bold block truncate">Cash in Hand</span>
-                <span className="text-[10px] font-mono opacity-80 block truncate">
+                <span className="text-xs font-mono opacity-80 block truncate">
                   {formatBDT(cashInHandBalance)}
                 </span>
               </div>
@@ -427,14 +427,14 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               onClick={() => setFundingSource('bank')}
               className={`py-2.5 px-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                 fundingSource === 'bank'
-                  ? 'bg-[#1D4ED8]/15 border-[#1D4ED8] text-[#0F1B2E] dark:text-white'
-                  : 'bg-[#EFF3F9] dark:bg-[#17243C] border-[#DFE6F0] dark:border-[#233452] text-[#4E5E78] dark:text-slate-300'
+                  ? 'bg-[#5B8DEF]/15 border-[#5B8DEF] text-[#EDEFF3]'
+                  : 'bg-[#1F232C] border-[#2A2F3A] text-[#9AA4B2]'
               }`}
             >
-              <Landmark className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" />
+              <Landmark className="w-4 h-4 text-[#5B8DEF] shrink-0" />
               <div className="min-w-0">
                 <span className="font-bold block truncate">Sonali Bank A/C</span>
-                <span className="text-[10px] font-mono opacity-80 block truncate">
+                <span className="text-xs font-mono opacity-80 block truncate">
                   {formatBDT(currentBankBalance)}
                 </span>
               </div>
@@ -443,14 +443,14 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
         </div>
 
         {/* Image Upload OR Dynamic URL */}
-        <div className="rounded-xl border border-[#DFE6F0] dark:border-[#233452] bg-[#EFF3F9]/60 dark:bg-[#17243C]/60 p-3.5 space-y-3">
+        <div className="rounded-xl border border-[#2A2F3A] bg-[#1F232C]/60 p-3.5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="font-semibold text-[#0F1B2E] dark:text-slate-200 flex items-center gap-1.5">
-              <ImageIcon className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+            <label className="font-semibold text-[#EDEFF3] flex items-center gap-1.5">
+              <ImageIcon className="w-3.5 h-3.5 text-[#5B8DEF]" />
               <span>Project Photo (Upload or Image Link)</span>
             </label>
 
-            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-[11px] font-bold cursor-pointer transition-colors">
+            <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#5B8DEF] hover:bg-[#4A7DE0] text-white text-xs font-bold cursor-pointer transition-colors">
               <Upload className="w-3 h-3" />
               <span>{uploadingImg ? 'Uploading...' : 'Upload Photo'}</span>
               <input
@@ -464,19 +464,19 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <Link2 className="w-3.5 h-3.5 text-[#4E5E78] shrink-0" />
+            <Link2 className="w-3.5 h-3.5 text-[#9AA4B2] shrink-0" />
             <input
               type="text"
               value={imageUrl}
               onChange={(e) => setImageUrl(e.target.value)}
               placeholder="Or paste image URL (https://i.ibb.co/... / Google Drive link)"
-              className="w-full px-3 py-2 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-[11px] text-[#0F1B2E] dark:text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+              className="w-full px-3 py-2 bg-[#171A21] border border-[#2A2F3A] rounded-xl font-mono text-xs text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
             />
           </div>
 
           {imageUrl.trim() && (
-            <div className="flex items-center gap-3 p-2 rounded-lg bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452]">
-              <div className="w-16 h-12 rounded-lg overflow-hidden bg-[#EFF3F9] dark:bg-[#17243C] flex items-center justify-center shrink-0">
+            <div className="flex items-center gap-3 p-2 rounded-lg bg-[#171A21] border border-[#2A2F3A]">
+              <div className="w-16 h-12 rounded-lg overflow-hidden bg-[#1F232C] flex items-center justify-center shrink-0">
                 {renderableImg && !imgPreviewFailed ? (
                   <img
                     src={renderableImg}
@@ -486,10 +486,10 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <ImageIcon className="w-4 h-4 text-[#4E5E78]" />
+                  <ImageIcon className="w-4 h-4 text-[#9AA4B2]" />
                 )}
               </div>
-              <span className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] truncate flex-1">
+              <span className="text-xs text-[#9AA4B2] truncate flex-1">
                 {imgPreviewFailed
                   ? 'External link attached (preview unavailable)'
                   : 'Project photo attached and ready for Landing Page showcase'}
@@ -497,7 +497,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               <button
                 type="button"
                 onClick={() => setImageUrl('')}
-                className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline px-2 cursor-pointer"
+                className="text-xs font-semibold text-[#F06A6A] text-[#F06A6A] hover:underline px-2 cursor-pointer"
               >
                 Remove
               </button>
@@ -507,7 +507,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
 
         {/* Description */}
         <div>
-          <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1">
+          <label className="block font-semibold text-[#9AA4B2] mb-1">
             Project Description (Shown to Members &amp; Visitors)
           </label>
           <textarea
@@ -515,52 +515,52 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
             placeholder="প্রজেক্টের বিস্তারিত বিবরণ, ক্রয়ের স্থান, উদ্দেশ্য ও পরিচালনার তথ্য লিখুন..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full px-3.5 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-[#F3F6FC] text-xs leading-relaxed focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+            className="w-full px-3.5 py-2.5 bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] text-xs leading-relaxed focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
           />
         </div>
 
         {/* Section 2: Additional Project Expenses (Feed, Vet, Transport, Labor, Maintenance) */}
         <div
           ref={expenseRef}
-          className="rounded-xl border border-[#DFE6F0] dark:border-[#233452] p-3.5 space-y-3 bg-white/50 dark:bg-[#0D172B]/60"
+          className="rounded-xl border border-[#2A2F3A] p-3.5 space-y-3 bg-[#121419]/80"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="font-bold text-[#0F1B2E] dark:text-white text-xs">
+              <h3 className="font-bold text-[#EDEFF3] text-xs">
                 Additional Project Expenses (খাদ্য, চিকিৎসা, পরিবহন ও অন্যান্য খরচ)
               </h3>
-              <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+              <p className="text-xs text-[#9AA4B2]">
                 Every extra expense adds to Total Investment and reduces Club Available Fund accurately.
               </p>
             </div>
-            <span className="font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+            <span className="font-mono font-bold text-[#F06A6A] tabular-nums">
               +{formatBDT(extraExpensesTotal)}
             </span>
           </div>
 
           {projectExpenses.length > 0 && (
-            <div className="divide-y divide-[#DFE6F0] dark:divide-[#233452] border border-[#DFE6F0] dark:border-[#233452] rounded-xl overflow-hidden bg-white dark:bg-[#111B2E]">
+            <div className="divide-y divide-[#2A2F3A] border border-[#2A2F3A] rounded-xl overflow-hidden bg-[#171A21]">
               {projectExpenses.map((exp) => (
                 <div
                   key={exp.id}
                   className="px-3 py-2 flex items-center justify-between gap-3 text-xs"
                 >
                   <div className="min-w-0">
-                    <span className="font-semibold text-[#0F1B2E] dark:text-slate-100 block truncate">
+                    <span className="font-semibold text-[#EDEFF3] block truncate">
                       {exp.title}
                     </span>
-                    <span className="text-[10px] font-mono text-[#4E5E78] dark:text-[#9BB0CD]">
+                    <span className="text-xs font-mono text-[#9AA4B2]">
                       {exp.date}
                     </span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+                    <span className="font-mono font-bold text-[#F06A6A] tabular-nums">
                       {formatBDT(exp.amount)}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleRemoveExtraExpense(exp.id)}
-                      className="p-1 text-[#4E5E78] hover:text-rose-600 rounded cursor-pointer"
+                      className="p-1 text-[#9AA4B2] hover:text-[#F06A6A] rounded cursor-pointer"
                       aria-label="Remove project expense"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -578,7 +578,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               placeholder="Expense item (e.g. খড় ও ভুষি / Vet)"
               value={newExpTitle}
               onChange={(e) => setNewExpTitle(e.target.value)}
-              className="sm:col-span-5 px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-lg text-xs text-[#0F1B2E] dark:text-[#F3F6FC]"
+              className="sm:col-span-5 px-3 py-2 bg-[#1F232C] border border-[#2A2F3A] rounded-lg text-xs text-[#EDEFF3]"
             />
             <input
               type="number"
@@ -586,18 +586,18 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               placeholder="Amount ৳"
               value={newExpAmount}
               onChange={(e) => setNewExpAmount(e.target.value)}
-              className="sm:col-span-3 px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-lg font-mono text-xs text-[#0F1B2E] dark:text-[#F3F6FC]"
+              className="sm:col-span-3 px-3 py-2 bg-[#1F232C] border border-[#2A2F3A] rounded-lg font-mono text-xs text-[#EDEFF3]"
             />
             <input
               type="date"
               value={newExpDate}
               onChange={(e) => setNewExpDate(e.target.value)}
-              className="sm:col-span-2 px-2 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-lg font-mono text-[11px] text-[#0F1B2E] dark:text-[#F3F6FC]"
+              className="sm:col-span-2 px-2 py-2 bg-[#1F232C] border border-[#2A2F3A] rounded-lg font-mono text-xs text-[#EDEFF3]"
             />
             <button
               type="button"
               onClick={handleAddExtraExpense}
-              className="sm:col-span-2 py-2 px-2.5 bg-[#0F1B33] hover:bg-[#18294A] dark:bg-[#1D4ED8] dark:hover:bg-[#1E40AF] text-white font-bold rounded-lg text-[11px] flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+              className="sm:col-span-2 min-h-[44px] py-2 px-2.5 bg-[#5B8DEF] hover:bg-[#4A7DE0] text-white font-bold rounded-lg text-xs flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Cost</span>
@@ -608,14 +608,14 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
         {/* Section 3: Status & Sale / Profit-Loss Realization */}
         <div
           ref={settlementRef}
-          className="rounded-xl border border-[#DFE6F0] dark:border-[#233452] p-3.5 space-y-3.5 bg-[#EFF3F9]/50 dark:bg-[#17243C]/45"
+          className="rounded-xl border border-[#2A2F3A] p-3.5 space-y-3.5 bg-[#1F232C]/45"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="font-bold text-[#0F1B2E] dark:text-white text-xs">
+              <h3 className="font-bold text-[#EDEFF3] text-xs">
                 Status &amp; Sale / Profit-Loss Settlement (বিক্রয় ও লাভ-ক্ষতি হিসাব)
               </h3>
-              <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+              <p className="text-xs text-[#9AA4B2]">
                 Keep &quot;Active / Running&quot; while ongoing, or select Sold / Completed / Loss when sold.
               </p>
             </div>
@@ -623,19 +623,19 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1">
+              <label className="block font-semibold text-[#9AA4B2] mb-1">
                 Project Status
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-                className="w-full px-3 py-2 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-[#F3F6FC] text-xs font-semibold cursor-pointer"
+                className="w-full px-3 py-2 bg-[#171A21] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] text-xs font-semibold cursor-pointer"
               >
                 {STATUSES.map((st) => (
                   <option
                     key={st}
                     value={st}
-                    className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100"
+                    className="bg-[#171A21] text-[#EDEFF3]"
                   >
                     {PROJECT_STATUS_META[st].label} ({PROJECT_STATUS_META[st].bnLabel})
                   </option>
@@ -644,7 +644,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1">
+              <label className="block font-semibold text-[#9AA4B2] mb-1">
                 Sale / Return Amount (৳)
               </label>
               <input
@@ -654,19 +654,19 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                 value={saleAmount || ''}
                 onChange={(e) => setSaleAmount(Number(e.target.value))}
                 placeholder="0 while ongoing"
-                className="w-full px-3 py-2 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono font-bold text-xs text-[#0F1B2E] dark:text-[#F3F6FC]"
+                className="w-full px-3 py-2 bg-[#171A21] border border-[#2A2F3A] rounded-xl font-mono font-bold text-xs text-[#EDEFF3]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1">
+              <label className="block font-semibold text-[#9AA4B2] mb-1">
                 Sale / Settlement Date
               </label>
               <input
                 type="date"
                 value={saleDate}
                 onChange={(e) => setSaleDate(e.target.value)}
-                className="w-full px-3 py-2 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-xs text-[#0F1B2E] dark:text-[#F3F6FC]"
+                className="w-full px-3 py-2 bg-[#171A21] border border-[#2A2F3A] rounded-xl font-mono text-xs text-[#EDEFF3]"
               />
             </div>
           </div>
@@ -674,7 +674,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
           {cleanSaleAmount > 0 && (
             <div className="space-y-2.5 pt-1">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-[11px] font-semibold text-[#0F1B2E] dark:text-slate-300">
+                <span className="text-xs font-semibold text-[#9AA4B2]">
                   Sale Proceeds Credited To:
                 </span>
                 <div className="flex items-center gap-2">
@@ -683,10 +683,10 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                       key={dest}
                       type="button"
                       onClick={() => setReturnDestination(dest)}
-                      className={`px-3 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
+                      className={`px-3 py-1 rounded-lg border text-xs font-bold cursor-pointer ${
                         returnDestination === dest
-                          ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]'
-                          : 'bg-white dark:bg-[#111B2E] text-[#4E5E78] dark:text-slate-300 border-[#DFE6F0] dark:border-[#233452]'
+                          ? 'bg-[#5B8DEF] text-white border-[#5B8DEF]'
+                          : 'bg-[#171A21] text-[#9AA4B2] border-[#2A2F3A]'
                       }`}
                     >
                       {dest === 'cash' ? 'Cash in Hand' : 'Sonali Bank A/C'}
@@ -696,7 +696,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
               </div>
 
               {status === 'active' && (
-                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#D6AC62]/15 border border-[#D6AC62]/40 text-[11px] text-[#92600A] dark:text-[#F0C56E]">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#D6AC62]/15 border border-[#D6AC62]/40 text-xs text-[#D6AC62]">
                   <span>
                     Status is still &quot;Active / Running&quot;. Partial proceeds offset active capital; mark as Sold or Loss to finalize Net Profit/Loss.
                   </span>
@@ -705,7 +705,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                     onClick={() =>
                       setStatus(cleanSaleAmount >= totalInvestedCost ? 'sold' : 'loss')
                     }
-                    className="px-2.5 py-1 rounded-md bg-[#0F1B33] text-white dark:bg-[#1D4ED8] font-bold text-[10px] cursor-pointer whitespace-nowrap"
+                    className="px-2.5 py-1 rounded-md text-white bg-[#5B8DEF] font-bold text-xs cursor-pointer whitespace-nowrap"
                   >
                     Mark as {cleanSaleAmount >= totalInvestedCost ? 'Sold' : 'Loss'}
                   </button>
@@ -715,35 +715,35 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
           )}
 
           {/* Live Financial Summary Box */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-[#DFE6F0] dark:border-[#233452] font-mono tabular-nums">
-            <div className="p-2.5 rounded-xl bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452]">
-              <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-[#2A2F3A] font-mono tabular-nums">
+            <div className="p-2.5 rounded-xl bg-[#171A21] border border-[#2A2F3A]">
+              <span className="text-xs font-sans text-[#9AA4B2] block">
                 Total Project Cost (Purchase + Expenses)
               </span>
-              <span className="text-sm font-extrabold text-[#0F1B33] dark:text-white">
+              <span className="text-sm font-extrabold text-[#EDEFF3]">
                 {formatBDT(totalInvestedCost)}
               </span>
             </div>
 
-            <div className="p-2.5 rounded-xl bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452]">
-              <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+            <div className="p-2.5 rounded-xl bg-[#171A21] border border-[#2A2F3A]">
+              <span className="text-xs font-sans text-[#9AA4B2] block">
                 Sale / Return Revenue
               </span>
-              <span className="text-sm font-extrabold text-[#0369A1] dark:text-[#38BDF8]">
+              <span className="text-sm font-extrabold text-[#3DD6C6]">
                 {formatBDT(cleanSaleAmount)}
               </span>
             </div>
 
-            <div className="p-2.5 rounded-xl bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452]">
-              <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+            <div className="p-2.5 rounded-xl bg-[#171A21] border border-[#2A2F3A]">
+              <span className="text-xs font-sans text-[#9AA4B2] block">
                 {isSettled ? 'Realized Net Profit / Loss' : 'Active Capital Invested'}
               </span>
               {isSettled ? (
                 <span
                   className={`text-sm font-extrabold inline-flex items-center gap-1 ${
                     projectedPL >= 0
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-rose-600 dark:text-rose-400'
+                      ? 'text-[#3FB984]'
+                      : 'text-[#F06A6A]'
                   }`}
                 >
                   {projectedPL >= 0 ? (
@@ -754,7 +754,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
                   {projectedPL >= 0 ? `+${formatBDT(projectedPL)}` : `-${formatBDT(Math.abs(projectedPL))}`}
                 </span>
               ) : (
-                <span className="text-sm font-extrabold text-[#92600A] dark:text-[#F0C56E]">
+                <span className="text-sm font-extrabold text-[#D6AC62]">
                   -{formatBDT(totalInvestedCost)} deployed
                 </span>
               )}
@@ -764,7 +764,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
 
         {/* Optional Admin Notes */}
         <div>
-          <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1">
+          <label className="block font-semibold text-[#9AA4B2] mb-1">
             Internal / Audit Notes (Optional)
           </label>
           <input
@@ -772,7 +772,7 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
             placeholder="Vendor name, caretaker details, market name..."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="w-full px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-[#F3F6FC] text-xs"
+            className="w-full px-3 py-2 bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] text-xs"
           />
         </div>
 
@@ -780,14 +780,14 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
           <div
             className={`p-3 rounded-xl text-xs flex items-start gap-2 ${
               feedback.type === 'success'
-                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25'
-                : 'bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300'
+                ? 'bg-emerald-500/10 text-[#3FB984] border border-emerald-500/25'
+                : 'bg-[#F06A6A]/10 text-[#F06A6A] border border-[#F06A6A]/30'
             }`}
           >
             {feedback.type === 'success' ? (
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
             ) : (
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#F06A6A]" />
             )}
             <span>{feedback.text}</span>
           </div>
@@ -797,14 +797,14 @@ export const ProjectFormModal: React.FC<ProjectFormModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-[#4E5E78] hover:text-[#0F1B2E] dark:hover:text-white cursor-pointer"
+            className="px-4 py-2 text-xs font-medium text-[#9AA4B2] hover:text-[#EDEFF3] hover:text-[#EDEFF3] cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving || uploadingImg || feedback?.type === 'success'}
-            className="px-5 py-2.5 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold rounded-xl text-xs shadow-xs cursor-pointer disabled:opacity-50 transition-colors"
+            className="px-5 py-2.5 bg-[#5B8DEF] hover:bg-[#4A7DE0] text-white font-bold rounded-xl text-xs shadow-xs cursor-pointer disabled:opacity-50 transition-colors"
           >
             {saving
               ? 'Saving Project...'

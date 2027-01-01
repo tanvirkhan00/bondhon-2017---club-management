@@ -545,13 +545,13 @@ export const Login: React.FC = () => {
   };
 
   const inputBaseClass =
-    'w-full min-h-[44px] pl-10 pr-3.5 py-2.5 text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 placeholder:text-[#4E5E78]/75 transition-all duration-150 focus:outline-hidden focus:bg-white dark:focus:bg-[#111B2E] focus:border-[#1D4ED8] focus:ring-3 focus:ring-[#1D4ED8]/15';
+    'w-full min-h-[44px] pl-10 pr-3.5 py-2.5 text-sm bg-[#0E1014] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] placeholder:text-[#9AA4B2]/70 transition-all duration-150 focus:outline-hidden focus:bg-[#121419] focus:border-[#5B8DEF] focus:ring-3 focus:ring-[#5B8DEF]/15';
 
   return (
-    <PageTransition className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-6 sm:py-10 px-3 sm:px-6 lg:px-8 bg-[#EFF3F9] dark:bg-[#09101D]">
-      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-3xl overflow-hidden shadow-[0_24px_60px_-22px_rgba(20,36,58,0.18)]">
+    <PageTransition className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-6 sm:py-10 px-3 sm:px-6 lg:px-8 bg-[#0E1014]">
+      <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 bg-[#171A21] border border-[#2A2F3A] rounded-3xl overflow-hidden shadow-[0_24px_60px_-22px_rgba(0,0,0,0.65)]">
         {/* Left Section: LottieFiles Animation Showcase & Bondhon 2017 Brand Identity */}
-        <div className="lg:col-span-6 bg-gradient-to-br from-[#0F1B33] via-[#192D47] to-[#0E1A2B] text-white p-5 sm:p-7 lg:p-9 flex flex-col justify-between relative overflow-hidden">
+        <div className="lg:col-span-6 bg-gradient-to-br from-[#121419] via-[#171A21] to-[#0E1014] text-[#EDEFF3] p-5 sm:p-7 lg:p-9 flex flex-col justify-between relative overflow-hidden border-b lg:border-b-0 lg:border-r border-[#2A2F3A]">
           {/* Subtle architectural grid lines */}
           <svg
             aria-hidden="true"
@@ -569,7 +569,7 @@ export const Login: React.FC = () => {
           {/* Brand Header */}
           <div className="relative z-10 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden ring-2 ring-[#D6AC62]/80 bg-[#09101D] shrink-0">
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden ring-2 ring-[#D6AC62]/75 bg-[#0E1014] shrink-0">
                 <img
                   src={crestImage}
                   alt="Bondhon 2017 Official Crest"
@@ -577,7 +577,7 @@ export const Login: React.FC = () => {
                 />
               </div>
               <div className="min-w-0">
-                <span className="text-base sm:text-lg font-bold tracking-tight block leading-tight truncate">
+                <span className="text-base sm:text-lg font-bold tracking-tight block leading-tight truncate text-[#EDEFF3]">
                   Bondhon 2017
                 </span>
                 <span className="text-xs text-[#D6AC62] font-medium block truncate">
@@ -587,24 +587,24 @@ export const Login: React.FC = () => {
             </div>
           </div>
 
-          {/* Mobile compact layout: Animation + Title side-by-side on small widths, vertical hero on lg+ */}
+          {/* Animation + Title */}
           <div className="relative z-10 my-4 lg:my-2 flex flex-col sm:flex-row lg:flex-col items-center gap-4 lg:gap-5">
             <div className="w-full flex justify-center">
               <LoginLottieStage role={loginRole} authState={authState} />
             </div>
 
             <div className="text-center sm:text-left lg:text-center space-y-1.5 max-w-md mx-auto">
-              <h2 className="text-lg sm:text-xl lg:text-2xl font-bold tracking-tight text-white [text-wrap:balance]">
+              <h2 className="text-lg sm:text-xl lg:text-2xl font-bold tracking-tight text-[#EDEFF3] [text-wrap:balance]">
                 স্বচ্ছ সমবায় ও সদস্য পোর্টাল
               </h2>
-              <p className="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
+              <p className="text-xs sm:text-[13px] text-[#9AA4B2] leading-relaxed">
                 এস.এস.সি ব্যাচ ২০১৭ · চরচান্দা খাসমহল বাজার। আপনার মাসিক সঞ্চয়, কিস্তি ও জরিমানার সম্পূর্ণ হিসাব দেখতে নিরাপদ সাইন-ইন করুন।
               </p>
             </div>
           </div>
 
           {/* Unboxed institutional metadata footer */}
-          <div className="relative z-10 hidden sm:flex flex-wrap items-center justify-center lg:justify-between gap-x-3 gap-y-1 pt-4 border-t border-white/10 text-[11px] text-slate-300/90">
+          <div className="relative z-10 hidden sm:flex flex-wrap items-center justify-center lg:justify-between gap-x-3 gap-y-1 pt-4 border-t border-[#2A2F3A] text-xs text-[#9AA4B2]">
             <span>মাসিক কিস্তি ও জরিমানা লেজার</span>
             <span aria-hidden="true" className="text-[#D6AC62]">
               ·
@@ -622,7 +622,7 @@ export const Login: React.FC = () => {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-          className="lg:col-span-6 p-4 sm:p-8 lg:p-10 flex flex-col justify-center"
+          className="lg:col-span-6 p-5 sm:p-8 lg:p-10 flex flex-col justify-center"
         >
           <AnimatePresence mode="wait">
             {formView === 'login' ? (
@@ -636,10 +636,10 @@ export const Login: React.FC = () => {
               >
                 {/* Heading */}
                 <div className="space-y-1">
-                  <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#0F1B33] dark:text-white">
+                  <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#EDEFF3]">
                     Welcome Back
                   </h1>
-                  <p className="text-xs sm:text-sm text-[#4E5E78] dark:text-slate-400">
+                  <p className="text-xs sm:text-sm text-[#9AA4B2]">
                     Sign in to access your Bondhon 2017 portal
                   </p>
                 </div>
@@ -648,7 +648,7 @@ export const Login: React.FC = () => {
                 <div
                   role="tablist"
                   aria-label="Portal role selection"
-                  className="grid grid-cols-2 gap-1.5 p-1 bg-[#EFF3F9] dark:bg-[#17243C] rounded-xl border border-[#DFE6F0] dark:border-[#233452]"
+                  className="grid grid-cols-2 gap-1.5 p-1 bg-[#0E1014] rounded-xl border border-[#2A2F3A]"
                 >
                   <button
                     type="button"
@@ -662,10 +662,10 @@ export const Login: React.FC = () => {
                       setResendFeedback(null);
                       setAuthState('idle');
                     }}
-                    className={`min-h-[40px] px-2 sm:px-3 rounded-lg text-xs sm:text-[13px] font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[44px] px-2 sm:px-3 rounded-lg text-xs sm:text-[13px] font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                       loginRole === 'member'
-                        ? 'bg-white dark:bg-[#111B2E] text-[#1D4ED8] dark:text-[#60A5FA] shadow-xs border border-[#DFE6F0]/80 dark:border-[#223862]'
-                        : 'text-[#4E5E78] hover:text-[#0F1B33] dark:hover:text-white'
+                        ? 'bg-[#1F232C] text-[#5B8DEF] border border-[#2A2F3A]'
+                        : 'text-[#9AA4B2] hover:text-[#EDEFF3]'
                     }`}
                   >
                     <UserCheck className="w-4 h-4 shrink-0" />
@@ -683,10 +683,10 @@ export const Login: React.FC = () => {
                       setResendFeedback(null);
                       setAuthState('idle');
                     }}
-                    className={`min-h-[40px] px-2 sm:px-3 rounded-lg text-xs sm:text-[13px] font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[44px] px-2 sm:px-3 rounded-lg text-xs sm:text-[13px] font-semibold transition-all duration-150 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
                       loginRole === 'admin'
-                        ? 'bg-[#0F1B33] dark:bg-[#1D4ED8] text-white shadow-xs'
-                        : 'text-[#4E5E78] hover:text-[#0F1B33] dark:hover:text-white'
+                        ? 'bg-[#5B8DEF] text-white'
+                        : 'text-[#9AA4B2] hover:text-[#EDEFF3]'
                     }`}
                   >
                     <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -704,7 +704,7 @@ export const Login: React.FC = () => {
                       exit={{ opacity: 0, y: -4 }}
                       transition={{ duration: 0.14 }}
                       role="status"
-                      className="p-3 bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-300 rounded-xl text-xs flex items-start gap-2 font-medium leading-relaxed"
+                      className="p-3 bg-[#E5A84B]/12 border border-[#E5A84B]/30 text-[#E5A84B] rounded-xl text-xs flex items-start gap-2 font-medium leading-relaxed"
                     >
                       <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                       <span>{inputGuardNotice}</span>
@@ -719,7 +719,7 @@ export const Login: React.FC = () => {
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.16 }}
                       role="status"
-                      className="p-3.5 bg-[#1D4ED8]/10 border border-[#1D4ED8]/30 dark:border-[#60A5FA]/35 text-[#1D4ED8] dark:text-[#60A5FA] rounded-xl text-xs sm:text-[13px] flex items-start gap-2.5 font-medium leading-relaxed"
+                      className="p-3.5 bg-[#5B8DEF]/12 border border-[#5B8DEF]/30 text-[#5B8DEF] rounded-xl text-xs sm:text-[13px] flex items-start gap-2.5 font-medium leading-relaxed"
                     >
                       <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                       <span>{infoMessage}</span>
@@ -734,7 +734,7 @@ export const Login: React.FC = () => {
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.16 }}
                       role="alert"
-                      className="p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-700 dark:text-rose-300 rounded-xl text-xs sm:text-[13px] space-y-2.5 leading-relaxed"
+                      className="p-3.5 bg-[#F06A6A]/12 border border-[#F06A6A]/30 text-[#F06A6A] rounded-xl text-xs sm:text-[13px] space-y-2.5 leading-relaxed"
                     >
                       <div className="flex items-start gap-2.5">
                         <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -747,7 +747,7 @@ export const Login: React.FC = () => {
                             type="button"
                             onClick={handleResendConfirmation}
                             disabled={resendingEmail || resendCooldown > 0}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#111B2E] text-[#1D4ED8] dark:text-[#60A5FA] border border-[#1D4ED8]/35 dark:border-[#60A5FA]/35 hover:bg-[#1D4ED8]/10 dark:hover:bg-[#60A5FA]/15 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1F232C] text-[#5B8DEF] border border-[#5B8DEF]/35 hover:bg-[#5B8DEF]/15 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
                           >
                             {resendingEmail ? (
                               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -767,8 +767,8 @@ export const Login: React.FC = () => {
                             <p
                               className={`text-xs font-medium ${
                                 resendFeedback.type === 'success'
-                                  ? 'text-[#1D4ED8] dark:text-[#60A5FA]'
-                                  : 'text-rose-600 dark:text-rose-400'
+                                  ? 'text-[#5B8DEF]'
+                                  : 'text-[#F06A6A]'
                               }`}
                             >
                               {resendFeedback.text}
@@ -787,7 +787,7 @@ export const Login: React.FC = () => {
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.16 }}
                       role="status"
-                      className="p-3.5 bg-[#1D4ED8]/10 border border-[#1D4ED8]/30 dark:border-[#60A5FA]/35 text-[#1D4ED8] dark:text-[#60A5FA] rounded-xl text-xs sm:text-[13px] flex items-center gap-2.5 font-semibold"
+                      className="p-3.5 bg-[#5B8DEF]/12 border border-[#5B8DEF]/30 text-[#5B8DEF] rounded-xl text-xs sm:text-[13px] flex items-center gap-2.5 font-semibold"
                     >
                       <CheckCircle2 className="w-4 h-4 shrink-0" />
                       <span>
@@ -805,12 +805,12 @@ export const Login: React.FC = () => {
                     <div>
                       <label
                         htmlFor="member-select"
-                        className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5"
+                        className="block text-xs font-semibold text-[#EDEFF3] mb-1.5"
                       >
                         Member Name
                       </label>
                       <div className="relative">
-                        <UserCheck className="w-4 h-4 text-[#4E5E78] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <UserCheck className="w-4 h-4 text-[#9AA4B2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <select
                           id="member-select"
                           required
@@ -822,32 +822,28 @@ export const Login: React.FC = () => {
                           }}
                           className={`${inputBaseClass} pr-9 appearance-none cursor-pointer`}
                         >
-                          <option value="" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
+                          <option value="">
                             Select your name...
                           </option>
                           {publicMembers.map((m) => (
-                            <option
-                              key={m.id}
-                              value={m.id}
-                              className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100"
-                            >
+                            <option key={m.id} value={m.id}>
                               {m.full_name} ({m.member_code})
                             </option>
                           ))}
                         </select>
-                        <ChevronDown className="w-4 h-4 text-[#4E5E78] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <ChevronDown className="w-4 h-4 text-[#9AA4B2] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       </div>
                     </div>
 
                     <div>
                       <label
                         htmlFor="member-email"
-                        className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5"
+                        className="block text-xs font-semibold text-[#EDEFF3] mb-1.5"
                       >
                         Email Address
                       </label>
                       <div className="relative">
-                        <Mail className="w-4 h-4 text-[#4E5E78] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Mail className="w-4 h-4 text-[#9AA4B2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                           id="member-email"
                           type="email"
@@ -877,20 +873,20 @@ export const Login: React.FC = () => {
                       <div className="flex items-center justify-between mb-1.5">
                         <label
                           htmlFor="member-password"
-                          className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-300"
+                          className="block text-xs font-semibold text-[#EDEFF3]"
                         >
                           Password
                         </label>
                         <button
                           type="button"
                           onClick={openResetView}
-                          className="text-xs text-[#1D4ED8] dark:text-[#60A5FA] font-semibold hover:underline cursor-pointer whitespace-nowrap"
+                          className="text-xs text-[#5B8DEF] font-semibold hover:underline cursor-pointer whitespace-nowrap"
                         >
                           Forgot password?
                         </button>
                       </div>
                       <div className="relative">
-                        <Lock className="w-4 h-4 text-[#4E5E78] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Lock className="w-4 h-4 text-[#9AA4B2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                           id="member-password"
                           type={showPassword ? 'text' : 'password'}
@@ -909,7 +905,7 @@ export const Login: React.FC = () => {
                           type="button"
                           onClick={() => setShowPassword((prev) => !prev)}
                           aria-label={showPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-[#4E5E78] hover:text-[#0F1B33] dark:hover:text-white transition-colors cursor-pointer"
+                          className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-lg text-[#9AA4B2] hover:text-[#EDEFF3] transition-colors cursor-pointer"
                         >
                           {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
@@ -918,12 +914,12 @@ export const Login: React.FC = () => {
 
                     {/* Remember Me */}
                     <div className="flex items-center justify-between pt-0.5">
-                      <label className="inline-flex items-center gap-2 text-xs text-[#4E5E78] dark:text-slate-400 cursor-pointer select-none">
+                      <label className="inline-flex items-center gap-2 text-xs text-[#9AA4B2] cursor-pointer select-none">
                         <input
                           type="checkbox"
                           checked={rememberMe}
                           onChange={(e) => setRememberMe(e.target.checked)}
-                          className="w-4 h-4 rounded border-[#CBD5E1] dark:border-[#223862] text-[#1D4ED8] focus:ring-[#1D4ED8] cursor-pointer accent-[#1D4ED8] dark:accent-[#60A5FA]"
+                          className="w-4 h-4 rounded border-[#2A2F3A] bg-[#0E1014] text-[#5B8DEF] focus:ring-[#5B8DEF] cursor-pointer accent-[#5B8DEF]"
                         />
                         <span>Remember me on this device</span>
                       </label>
@@ -942,12 +938,12 @@ export const Login: React.FC = () => {
                     <div>
                       <label
                         htmlFor="admin-email"
-                        className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5"
+                        className="block text-xs font-semibold text-[#EDEFF3] mb-1.5"
                       >
                         Admin Email
                       </label>
                       <div className="relative">
-                        <Mail className="w-4 h-4 text-[#4E5E78] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Mail className="w-4 h-4 text-[#9AA4B2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                           id="admin-email"
                           type="email"
@@ -977,20 +973,20 @@ export const Login: React.FC = () => {
                       <div className="flex items-center justify-between mb-1.5">
                         <label
                           htmlFor="admin-password"
-                          className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-300"
+                          className="block text-xs font-semibold text-[#EDEFF3]"
                         >
                           Password
                         </label>
                         <button
                           type="button"
                           onClick={openResetView}
-                          className="text-xs text-[#1D4ED8] dark:text-[#60A5FA] font-semibold hover:underline cursor-pointer whitespace-nowrap"
+                          className="text-xs text-[#5B8DEF] font-semibold hover:underline cursor-pointer whitespace-nowrap"
                         >
                           Forgot password?
                         </button>
                       </div>
                       <div className="relative">
-                        <Lock className="w-4 h-4 text-[#4E5E78] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Lock className="w-4 h-4 text-[#9AA4B2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                           id="admin-password"
                           type={showPassword ? 'text' : 'password'}
@@ -1009,7 +1005,7 @@ export const Login: React.FC = () => {
                           type="button"
                           onClick={() => setShowPassword((prev) => !prev)}
                           aria-label={showPassword ? 'Hide password' : 'Show password'}
-                          className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-[#4E5E78] hover:text-[#0F1B33] dark:hover:text-white transition-colors cursor-pointer"
+                          className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-lg text-[#9AA4B2] hover:text-[#EDEFF3] transition-colors cursor-pointer"
                         >
                           {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </button>
@@ -1018,12 +1014,12 @@ export const Login: React.FC = () => {
 
                     {/* Remember Me */}
                     <div className="flex items-center justify-between pt-0.5">
-                      <label className="inline-flex items-center gap-2 text-xs text-[#4E5E78] dark:text-slate-400 cursor-pointer select-none">
+                      <label className="inline-flex items-center gap-2 text-xs text-[#9AA4B2] cursor-pointer select-none">
                         <input
                           type="checkbox"
                           checked={rememberMe}
                           onChange={(e) => setRememberMe(e.target.checked)}
-                          className="w-4 h-4 rounded border-[#CBD5E1] dark:border-[#223862] text-[#1D4ED8] focus:ring-[#1D4ED8] cursor-pointer accent-[#1D4ED8] dark:accent-[#60A5FA]"
+                          className="w-4 h-4 rounded border-[#2A2F3A] bg-[#0E1014] text-[#5B8DEF] focus:ring-[#5B8DEF] cursor-pointer accent-[#5B8DEF]"
                         />
                         <span>Remember me on this device</span>
                       </label>
@@ -1040,15 +1036,15 @@ export const Login: React.FC = () => {
                 )}
 
                 {/* Quick Footer Link */}
-                <div className="pt-4 border-t border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between gap-4 text-xs text-[#4E5E78] dark:text-slate-400">
+                <div className="pt-4 border-t border-[#2A2F3A] flex items-center justify-between gap-4 text-xs text-[#9AA4B2]">
                   <Link
                     to="/"
-                    className="hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                    className="hover:text-[#5B8DEF] inline-flex items-center gap-1.5 min-h-[36px] transition-colors whitespace-nowrap"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>Back to Welcome</span>
                   </Link>
-                  <span className="font-mono text-[11px] text-[#4E5E78] dark:text-slate-400">
+                  <span className="font-mono text-xs text-[#9AA4B2]">
                     Protected Member Access
                   </span>
                 </div>
@@ -1069,20 +1065,20 @@ export const Login: React.FC = () => {
                     setFormView('login');
                     setResetFeedback(null);
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4E5E78] hover:text-[#0F1B33] dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9AA4B2] hover:text-[#0F1B33] dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back to Sign In</span>
                 </button>
 
                 <div className="space-y-1.5">
-                  <div className="w-10 h-10 rounded-xl bg-[#1D4ED8]/10 border border-[#1D4ED8]/25 dark:border-[#60A5FA]/35 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-[#5B8DEF]/12 border border-[#5B8DEF]/30 text-[#5B8DEF] flex items-center justify-center">
                     <KeyRound className="w-5 h-5" />
                   </div>
-                  <h1 className="text-2xl font-bold tracking-tight text-[#0F1B33] dark:text-white pt-1">
+                  <h1 className="text-2xl font-bold tracking-tight text-[#EDEFF3] pt-1">
                     পাসওয়ার্ড রিসেট করুন
                   </h1>
-                  <p className="text-xs sm:text-sm text-[#4E5E78] dark:text-slate-400 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#9AA4B2] leading-relaxed">
                     আপনার নিবন্ধিত ইমেইল ঠিকানা লিখুন। পাসওয়ার্ড রিকভারি লিঙ্ক ইমেইলে পাঠানো হবে।
                   </p>
                 </div>
@@ -1098,8 +1094,8 @@ export const Login: React.FC = () => {
                       role="status"
                       className={`p-3.5 rounded-xl text-xs sm:text-[13px] flex items-start gap-2.5 border ${
                         resetFeedback.type === 'success'
-                          ? 'bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] border-[#1D4ED8]/30 dark:border-[#60A5FA]/35'
-                          : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/70'
+                          ? 'bg-[#1D4ED8]/10 text-[#5B8DEF] border-[#1D4ED8]/30 dark:border-[#60A5FA]/35'
+                          : 'bg-[#F06A6A]/12 text-[#F06A6A] border-[#F06A6A]/30'
                       }`}
                     >
                       {resetFeedback.type === 'success' ? (
@@ -1116,12 +1112,12 @@ export const Login: React.FC = () => {
                   <div>
                     <label
                       htmlFor="reset-email"
-                      className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5"
+                      className="block text-xs font-semibold text-[#EDEFF3] mb-1.5"
                     >
                       Registered Email Address
                     </label>
                     <div className="relative">
-                      <Mail className="w-4 h-4 text-[#4E5E78] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Mail className="w-4 h-4 text-[#9AA4B2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         id="reset-email"
                         type="email"
@@ -1138,7 +1134,7 @@ export const Login: React.FC = () => {
                       />
                     </div>
                     {inputGuardNotice && (
-                      <p className="mt-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                      <p className="mt-1.5 text-xs font-medium text-[#E5A84B]">
                         {inputGuardNotice}
                       </p>
                     )}
@@ -1151,7 +1147,7 @@ export const Login: React.FC = () => {
                         setFormView('login');
                         setResetFeedback(null);
                       }}
-                      className="min-h-[44px] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#4E5E78] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                      className="min-h-[44px] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#9AA4B2] hover:bg-[#1F232C] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
                     >
                       বাতিল
                     </button>
@@ -1160,7 +1156,7 @@ export const Login: React.FC = () => {
                       disabled={resetLoading}
                       whileHover={resetLoading ? undefined : { y: -1 }}
                       whileTap={resetLoading ? undefined : { scale: 0.99 }}
-                      className="flex-1 min-h-[44px] px-5 py-2.5 text-xs sm:text-sm font-semibold bg-[#1D4ED8] hover:bg-[#1E40AF] text-white rounded-xl shadow-xs transition-all disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                      className="flex-1 min-h-[44px] px-5 py-2.5 text-xs sm:text-sm font-semibold bg-[#5B8DEF] hover:bg-[#4A7DE0] text-white rounded-xl shadow-xs transition-all disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                     >
                       {resetLoading ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -1189,20 +1185,20 @@ export const Login: React.FC = () => {
                     setFormView('login');
                     setRecoveryFeedback(null);
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4E5E78] hover:text-[#0F1B33] dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9AA4B2] hover:text-[#0F1B33] dark:text-slate-400 dark:hover:text-white transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back to Sign In</span>
                 </button>
 
                 <div className="space-y-1.5">
-                  <div className="w-10 h-10 rounded-xl bg-[#1D4ED8]/10 border border-[#1D4ED8]/25 dark:border-[#60A5FA]/35 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-[#5B8DEF]/12 border border-[#5B8DEF]/30 text-[#5B8DEF] flex items-center justify-center">
                     <KeyRound className="w-5 h-5" />
                   </div>
-                  <h1 className="text-2xl font-bold tracking-tight text-[#0F1B33] dark:text-white pt-1">
+                  <h1 className="text-2xl font-bold tracking-tight text-[#EDEFF3] pt-1">
                     নতুন পাসওয়ার্ড সেট করুন
                   </h1>
-                  <p className="text-xs sm:text-sm text-[#4E5E78] dark:text-slate-400 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#9AA4B2] leading-relaxed">
                     {user?.email
                       ? `${user.email} অ্যাকাউন্টের জন্য কমপক্ষে ৬ অক্ষরের নতুন পাসওয়ার্ড সেট করুন।`
                       : 'আপনার অ্যাকাউন্টের জন্য কমপক্ষে ৬ অক্ষরের নতুন পাসওয়ার্ড সেট করুন।'}
@@ -1220,8 +1216,8 @@ export const Login: React.FC = () => {
                       role="status"
                       className={`p-3.5 rounded-xl text-xs sm:text-[13px] flex items-start gap-2.5 border ${
                         recoveryFeedback.type === 'success'
-                          ? 'bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] border-[#1D4ED8]/30 dark:border-[#60A5FA]/35'
-                          : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/70'
+                          ? 'bg-[#1D4ED8]/10 text-[#5B8DEF] border-[#1D4ED8]/30 dark:border-[#60A5FA]/35'
+                          : 'bg-[#F06A6A]/12 text-[#F06A6A] border-[#F06A6A]/30'
                       }`}
                     >
                       {recoveryFeedback.type === 'success' ? (
@@ -1238,12 +1234,12 @@ export const Login: React.FC = () => {
                   <div>
                     <label
                       htmlFor="recovery-new-password"
-                      className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5"
+                      className="block text-xs font-semibold text-[#EDEFF3] mb-1.5"
                     >
                       New Password
                     </label>
                     <div className="relative">
-                      <Lock className="w-4 h-4 text-[#4E5E78] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Lock className="w-4 h-4 text-[#9AA4B2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         id="recovery-new-password"
                         type={showNewPassword ? 'text' : 'password'}
@@ -1259,7 +1255,7 @@ export const Login: React.FC = () => {
                         type="button"
                         onClick={() => setShowNewPassword((prev) => !prev)}
                         aria-label={showNewPassword ? 'Hide password' : 'Show password'}
-                        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-[#4E5E78] hover:text-[#0F1B33] dark:hover:text-white transition-colors cursor-pointer"
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded-lg text-[#9AA4B2] hover:text-[#EDEFF3] transition-colors cursor-pointer"
                       >
                         {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -1269,12 +1265,12 @@ export const Login: React.FC = () => {
                   <div>
                     <label
                       htmlFor="recovery-confirm-password"
-                      className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1.5"
+                      className="block text-xs font-semibold text-[#EDEFF3] mb-1.5"
                     >
                       Confirm New Password
                     </label>
                     <div className="relative">
-                      <Lock className="w-4 h-4 text-[#4E5E78] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Lock className="w-4 h-4 text-[#9AA4B2] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
                         id="recovery-confirm-password"
                         type={showNewPassword ? 'text' : 'password'}
@@ -1294,7 +1290,7 @@ export const Login: React.FC = () => {
                     disabled={recoveryLoading}
                     whileHover={recoveryLoading ? undefined : { y: -1 }}
                     whileTap={recoveryLoading ? undefined : { scale: 0.99 }}
-                    className="w-full min-h-[44px] px-5 py-2.5 text-xs sm:text-sm font-semibold bg-[#1D4ED8] hover:bg-[#1E40AF] text-white rounded-xl shadow-xs transition-all disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                    className="w-full min-h-[44px] px-5 py-2.5 text-xs sm:text-sm font-semibold bg-[#5B8DEF] hover:bg-[#4A7DE0] text-white rounded-xl shadow-xs transition-all disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
                   >
                     {recoveryLoading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />

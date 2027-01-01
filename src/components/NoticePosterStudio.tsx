@@ -572,28 +572,28 @@ export const NoticePosterStudio: React.FC<NoticePosterStudioProps> = ({
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
       {/* LEFT: Realtime Editor Controls */}
       <section className="xl:col-span-6 surface-card rounded-2xl p-5 space-y-5">
-        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#233452]">
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#2A2F3A]">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#1D4ED8]/20 border border-[#3B82F6]/35 text-[#60A5FA] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#5B8DEF]/20 border border-[#3B82F6]/35 text-[#5B8DEF] flex items-center justify-center">
               <FileImage className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-[#F3F6FC]">
+              <h2 className="text-sm sm:text-base font-bold text-[#EDEFF3]">
                 Official Group Notice Builder
               </h2>
-              <p className="text-[11px] text-[#9BB0CD]">
+              <p className="text-xs text-[#9AA4B2]">
                 Pick a ready template, edit subject &amp; body, download crisp PNG image
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-[#F0C56E] bg-[#D6AC62]/15 px-2 py-1 rounded-lg">
+          <span className="inline-flex items-center gap-1 text-xs font-mono font-bold text-[#D6AC62] bg-[#D6AC62]/15 px-2 py-1 rounded-lg">
             <Sparkles className="w-3 h-3" /> REALTIME
           </span>
         </div>
 
         {/* Ready-made Templates */}
         <div className="space-y-2">
-          <span className="text-[11px] font-semibold text-[#9BB0CD] block">
+          <span className="text-xs font-semibold text-[#9AA4B2] block">
             Ready Format Templates (রেডি ফরম্যাট)
           </span>
           <div className="flex flex-wrap gap-2">
@@ -604,8 +604,8 @@ export const NoticePosterStudio: React.FC<NoticePosterStudioProps> = ({
                 onClick={() => applyTemplate(tpl)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer border ${
                   activeTemplateId === tpl.id
-                    ? 'bg-[#1D4ED8] text-white border-[#3B82F6]'
-                    : 'bg-[#0B1221] text-slate-300 border-[#233452] hover:border-[#60A5FA]'
+                    ? 'bg-[#5B8DEF] text-white border-[#3B82F6]'
+                    : 'bg-[#0E1014] text-slate-300 border-[#2A2F3A] hover:border-[#5B8DEF]'
                 }`}
               >
                 {tpl.label}
@@ -616,7 +616,7 @@ export const NoticePosterStudio: React.FC<NoticePosterStudioProps> = ({
 
         {/* Poster Theme Picker */}
         <div className="space-y-2">
-          <span className="text-[11px] font-semibold text-[#9BB0CD] block">
+          <span className="text-xs font-semibold text-[#9AA4B2] block">
             Poster Color Theme
           </span>
           <div className="flex flex-wrap gap-2">
@@ -625,10 +625,10 @@ export const NoticePosterStudio: React.FC<NoticePosterStudioProps> = ({
                 key={t.id}
                 type="button"
                 onClick={() => setThemeId(t.id)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold cursor-pointer border transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer border transition-colors ${
                   themeId === t.id
-                    ? 'bg-[#17243C] text-white border-[#D6AC62]'
-                    : 'bg-[#0B1221] text-[#9BB0CD] border-[#233452] hover:border-[#60A5FA]'
+                    ? 'bg-[#1F232C] text-white border-[#D6AC62]'
+                    : 'bg-[#0E1014] text-[#9AA4B2] border-[#2A2F3A] hover:border-[#5B8DEF]'
                 }`}
               >
                 <span
@@ -644,46 +644,46 @@ export const NoticePosterStudio: React.FC<NoticePosterStudioProps> = ({
         {/* Metadata Row */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label className="space-y-1">
-            <span className="text-[11px] font-semibold text-[#9BB0CD]">Badge Label</span>
+            <span className="text-xs font-semibold text-[#9AA4B2]">Badge Label</span>
             <input
               value={badge}
               onChange={(e) => setBadge(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl text-xs bg-[#0B1221] border border-[#233452] text-[#F3F6FC] focus:outline-hidden focus:border-[#3B82F6]"
+              className="w-full px-3 py-2 rounded-xl text-xs bg-[#0E1014] border border-[#2A2F3A] text-[#EDEFF3] focus:outline-hidden focus:border-[#3B82F6]"
             />
           </label>
           <label className="space-y-1">
-            <span className="text-[11px] font-semibold text-[#9BB0CD]">Date (তারিখ)</span>
+            <span className="text-xs font-semibold text-[#9AA4B2]">Date (তারিখ)</span>
             <input
               value={dateStr}
               onChange={(e) => setDateStr(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl text-xs bg-[#0B1221] border border-[#233452] text-[#F3F6FC] focus:outline-hidden focus:border-[#3B82F6]"
+              className="w-full px-3 py-2 rounded-xl text-xs bg-[#0E1014] border border-[#2A2F3A] text-[#EDEFF3] focus:outline-hidden focus:border-[#3B82F6]"
             />
           </label>
           <label className="space-y-1">
-            <span className="text-[11px] font-semibold text-[#9BB0CD]">Ref No. (স্মারক)</span>
+            <span className="text-xs font-semibold text-[#9AA4B2]">Ref No. (স্মারক)</span>
             <input
               value={refNo}
               onChange={(e) => setRefNo(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl text-xs font-mono bg-[#0B1221] border border-[#233452] text-[#F3F6FC] focus:outline-hidden focus:border-[#3B82F6]"
+              className="w-full px-3 py-2 rounded-xl text-xs font-mono bg-[#0E1014] border border-[#2A2F3A] text-[#EDEFF3] focus:outline-hidden focus:border-[#3B82F6]"
             />
           </label>
         </div>
 
         {/* Subject & Body */}
         <label className="block space-y-1">
-          <span className="text-[11px] font-semibold text-[#9BB0CD]">
+          <span className="text-xs font-semibold text-[#9AA4B2]">
             Notice Subject / Headline (বিষয়)
           </span>
           <input
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="নোটিশের বিষয় লিখুন..."
-            className="w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-[#0B1221] border border-[#233452] text-[#F3F6FC] focus:outline-hidden focus:border-[#3B82F6]"
+            className="w-full px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-[#0E1014] border border-[#2A2F3A] text-[#EDEFF3] focus:outline-hidden focus:border-[#3B82F6]"
           />
         </label>
 
         <label className="block space-y-1">
-          <span className="text-[11px] font-semibold text-[#9BB0CD]">
+          <span className="text-xs font-semibold text-[#9AA4B2]">
             Notice Body Message (বিস্তারিত বার্তা)
           </span>
           <textarea
@@ -691,32 +691,32 @@ export const NoticePosterStudio: React.FC<NoticePosterStudioProps> = ({
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder="বিস্তারিত নোটিশ লিখুন..."
-            className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm leading-relaxed bg-[#0B1221] border border-[#233452] text-[#F3F6FC] focus:outline-hidden focus:border-[#3B82F6]"
+            className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm leading-relaxed bg-[#0E1014] border border-[#2A2F3A] text-[#EDEFF3] focus:outline-hidden focus:border-[#3B82F6]"
           />
         </label>
 
         <label className="block space-y-1">
-          <span className="text-[11px] font-semibold text-[#9BB0CD]">
+          <span className="text-xs font-semibold text-[#9AA4B2]">
             Highlight Footer Strip (ঐচ্ছিক হাইলাইট)
           </span>
           <input
             value={highlight}
             onChange={(e) => setHighlight(e.target.value)}
             placeholder="যেমন: শেষ তারিখ / স্থান / সময়..."
-            className="w-full px-3.5 py-2 rounded-xl text-xs bg-[#0B1221] border border-[#233452] text-[#F0C56E] focus:outline-hidden focus:border-[#D6AC62]"
+            className="w-full px-3.5 py-2 rounded-xl text-xs bg-[#0E1014] border border-[#2A2F3A] text-[#D6AC62] focus:outline-hidden focus:border-[#D6AC62]"
           />
         </label>
 
         {/* Unified Committee Issuer */}
         <label className="block space-y-1">
-          <span className="text-[11px] font-semibold text-[#9BB0CD]">
+          <span className="text-xs font-semibold text-[#9AA4B2]">
             Issued By (প্রচারকারী)
           </span>
           <input
             value={issuedBy}
             onChange={(e) => setIssuedBy(e.target.value)}
             placeholder="পরিচালনা কমিটির পক্ষ থেকে"
-            className="w-full px-3.5 py-2 rounded-xl text-xs bg-[#0B1221] border border-[#233452] text-[#F3F6FC] focus:outline-hidden focus:border-[#D6AC62]"
+            className="w-full px-3.5 py-2 rounded-xl text-xs bg-[#0E1014] border border-[#2A2F3A] text-[#EDEFF3] focus:outline-hidden focus:border-[#D6AC62]"
           />
         </label>
 
@@ -734,11 +734,11 @@ export const NoticePosterStudio: React.FC<NoticePosterStudioProps> = ({
         )}
 
         {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[#233452]">
+        <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[#2A2F3A]">
           <button
             type="button"
             onClick={() => void handleDownloadPng()}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] cursor-pointer transition-colors"
           >
             <Download className="w-4 h-4" />
             <span>Download Notice Image (PNG)</span>
@@ -747,7 +747,7 @@ export const NoticePosterStudio: React.FC<NoticePosterStudioProps> = ({
           <button
             type="button"
             onClick={() => void handleCopyText()}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-200 bg-[#17243C] hover:bg-[#1E314A] border border-[#233452] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-200 bg-[#1F232C] hover:bg-[#1F232C] border border-[#2A2F3A] cursor-pointer transition-colors"
           >
             {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
             <span>{copied ? 'Copied!' : 'Copy Text'}</span>
@@ -758,7 +758,7 @@ export const NoticePosterStudio: React.FC<NoticePosterStudioProps> = ({
               type="button"
               onClick={() => void handlePublish()}
               disabled={publishing}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#0F1B33] bg-[#F0C56E] hover:bg-[#D6AC62] cursor-pointer disabled:opacity-60 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#121419] bg-[#D6AC62] hover:bg-[#D6AC62] cursor-pointer disabled:opacity-60 transition-colors"
             >
               {publishing ? <Megaphone className="w-4 h-4 animate-pulse" /> : <Send className="w-4 h-4" />}
               <span>{publishing ? 'Publishing...' : 'Publish to Portal'}</span>
@@ -771,21 +771,21 @@ export const NoticePosterStudio: React.FC<NoticePosterStudioProps> = ({
       <section className="xl:col-span-6 surface-card rounded-2xl p-4 sm:p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-[#F3F6FC]">Live Poster Preview (PNG)</h3>
-            <p className="text-[11px] text-[#9BB0CD]">
+            <h3 className="text-sm font-bold text-[#EDEFF3]">Live Poster Preview (PNG)</h3>
+            <p className="text-xs text-[#9AA4B2]">
               Exact high-resolution image that will be downloaded
             </p>
           </div>
           <button
             type="button"
             onClick={() => void handleDownloadPng()}
-            className="inline-flex items-center gap-1 text-xs font-bold text-[#60A5FA] hover:underline cursor-pointer"
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#5B8DEF] hover:underline cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" /> PNG
           </button>
         </div>
 
-        <div className="rounded-2xl overflow-hidden border border-[#233452] bg-[#0B1221] p-2 sm:p-3">
+        <div className="rounded-2xl overflow-hidden border border-[#2A2F3A] bg-[#0E1014] p-2 sm:p-3">
           {previewUrl ? (
             <img
               src={previewUrl}
@@ -793,7 +793,7 @@ export const NoticePosterStudio: React.FC<NoticePosterStudioProps> = ({
               className="w-full h-auto rounded-xl shadow-lg bg-white"
             />
           ) : (
-            <div className="py-32 text-center text-xs text-[#9BB0CD]">Rendering notice poster...</div>
+            <div className="py-32 text-center text-xs text-[#9AA4B2]">Rendering notice poster...</div>
           )}
         </div>
       </section>

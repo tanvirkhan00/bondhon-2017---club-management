@@ -445,7 +445,7 @@ export const AdminAuditLogs: React.FC = () => {
                 </ResponsiveContainer>
 
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span className="text-[11px] uppercase tracking-wider text-[#9AA4B2]">
+                  <span className="text-xs uppercase tracking-wider text-[#9AA4B2]">
                     {actionFilter === 'all' ? 'Events' : ACTION_META[actionFilter].label}
                   </span>
                   <span className="text-2xl font-bold text-[#EDEFF3] tabular-nums mt-0.5">
@@ -477,7 +477,7 @@ export const AdminAuditLogs: React.FC = () => {
               </div>
             </div>
             <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border shrink-0 ${
                 status === 'live'
                   ? 'bg-[#3FB984]/12 text-[#3FB984] border-[#3FB984]/30'
                   : status === 'reconnecting'
@@ -525,7 +525,7 @@ export const AdminAuditLogs: React.FC = () => {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span
-                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase border ${
+                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold uppercase border ${
                                 item.isLive
                                   ? 'bg-[#3DD6C6]/12 text-[#3DD6C6] border-[#3DD6C6]/30'
                                   : meta.badge
@@ -533,11 +533,11 @@ export const AdminAuditLogs: React.FC = () => {
                             >
                               {item.isLive ? 'Live' : meta.label}
                             </span>
-                            <span className="font-mono text-[11px] text-[#9AA4B2] truncate">
+                            <span className="font-mono text-xs text-[#9AA4B2] truncate">
                               {item.entityLabel}
                             </span>
                           </div>
-                          <span className="text-[11px] text-[#9AA4B2] tabular-nums whitespace-nowrap shrink-0">
+                          <span className="text-xs text-[#9AA4B2] tabular-nums whitespace-nowrap shrink-0">
                             {formatRelativeTime(item.createdAt)}
                           </span>
                         </div>
@@ -547,14 +547,14 @@ export const AdminAuditLogs: React.FC = () => {
                         </p>
 
                         <div className="flex items-center justify-between gap-2 mt-1.5">
-                          <span className="text-[11px] text-[#9AA4B2] truncate">
+                          <span className="text-xs text-[#9AA4B2] truncate">
                             {item.actorLabel}
                           </span>
                           {item.entry && (
                             <button
                               type="button"
                               onClick={() => setSelectedEntry(item.entry || null)}
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-[#7CA7FF] hover:underline cursor-pointer shrink-0"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-[#7CA7FF] hover:underline cursor-pointer shrink-0"
                             >
                               <Eye className="w-3 h-3" />
                               <span>Inspect</span>
@@ -661,7 +661,7 @@ export const AdminAuditLogs: React.FC = () => {
                       key={entry.id}
                       className="h-12 hover:bg-[#1F232C] transition-colors"
                     >
-                      <td className="py-3 px-4 font-mono text-[11px] text-[#9AA4B2] whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono text-xs text-[#9AA4B2] whitespace-nowrap">
                         {formatDate(entry.created_at)}{' '}
                         <span className="opacity-70">
                           {new Date(entry.created_at).toLocaleTimeString([], {
@@ -672,23 +672,23 @@ export const AdminAuditLogs: React.FC = () => {
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-bold uppercase tracking-wide ${meta.badge}`}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-bold uppercase tracking-wide ${meta.badge}`}
                         >
                           <Icon className="w-3 h-3" />
                           <span>{meta.label}</span>
                         </span>
                       </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-[#EDEFF3] whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono text-xs text-[#EDEFF3] whitespace-nowrap">
                         {entry.entity_type}
                       </td>
                       <td className="py-3 px-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <MemberAvatar name={entry.actor_email || 'System'} size="xs" />
                           <div>
-                            <div className="text-[11px] font-medium text-[#EDEFF3]">
+                            <div className="text-xs font-medium text-[#EDEFF3]">
                               {entry.actor_email || 'System'}
                             </div>
-                            <div className="text-[10px] uppercase text-[#9AA4B2]">
+                            <div className="text-xs uppercase text-[#9AA4B2]">
                               {entry.actor_role || 'system'}
                             </div>
                           </div>
@@ -701,7 +701,7 @@ export const AdminAuditLogs: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setSelectedEntry(entry)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-[#7CA7FF] hover:bg-[#5B8DEF]/15 rounded-lg cursor-pointer transition-colors"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-[#7CA7FF] hover:bg-[#5B8DEF]/15 rounded-lg cursor-pointer transition-colors"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>Inspect</span>
@@ -729,27 +729,27 @@ export const AdminAuditLogs: React.FC = () => {
           <div className="space-y-4 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-[#121419] border border-[#2A2F3A]">
               <div>
-                <div className="text-[10px] uppercase text-[#9AA4B2]">Actor</div>
+                <div className="text-xs uppercase text-[#9AA4B2]">Actor</div>
                 <div className="font-semibold text-[#EDEFF3]">
                   {selectedEntry.actor_email || 'System'} ({selectedEntry.actor_role || 'system'})
                 </div>
               </div>
               <div>
-                <div className="text-[10px] uppercase text-[#9AA4B2]">Timestamp</div>
+                <div className="text-xs uppercase text-[#9AA4B2]">Timestamp</div>
                 <div className="font-mono text-[#EDEFF3]">{selectedEntry.created_at}</div>
               </div>
               <div className="sm:col-span-2">
-                <div className="text-[10px] uppercase text-[#9AA4B2]">Summary</div>
+                <div className="text-xs uppercase text-[#9AA4B2]">Summary</div>
                 <div className="font-medium text-[#EDEFF3]">{selectedEntry.summary}</div>
               </div>
             </div>
 
             {selectedEntry.old_values && (
               <div className="space-y-1.5">
-                <div className="text-[11px] font-bold text-[#F06A6A]">
+                <div className="text-xs font-bold text-[#F06A6A]">
                   Previous Snapshot (Before)
                 </div>
-                <pre className="p-3 rounded-xl bg-[#0E1014] text-[#EDEFF3] font-mono text-[11px] overflow-x-auto max-h-56 border border-[#2A2F3A]">
+                <pre className="p-3 rounded-xl bg-[#0E1014] text-[#EDEFF3] font-mono text-xs overflow-x-auto max-h-56 border border-[#2A2F3A]">
                   {JSON.stringify(selectedEntry.old_values, null, 2)}
                 </pre>
               </div>
@@ -757,10 +757,10 @@ export const AdminAuditLogs: React.FC = () => {
 
             {selectedEntry.new_values && (
               <div className="space-y-1.5">
-                <div className="text-[11px] font-bold text-[#3FB984]">
+                <div className="text-xs font-bold text-[#3FB984]">
                   Updated Snapshot (After)
                 </div>
-                <pre className="p-3 rounded-xl bg-[#0E1014] text-[#EDEFF3] font-mono text-[11px] overflow-x-auto max-h-56 border border-[#2A2F3A]">
+                <pre className="p-3 rounded-xl bg-[#0E1014] text-[#EDEFF3] font-mono text-xs overflow-x-auto max-h-56 border border-[#2A2F3A]">
                   {JSON.stringify(selectedEntry.new_values, null, 2)}
                 </pre>
               </div>

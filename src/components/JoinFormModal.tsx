@@ -247,15 +247,15 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
     >
       <div className="space-y-4">
         {/* Top Tabs + Primary Actions */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#DFE6F0] dark:border-[#233452]">
-          <div className="inline-flex items-center p-1 bg-[#EFF3F9] dark:bg-[#09101D] border border-[#DFE6F0] dark:border-[#233452] rounded-xl self-start max-w-full overflow-x-auto">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#2A2F3A]">
+          <div className="inline-flex items-center p-1 bg-[#0E1014] border border-[#2A2F3A] rounded-xl self-start max-w-full overflow-x-auto">
             <button
               type="button"
               onClick={() => setTab('preview')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 tab === 'preview'
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B33] dark:hover:text-white'
+                  ? 'bg-[#5B8DEF] text-white'
+                  : 'text-[#9AA4B2] hover:text-[#121419] hover:text-[#EDEFF3]'
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
@@ -266,8 +266,8 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
               onClick={() => setTab('edit')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 tab === 'edit'
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B33] dark:hover:text-white'
+                  ? 'bg-[#5B8DEF] text-white'
+                  : 'text-[#9AA4B2] hover:text-[#121419] hover:text-[#EDEFF3]'
               }`}
             >
               <Edit3 className="w-3.5 h-3.5" />
@@ -278,8 +278,8 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
               onClick={() => setTab('scan')}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 tab === 'scan'
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B33] dark:hover:text-white'
+                  ? 'bg-[#5B8DEF] text-white'
+                  : 'text-[#9AA4B2] hover:text-[#121419] hover:text-[#EDEFF3]'
               }`}
             >
               <FileImage className="w-3.5 h-3.5" />
@@ -293,7 +293,7 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
                 <button
                   type="button"
                   onClick={handleResetDefaults}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-[#4E5E78] dark:text-slate-300 hover:border-amber-500 cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-[#1F232C] border border-[#2A2F3A] text-[#9AA4B2] hover:border-amber-500 cursor-pointer transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Reset Defaults</span>
@@ -313,7 +313,7 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
                 <button
                   type="button"
                   onClick={() => printDynamicJoinForm(config)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-white dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B2E] dark:text-slate-100 hover:border-[#1D4ED8] cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-[#1F232C] border border-[#2A2F3A] text-[#EDEFF3] hover:border-[#5B8DEF] cursor-pointer transition-colors"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print</span>
@@ -322,7 +322,7 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
                   type="button"
                   onClick={tab === 'scan' ? handleDownloadOriginalPdf : handleDownloadDynamicPdf}
                   disabled={downloadingPdf}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white cursor-pointer disabled:opacity-60 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-xl bg-[#5B8DEF] hover:bg-[#4A7DE0] text-white cursor-pointer disabled:opacity-60 transition-colors"
                 >
                   {downloadingPdf ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -346,8 +346,8 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
           <div
             className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 border ${
               feedback.type === 'success'
-                ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                : 'bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                ? 'bg-emerald-500/12 text-[#3FB984] border-emerald-500/30'
+                : 'bg-rose-500/12 text-[#F06A6A] border-rose-500/30'
             }`}
           >
             {feedback.type === 'success' ? (
@@ -371,15 +371,15 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
                     onClick={() => setActivePage(p)}
                     className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
                       activePage === p
-                        ? 'bg-[#1D4ED8]/15 text-[#1D4ED8] dark:text-[#60A5FA]'
-                        : 'text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B33] dark:hover:text-white'
+                        ? 'bg-[#5B8DEF]/15 text-[#5B8DEF]'
+                        : 'text-[#9AA4B2] hover:text-[#121419] hover:text-[#EDEFF3]'
                     }`}
                   >
                     {p === 'all' ? 'Both Pages' : p === 'page1' ? 'Page 1 (Form)' : 'Page 2 (Rules)'}
                   </button>
                 ))}
               </div>
-              <span className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+              <span className="text-xs text-[#9AA4B2]">
                 Auto-renders Bengali typography into print-ready A4 PDF
               </span>
             </div>
@@ -390,15 +390,15 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
               }`}
             >
               {(activePage === 'all' || activePage === 'page1') && (
-                <div className="rounded-2xl border border-[#DFE6F0] dark:border-[#233452] overflow-hidden bg-white">
-                  <div className="px-3.5 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border-b border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#0F1B33] dark:text-white">
+                <div className="rounded-2xl border border-[#2A2F3A] overflow-hidden bg-white">
+                  <div className="px-3.5 py-2 bg-[#1F232C] border-b border-[#2A2F3A] flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#EDEFF3]">
                       Page 1 — {config.formTitle}
                     </span>
                     <button
                       type="button"
                       onClick={() => void downloadDynamicJoinFormPng(config, 1)}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#5B8DEF] text-[#5B8DEF] hover:underline cursor-pointer"
                     >
                       <Download className="w-3 h-3" />
                       <span>PNG</span>
@@ -415,15 +415,15 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
               )}
 
               {(activePage === 'all' || activePage === 'page2') && (
-                <div className="rounded-2xl border border-[#DFE6F0] dark:border-[#233452] overflow-hidden bg-white">
-                  <div className="px-3.5 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border-b border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#0F1B33] dark:text-white">
+                <div className="rounded-2xl border border-[#2A2F3A] overflow-hidden bg-white">
+                  <div className="px-3.5 py-2 bg-[#1F232C] border-b border-[#2A2F3A] flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#EDEFF3]">
                       Page 2 — {config.rulesTitle}
                     </span>
                     <button
                       type="button"
                       onClick={() => void downloadDynamicJoinFormPng(config, 2)}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#5B8DEF] text-[#5B8DEF] hover:underline cursor-pointer"
                     >
                       <Download className="w-3 h-3" />
                       <span>PNG</span>
@@ -447,77 +447,77 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
           <div className="space-y-6 max-h-[62vh] overflow-y-auto pr-1">
             {/* Club Identity & Policy Numbers */}
             <section className="space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#60A5FA]">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#5B8DEF]">
                 Club Header &amp; Key Policies
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <label className="space-y-1">
-                  <span className="text-[11px] font-semibold text-[#4E5E78] dark:text-[#9BB0CD]">Club Name</span>
+                  <span className="text-xs font-semibold text-[#9AA4B2]">Club Name</span>
                   <input
                     value={config.clubName}
                     onChange={(e) => setConfig({ ...config, clubName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-[#0B1221] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white"
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-[#0E1014] border border-[#2A2F3A] text-[#EDEFF3]"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px] font-semibold text-[#4E5E78] dark:text-[#9BB0CD]">Subtitle / Motto</span>
+                  <span className="text-xs font-semibold text-[#9AA4B2]">Subtitle / Motto</span>
                   <input
                     value={config.clubSubtitle}
                     onChange={(e) => setConfig({ ...config, clubSubtitle: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-[#0B1221] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white"
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-[#0E1014] border border-[#2A2F3A] text-[#EDEFF3]"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px] font-semibold text-[#4E5E78] dark:text-[#9BB0CD]">Address</span>
+                  <span className="text-xs font-semibold text-[#9AA4B2]">Address</span>
                   <input
                     value={config.address}
                     onChange={(e) => setConfig({ ...config, address: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-[#0B1221] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white"
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-[#0E1014] border border-[#2A2F3A] text-[#EDEFF3]"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px] font-semibold text-[#4E5E78] dark:text-[#9BB0CD]">Admission / Name Fee (৳)</span>
+                  <span className="text-xs font-semibold text-[#9AA4B2]">Admission / Name Fee (৳)</span>
                   <input
                     type="number"
                     min={0}
                     value={config.admissionFeePerShare}
                     onChange={(e) => setConfig({ ...config, admissionFeePerShare: Number(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 rounded-xl text-xs font-mono bg-white dark:bg-[#0B1221] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white"
+                    className="w-full px-3 py-2 rounded-xl text-xs font-mono bg-[#0E1014] border border-[#2A2F3A] text-[#EDEFF3]"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px] font-semibold text-[#4E5E78] dark:text-[#9BB0CD]">Monthly Share Fee (৳)</span>
+                  <span className="text-xs font-semibold text-[#9AA4B2]">Monthly Share Fee (৳)</span>
                   <input
                     type="number"
                     min={0}
                     value={config.monthlyFeePerShare}
                     onChange={(e) => setConfig({ ...config, monthlyFeePerShare: Number(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 rounded-xl text-xs font-mono bg-white dark:bg-[#0B1221] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white"
+                    className="w-full px-3 py-2 rounded-xl text-xs font-mono bg-[#0E1014] border border-[#2A2F3A] text-[#EDEFF3]"
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[11px] font-semibold text-[#4E5E78] dark:text-[#9BB0CD]">Late Fine / Share (৳)</span>
+                  <span className="text-xs font-semibold text-[#9AA4B2]">Late Fine / Share (৳)</span>
                   <input
                     type="number"
                     min={0}
                     value={config.lateFinePerShare}
                     onChange={(e) => setConfig({ ...config, lateFinePerShare: Number(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 rounded-xl text-xs font-mono bg-white dark:bg-[#0B1221] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white"
+                    className="w-full px-3 py-2 rounded-xl text-xs font-mono bg-[#0E1014] border border-[#2A2F3A] text-[#EDEFF3]"
                   />
                 </label>
               </div>
             </section>
 
             {/* Committee Leadership Signatories */}
-            <section className="space-y-3 pt-4 border-t border-[#DFE6F0] dark:border-[#233452]">
+            <section className="space-y-3 pt-4 border-t border-[#2A2F3A]">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#92600A] dark:text-[#F0C56E]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#D6AC62]">
                   Committee Leadership
                 </h3>
                 <button
                   type="button"
                   onClick={addSignatory}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#1D4ED8] dark:text-[#60A5FA] bg-[#1D4ED8]/10 hover:bg-[#1D4ED8]/20 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-[#5B8DEF] text-[#5B8DEF] bg-[#5B8DEF]/10 hover:bg-[#5B8DEF]/20 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" /> Add Signatory
                 </button>
@@ -526,14 +526,14 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
                 {config.signatories.map((s) => (
                   <div
                     key={s.id}
-                    className="p-3 rounded-xl bg-[#EFF3F9] dark:bg-[#0B1221] border border-[#DFE6F0] dark:border-[#233452] space-y-2"
+                    className="p-3 rounded-xl bg-[#0E1014] border border-[#2A2F3A] space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <input
                         value={s.role}
                         onChange={(e) => updateSignatory(s.id, { role: e.target.value })}
                         placeholder="পদবি (যেমন: সভাপতি)"
-                        className="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white"
+                        className="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#171A21] border border-[#2A2F3A] text-[#EDEFF3]"
                       />
                       <button
                         type="button"
@@ -548,7 +548,7 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
                       value={s.name}
                       onChange={(e) => updateSignatory(s.id, { name: e.target.value })}
                       placeholder="নাম"
-                      className="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white"
+                      className="w-full px-2.5 py-1.5 rounded-lg text-xs bg-[#171A21] border border-[#2A2F3A] text-[#EDEFF3]"
                     />
                   </div>
                 ))}
@@ -556,15 +556,15 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
             </section>
 
             {/* Page 1 Dynamic Form Fields */}
-            <section className="space-y-3 pt-4 border-t border-[#DFE6F0] dark:border-[#233452]">
+            <section className="space-y-3 pt-4 border-t border-[#2A2F3A]">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#60A5FA]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#5B8DEF]">
                   Page 1 — Admission Form Fields ({config.formFields.length})
                 </h3>
                 <button
                   type="button"
                   onClick={addField}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#1D4ED8] dark:text-[#60A5FA] bg-[#1D4ED8]/10 hover:bg-[#1D4ED8]/20 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-[#5B8DEF] text-[#5B8DEF] bg-[#5B8DEF]/10 hover:bg-[#5B8DEF]/20 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" /> Add Field
                 </button>
@@ -573,24 +573,24 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
                 {config.formFields.map((f) => (
                   <div
                     key={f.id}
-                    className="grid grid-cols-12 gap-2 items-center p-2.5 rounded-xl bg-[#EFF3F9] dark:bg-[#0B1221] border border-[#DFE6F0] dark:border-[#233452]"
+                    className="grid grid-cols-12 gap-2 items-center p-2.5 rounded-xl bg-[#0E1014] border border-[#2A2F3A]"
                   >
                     <input
                       value={f.label}
                       onChange={(e) => updateField(f.id, { label: e.target.value })}
                       placeholder="Field label"
-                      className="col-span-12 sm:col-span-4 px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white"
+                      className="col-span-12 sm:col-span-4 px-2.5 py-1.5 rounded-lg text-xs bg-[#171A21] border border-[#2A2F3A] text-[#EDEFF3]"
                     />
                     <input
                       value={f.subLabel || ''}
                       onChange={(e) => updateField(f.id, { subLabel: e.target.value })}
                       placeholder="Optional hint / sub-fields"
-                      className="col-span-12 sm:col-span-5 px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white"
+                      className="col-span-12 sm:col-span-5 px-2.5 py-1.5 rounded-lg text-xs bg-[#171A21] border border-[#2A2F3A] text-[#EDEFF3]"
                     />
                     <select
                       value={f.width}
                       onChange={(e) => updateField(f.id, { width: e.target.value as 'full' | 'half' })}
-                      className="col-span-9 sm:col-span-2 px-2 py-1.5 rounded-lg text-xs bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white"
+                      className="col-span-9 sm:col-span-2 px-2 py-1.5 rounded-lg text-xs bg-[#171A21] border border-[#2A2F3A] text-[#EDEFF3]"
                     >
                       <option value="full">Full Width</option>
                       <option value="half">Half Width</option>
@@ -607,28 +607,28 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
                 ))}
               </div>
               <label className="block space-y-1">
-                <span className="text-[11px] font-semibold text-[#4E5E78] dark:text-[#9BB0CD]">
+                <span className="text-xs font-semibold text-[#9AA4B2]">
                   Declaration Text (অঙ্গীকারনামা)
                 </span>
                 <textarea
                   rows={3}
                   value={config.declarationText}
                   onChange={(e) => setConfig({ ...config, declarationText: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-[#0B1221] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white"
+                  className="w-full px-3 py-2 rounded-xl text-xs bg-[#0E1014] border border-[#2A2F3A] text-[#EDEFF3]"
                 />
               </label>
             </section>
 
             {/* Page 2 Rules & Clauses */}
-            <section className="space-y-3 pt-4 border-t border-[#DFE6F0] dark:border-[#233452]">
+            <section className="space-y-3 pt-4 border-t border-[#2A2F3A]">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8] dark:text-[#60A5FA]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#5B8DEF]">
                   Page 2 — Constitution &amp; Rules Clauses ({config.ruleClauses.length})
                 </h3>
                 <button
                   type="button"
                   onClick={addRule}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#1D4ED8] dark:text-[#60A5FA] bg-[#1D4ED8]/10 hover:bg-[#1D4ED8]/20 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-[#5B8DEF] text-[#5B8DEF] bg-[#5B8DEF]/10 hover:bg-[#5B8DEF]/20 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" /> Add Rule
                 </button>
@@ -637,17 +637,17 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
                 {config.ruleClauses.map((r) => (
                   <div
                     key={r.id}
-                    className="p-3 rounded-xl bg-[#EFF3F9] dark:bg-[#0B1221] border border-[#DFE6F0] dark:border-[#233452] space-y-2"
+                    className="p-3 rounded-xl bg-[#0E1014] border border-[#2A2F3A] space-y-2"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="w-7 h-7 rounded-lg bg-[#1D4ED8]/15 text-[#1D4ED8] dark:text-[#60A5FA] text-xs font-bold flex items-center justify-center shrink-0">
+                      <span className="w-7 h-7 rounded-lg bg-[#5B8DEF]/15 text-[#5B8DEF] text-xs font-bold flex items-center justify-center shrink-0">
                         {r.bnNumber}
                       </span>
                       <input
                         value={r.title}
                         onChange={(e) => updateRule(r.id, { title: e.target.value })}
                         placeholder="Rule Title"
-                        className="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white"
+                        className="flex-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#171A21] border border-[#2A2F3A] text-[#EDEFF3]"
                       />
                       <select
                         value={r.highlight || ''}
@@ -656,7 +656,7 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
                             highlight: (e.target.value || undefined) as 'blue' | 'amber' | 'rose' | undefined,
                           })
                         }
-                        className="px-2 py-1.5 rounded-lg text-xs bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white"
+                        className="px-2 py-1.5 rounded-lg text-xs bg-[#171A21] border border-[#2A2F3A] text-[#EDEFF3]"
                       >
                         <option value="">Plain</option>
                         <option value="blue">Blue</option>
@@ -677,7 +677,7 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
                       value={r.body}
                       onChange={(e) => updateRule(r.id, { body: e.target.value })}
                       placeholder="Rule body..."
-                      className="w-full px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] text-[#0F1B33] dark:text-white"
+                      className="w-full px-2.5 py-1.5 rounded-lg text-xs bg-[#171A21] border border-[#2A2F3A] text-[#EDEFF3]"
                     />
                   </div>
                 ))}
@@ -689,26 +689,26 @@ export const JoinFormModal: React.FC<JoinFormModalProps> = ({ isOpen, onClose })
         {/* TAB 3: ORIGINAL SCANNED COPIES */}
         {tab === 'scan' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[60vh] overflow-y-auto pr-1">
-            <div className="rounded-2xl border border-[#DFE6F0] dark:border-[#233452] overflow-hidden bg-white">
-              <div className="px-3.5 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border-b border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between">
-                <span className="text-xs font-bold text-[#0F1B33] dark:text-white">Original Scan — Page 1</span>
+            <div className="rounded-2xl border border-[#2A2F3A] overflow-hidden bg-white">
+              <div className="px-3.5 py-2 bg-[#1F232C] border-b border-[#2A2F3A] flex items-center justify-between">
+                <span className="text-xs font-bold text-[#EDEFF3]">Original Scan — Page 1</span>
                 <button
                   type="button"
                   onClick={() => triggerImageDownload(JOIN_FORM_PAGE_1_URL, 'Bondhon_2017_Join_Form_Page_1.jpg')}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#5B8DEF] text-[#5B8DEF] hover:underline cursor-pointer"
                 >
                   <Download className="w-3 h-3" /> JPG
                 </button>
               </div>
               <img src={JOIN_FORM_PAGE_1_URL} alt="Original Scan Page 1" className="w-full h-auto bg-white" />
             </div>
-            <div className="rounded-2xl border border-[#DFE6F0] dark:border-[#233452] overflow-hidden bg-white">
-              <div className="px-3.5 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border-b border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between">
-                <span className="text-xs font-bold text-[#0F1B33] dark:text-white">Original Scan — Page 2</span>
+            <div className="rounded-2xl border border-[#2A2F3A] overflow-hidden bg-white">
+              <div className="px-3.5 py-2 bg-[#1F232C] border-b border-[#2A2F3A] flex items-center justify-between">
+                <span className="text-xs font-bold text-[#EDEFF3]">Original Scan — Page 2</span>
                 <button
                   type="button"
                   onClick={() => triggerImageDownload(JOIN_FORM_PAGE_2_URL, 'Bondhon_2017_Join_Form_Page_2.jpg')}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#5B8DEF] text-[#5B8DEF] hover:underline cursor-pointer"
                 >
                   <Download className="w-3 h-3" /> JPG
                 </button>

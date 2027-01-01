@@ -96,8 +96,8 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
     >
       {!payload ? (
         <div className="p-6 text-center space-y-3">
-          <AlertCircle className="w-8 h-8 text-rose-500 mx-auto" />
-          <p className="text-sm font-semibold text-[#0F1B2E] dark:text-[#F3F6FC]">
+          <AlertCircle className="w-8 h-8 text-[#F06A6A] mx-auto" />
+          <p className="text-sm font-semibold text-[#EDEFF3]">
             {!isAuthorized
               ? 'Unauthorized: You can only view your own official payment receipts.'
               : 'Receipt unavailable for unpaid billing cycles.'}
@@ -106,8 +106,8 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
       ) : (
         <div className="space-y-4">
           {/* Action Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#DFE6F0] dark:border-[#233452]">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#2A2F3A]">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3DD6C6]">
               <CheckCircle2 className="w-4 h-4" />
               <span>
                 {canAccessAdmin
@@ -120,9 +120,9 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
               <button
                 type="button"
                 onClick={handlePrint}
-                className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-slate-200/80 dark:hover:bg-[#18294A] border border-[#DFE6F0] dark:border-[#233452] rounded-xl cursor-pointer transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 text-xs font-semibold text-[#EDEFF3] bg-[#1F232C] hover:bg-[#2A2F3A] border border-[#2A2F3A] rounded-xl cursor-pointer transition-colors whitespace-nowrap"
               >
-                <Printer className="w-3.5 h-3.5" />
+                <Printer className="w-4 h-4" />
                 <span>Print</span>
               </button>
 
@@ -130,9 +130,9 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
                 type="button"
                 onClick={handleDownloadImage}
                 disabled={downloading}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl shadow-xs cursor-pointer transition-colors disabled:opacity-60 whitespace-nowrap"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 text-xs font-semibold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] rounded-xl cursor-pointer transition-colors disabled:opacity-60 whitespace-nowrap"
               >
-                <ImageDown className="w-3.5 h-3.5" />
+                <ImageDown className="w-4 h-4" />
                 <span>{downloading ? 'Saving Image...' : 'Download Image (PNG)'}</span>
               </button>
             </div>

@@ -179,12 +179,12 @@ export const AdminMemberProfile: React.FC = () => {
   if (!member || !summary) {
     return (
       <div className="surface-card p-8 rounded-2xl text-center space-y-3">
-        <p className="text-sm font-semibold text-[#0F1B2E] dark:text-slate-200">
+        <p className="text-sm font-semibold text-[#EDEFF3]">
           Member record not found.
         </p>
         <Link
           to="/admin/members"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5B8DEF] hover:underline"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Member Directory</span>
@@ -234,11 +234,11 @@ export const AdminMemberProfile: React.FC = () => {
   return (
     <PageTransition className="space-y-6">
       {/* Top Bar Navigation & Quick Member Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#DFE6F0] dark:border-[#233452]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#2A2F3A]">
         <div className="flex items-center gap-2.5 flex-wrap min-w-0">
           <Link
             to="/admin/members"
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-xl hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-2 text-xs font-semibold text-[#EDEFF3] bg-[#171A21] border border-[#2A2F3A] rounded-xl hover:bg-[#1F232C] transition-colors whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Directory</span>
@@ -247,13 +247,13 @@ export const AdminMemberProfile: React.FC = () => {
           <select
             value={member.id}
             onChange={(e) => navigate(`/admin/members/${e.target.value}`)}
-            className="w-full sm:w-auto max-w-full min-w-0 min-h-[40px] px-3 py-2 text-xs font-semibold bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+            className="w-full sm:w-auto max-w-full min-w-0 min-h-[44px] px-3 py-2 text-xs font-semibold bg-[#171A21] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
           >
             {members.map((m) => (
               <option
                 key={m.id}
                 value={m.id}
-                className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100"
+                className="bg-[#171A21] text-[#EDEFF3]"
               >
                 {m.member_code} — {m.full_name}
               </option>
@@ -265,7 +265,7 @@ export const AdminMemberProfile: React.FC = () => {
           <button
             type="button"
             onClick={handleExportStatement}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl cursor-pointer transition-colors whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 text-xs font-semibold text-[#EDEFF3] bg-[#171A21] border border-[#2A2F3A] hover:bg-[#1F232C] rounded-xl cursor-pointer transition-colors whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export PDF</span>
@@ -275,7 +275,7 @@ export const AdminMemberProfile: React.FC = () => {
             <button
               type="button"
               onClick={() => setRecordTarget({})}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl shadow-xs cursor-pointer transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 text-xs font-bold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] rounded-xl shadow-xs cursor-pointer transition-colors whitespace-nowrap"
             >
               <PlusCircle className="w-3.5 h-3.5" />
               <span>Record Payment</span>
@@ -417,79 +417,79 @@ export const AdminMemberProfile: React.FC = () => {
             pulseStamp={Math.max(pulsedKeys.collected, pulsedKeys.projects, pulsedKeys.bank)}
             className="xl:col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#DFE6F0] dark:border-[#233452]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#2A2F3A]">
               <div className="min-w-0">
-                <h2 className="text-xs sm:text-sm font-bold text-[#0F1B2E] dark:text-[#F3F6FC]">
+                <h2 className="text-xs sm:text-sm font-bold text-[#EDEFF3]">
                   Share Equity &amp; Cohort-Gated Valuation
                 </h2>
-                <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+                <p className="text-xs text-[#9AA4B2]">
                   Eligible from {memberEquity.memberJoinDate} ({memberEquity.effectiveShares}/{memberEquity.totalActiveShares} active shares) · Pre-join projects &amp; P&amp;L excluded
                 </p>
               </div>
               <div className="text-right font-mono tabular-nums shrink-0">
-                <span className="text-[10px] font-sans uppercase tracking-wider text-[#4E5E78] dark:text-[#9BB0CD] block">
+                <span className="text-xs font-sans uppercase tracking-wider text-[#9AA4B2] block">
                   Net Share Equity
                 </span>
-                <span className="text-base sm:text-lg font-extrabold text-[#0369A1] dark:text-[#38BDF8]">
+                <span className="text-base sm:text-lg font-extrabold text-[#3DD6C6]">
                   {formatBDT(memberEquity.myTotalEquityBalance)}
                 </span>
               </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs font-mono tabular-nums">
-              <div className="p-2.5 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C]/80 border border-[#DFE6F0] dark:border-[#233452]">
-                <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+              <div className="p-2.5 rounded-xl bg-[#1F232C]/80 border border-[#2A2F3A]">
+                <span className="text-xs font-sans text-[#9AA4B2] block">
                   Own Principal
                 </span>
-                <span className="font-bold text-[#0F1B2E] dark:text-slate-100">
+                <span className="font-bold text-[#EDEFF3]">
                   {formatBDT(memberEquity.myPrincipalEquity)}
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C]/80 border border-[#DFE6F0] dark:border-[#233452]">
-                <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+              <div className="p-2.5 rounded-xl bg-[#1F232C]/80 border border-[#2A2F3A]">
+                <span className="text-xs font-sans text-[#9AA4B2] block">
                   + Fines &amp; Fees Pool
                 </span>
-                <span className="font-bold text-[#92600A] dark:text-[#F0C56E]">
+                <span className="font-bold text-[#D6AC62]">
                   +{formatBDT(memberEquity.myFinePoolDividend + memberEquity.myAdmissionFeeDividend)}
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C]/80 border border-[#DFE6F0] dark:border-[#233452]">
-                <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+              <div className="p-2.5 rounded-xl bg-[#1F232C]/80 border border-[#2A2F3A]">
+                <span className="text-xs font-sans text-[#9AA4B2] block">
                   + Interest &amp; P&amp;L
                 </span>
-                <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="font-bold text-[#3FB984]">
                   {memberEquity.myInterestDividend + memberEquity.myProjectPLShare >= 0 ? '+' : '-'}
                   {formatBDT(Math.abs(memberEquity.myInterestDividend + memberEquity.myProjectPLShare))}
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C]/80 border border-[#DFE6F0] dark:border-[#233452]">
-                <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+              <div className="p-2.5 rounded-xl bg-[#1F232C]/80 border border-[#2A2F3A]">
+                <span className="text-xs font-sans text-[#9AA4B2] block">
                   − Exp &amp; Bank Fees
                 </span>
-                <span className="font-bold text-rose-600 dark:text-rose-400">
+                <span className="font-bold text-[#F06A6A]">
                   -{formatBDT(memberEquity.myExpenseAndFeeShare)}
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C]/80 border border-[#DFE6F0] dark:border-[#233452]">
-                <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+              <div className="p-2.5 rounded-xl bg-[#1F232C]/80 border border-[#2A2F3A]">
+                <span className="text-xs font-sans text-[#9AA4B2] block">
                   Active Project Cap.
                 </span>
-                <span className="font-bold text-[#0F1B2E] dark:text-slate-200">
+                <span className="font-bold text-[#EDEFF3]">
                   {formatBDT(memberEquity.myActiveProjectAllocation)}
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C]/80 border border-[#DFE6F0] dark:border-[#233452]">
-                <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+              <div className="p-2.5 rounded-xl bg-[#1F232C]/80 border border-[#2A2F3A]">
+                <span className="text-xs font-sans text-[#9AA4B2] block">
                   Liquid Cash Share
                 </span>
-                <span className="font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                <span className="font-bold text-[#3DD6C6]">
                   {formatBDT(memberEquity.myLiquidEquityBalance)}
                 </span>
               </div>
             </div>
 
             {memberEquity.isCohortRestricted && (
-              <div className="px-3 py-2 rounded-xl bg-[#D6AC62]/10 border border-[#D6AC62]/30 text-[11px] text-[#92600A] dark:text-[#F0C56E]">
+              <div className="px-3 py-2 rounded-xl bg-[#D6AC62]/10 border border-[#D6AC62]/30 text-xs text-[#D6AC62]">
                 {memberEquity.hasShareIncrease
                   ? `Per-tranche cohort active: +${memberEquity.totalIncreasedShares} added share(s) effective ${memberEquity.latestIncreaseDate} — excluded from prior projects' profit/loss, interest & expenses.`
                   : `Join-date rule active (${memberEquity.memberJoinDate}): Excluded ${memberEquity.excludedProjectsCount} pre-join project(s) totaling ${formatBDT(memberEquity.excludedInvestmentsCost)} in historical cost.`}
@@ -531,12 +531,12 @@ export const AdminMemberProfile: React.FC = () => {
 
       {/* Filters & Month-by-Month Ledger */}
       <div className="surface-card rounded-2xl overflow-hidden">
-        <div className="p-4 sm:p-5 border-b border-[#DFE6F0] dark:border-[#233452] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-4 sm:p-5 border-b border-[#2A2F3A] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-bold text-[#0F1B2E] dark:text-slate-100">
+            <h2 className="text-sm font-bold text-[#EDEFF3]">
               Complete Monthly Ledger ({filteredLedger.length})
             </h2>
-            <p className="text-[11px] text-[#4E5E78] dark:text-slate-400">
+            <p className="text-xs text-[#9AA4B2]">
               {canEditAdmin
                 ? 'Audit, edit, or record entries for any billing cycle'
                 : 'Read-only audit of monthly contributions, fines, and official receipts'}
@@ -547,11 +547,11 @@ export const AdminMemberProfile: React.FC = () => {
             <select
               value={yearFilter}
               onChange={(e) => setYearFilter(e.target.value)}
-              className="px-3 py-1.5 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="px-3 py-1.5 text-xs bg-[#1F232C] border border-[#2A2F3A] rounded-xl font-mono text-[#EDEFF3] focus:outline-hidden cursor-pointer"
             >
-              <option value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Years</option>
+              <option value="all" className="bg-[#171A21] text-[#EDEFF3]">All Years</option>
               {years.map((y) => (
-                <option key={y} value={String(y)} className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
+                <option key={y} value={String(y)} className="bg-[#171A21] text-[#EDEFF3]">
                   {y}
                 </option>
               ))}
@@ -560,19 +560,19 @@ export const AdminMemberProfile: React.FC = () => {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-1.5 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="px-3 py-1.5 text-xs bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden cursor-pointer"
             >
-              <option value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Status</option>
-              <option value="paid" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Paid</option>
-              <option value="partial" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Partial</option>
-              <option value="unpaid" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Unpaid</option>
+              <option value="all" className="bg-[#171A21] text-[#EDEFF3]">All Status</option>
+              <option value="paid" className="bg-[#171A21] text-[#EDEFF3]">Paid</option>
+              <option value="partial" className="bg-[#171A21] text-[#EDEFF3]">Partial</option>
+              <option value="unpaid" className="bg-[#171A21] text-[#EDEFF3]">Unpaid</option>
             </select>
           </div>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-slate-400 border-b border-[#DFE6F0] dark:border-[#233452]">
+            <thead className="bg-[#1F232C] text-[#9AA4B2] border-b border-[#2A2F3A]">
               <tr>
                 <th className="py-3 px-4 font-semibold">Billing Cycle</th>
                 <th className="py-3 px-4 font-semibold text-right">Due (৳)</th>
@@ -584,7 +584,7 @@ export const AdminMemberProfile: React.FC = () => {
                 <th className="py-3 px-4 font-semibold text-right">{canEditAdmin ? 'Actions' : 'Receipt'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DFE6F0] dark:divide-[#233452]">
+            <tbody className="divide-y divide-[#2A2F3A]">
               {filteredLedger.map((d) => {
                 const bd = calculateDueBreakdown(d, member.shares_count);
                 const isDeleting = deleteConfirmId === d.id;
@@ -592,29 +592,29 @@ export const AdminMemberProfile: React.FC = () => {
                 return (
                   <tr
                     key={d.id}
-                    className={`hover:bg-[#EFF3F9]/65 dark:hover:bg-[#17243C]/65 transition-colors ${
-                      d.isVirtual ? 'bg-rose-50/30 dark:bg-rose-950/10' : ''
+                    className={`hover:bg-[#1F232C]/65 transition-colors ${
+                      d.isVirtual ? 'bg-[#F06A6A]/10/30 bg-[#F06A6A]/10' : ''
                     }`}
                   >
-                    <td className="py-3 px-4 font-medium text-[#0F1B2E] dark:text-slate-100 whitespace-nowrap">
+                    <td className="py-3 px-4 font-medium text-[#EDEFF3] whitespace-nowrap">
                       <span>{getMonthName(d.month)} {d.year}</span>
                       {d.notes && (
-                        <span className="block text-[10px] text-[#4E5E78] truncate max-w-[200px]">
+                        <span className="block text-xs text-[#9AA4B2] truncate max-w-[200px]">
                           {d.notes}
                         </span>
                       )}
                     </td>
 
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-[#4E5E78] dark:text-slate-300">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-[#9AA4B2]">
                       {formatBDT(bd.principalDue)}
                     </td>
 
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-[#92600A] dark:text-[#F0C56E]">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-[#D6AC62]">
                       {bd.fineDue > 0 ? (
                         <span>
                           {formatBDT(bd.fineDue)}
                           {bd.finePaid > 0 && (
-                            <span className="block text-[10px] text-[#0369A1] dark:text-[#38BDF8]">
+                            <span className="block text-xs text-[#3DD6C6]">
                               Paid: {formatBDT(bd.finePaid)}
                             </span>
                           )}
@@ -624,11 +624,11 @@ export const AdminMemberProfile: React.FC = () => {
                       )}
                     </td>
 
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#3DD6C6]">
                       {formatBDT(bd.totalPaid)}
                     </td>
 
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-rose-700 dark:text-rose-400">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#F06A6A]">
                       {bd.totalOutstanding > 0 ? formatBDT(bd.totalOutstanding) : '—'}
                     </td>
 
@@ -636,7 +636,7 @@ export const AdminMemberProfile: React.FC = () => {
                       <StatusBadge status={d.status} size="sm" />
                     </td>
 
-                    <td className="py-3 px-4 font-mono text-[#4E5E78] dark:text-slate-400 whitespace-nowrap tabular-nums">
+                    <td className="py-3 px-4 font-mono text-[#9AA4B2] whitespace-nowrap tabular-nums">
                       {d.paid_at ? formatDate(d.paid_at) : '—'}
                     </td>
 
@@ -646,12 +646,12 @@ export const AdminMemberProfile: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setRecordTarget({ month: d.month, year: d.year })}
-                            className="px-2.5 py-1 text-[11px] font-bold text-[#1D4ED8] dark:text-[#60A5FA] bg-[#1D4ED8]/10 hover:bg-[#1D4ED8]/15 rounded-lg border border-[#1D4ED8]/25 dark:border-[#60A5FA]/35 cursor-pointer whitespace-nowrap"
+                            className="px-2.5 py-1 text-xs font-bold text-[#5B8DEF] bg-[#5B8DEF]/10 hover:bg-[#5B8DEF]/15 rounded-lg border border-[#5B8DEF]/35 cursor-pointer whitespace-nowrap"
                           >
                             + Record
                           </button>
                         ) : (
-                          <span className="text-[11px] text-[#4E5E78]">—</span>
+                          <span className="text-xs text-[#9AA4B2]">—</span>
                         )
                       ) : (
                         <div className="flex items-center justify-end gap-1">
@@ -667,7 +667,7 @@ export const AdminMemberProfile: React.FC = () => {
                                   );
                                   downloadPaymentReceiptImage(payload, crestImage);
                                 }}
-                                className="p-1.5 text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 dark:hover:bg-[#60A5FA]/15 rounded-lg cursor-pointer"
+                                className="p-1.5 text-[#5B8DEF] hover:bg-[#5B8DEF]/15 rounded-lg cursor-pointer"
                                 title="Download Receipt Image (PNG)"
                               >
                                 <ImageDown className="w-3.5 h-3.5" />
@@ -675,7 +675,7 @@ export const AdminMemberProfile: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setReceiptDue(d)}
-                                className="p-1.5 text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#0369A1]/10 dark:hover:bg-[#38BDF8]/15 rounded-lg cursor-pointer"
+                                className="p-1.5 text-[#3DD6C6] hover:bg-[#3DD6C6]/15 rounded-lg cursor-pointer"
                                 title="Preview / Print Official Receipt"
                               >
                                 <Receipt className="w-3.5 h-3.5" />
@@ -688,7 +688,7 @@ export const AdminMemberProfile: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setEditDue(d)}
-                                className="p-1.5 text-[#4E5E78] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] rounded-lg cursor-pointer"
+                                className="p-1.5 text-[#9AA4B2] hover:text-[#5B8DEF] hover:bg-[#1F232C] rounded-lg cursor-pointer"
                                 title="Edit Payment"
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
@@ -702,14 +702,14 @@ export const AdminMemberProfile: React.FC = () => {
                                       deleteDueRecord(d.id);
                                       setDeleteConfirmId(null);
                                     }}
-                                    className="px-2 py-0.5 bg-rose-600 text-white rounded text-[10px] font-semibold cursor-pointer"
+                                    className="px-2 py-0.5 bg-rose-600 text-white rounded text-xs font-semibold cursor-pointer"
                                   >
                                     Confirm
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setDeleteConfirmId(null)}
-                                    className="px-1.5 py-0.5 text-[#4E5E78] text-[10px] cursor-pointer"
+                                    className="px-1.5 py-0.5 text-[#9AA4B2] text-xs cursor-pointer"
                                   >
                                     Cancel
                                   </button>
@@ -718,7 +718,7 @@ export const AdminMemberProfile: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setDeleteConfirmId(d.id)}
-                                  className="p-1.5 text-[#4E5E78] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg cursor-pointer"
+                                  className="p-1.5 text-[#9AA4B2] hover:text-[#F06A6A] hover:bg-[#F06A6A]/10 rounded-lg cursor-pointer"
                                   title="Delete Entry"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />

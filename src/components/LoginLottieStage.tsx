@@ -135,7 +135,7 @@ export const LoginLottieStage: React.FC<LoginLottieStageProps> = ({ role, authSt
       <div
         className={`relative z-10 w-36 h-36 sm:w-44 sm:h-44 lg:w-68 lg:h-68 xl:w-76 xl:h-76 rounded-full flex items-center justify-center p-4 sm:p-5 lg:p-6 transition-all duration-300 shadow-[0_20px_45px_rgba(0,0,0,0.32)] ${
           isVerifyingOrSuccess
-            ? 'bg-[#09101D] ring-2 ring-[#60A5FA]/50'
+            ? 'bg-[#0E1014] ring-2 ring-[#60A5FA]/50'
             : role === 'admin'
             ? 'bg-gradient-to-br from-[#F6F7FB] to-[#EAEFF8] ring-4 ring-[#D6AC62]/35'
             : 'bg-gradient-to-br from-[#FFFFFF] to-[#EAF1FF] ring-4 ring-[#60A5FA]/35'
@@ -196,7 +196,7 @@ export const LoginLottieStage: React.FC<LoginLottieStageProps> = ({ role, authSt
               onClick={togglePlayback}
               aria-label={paused ? 'Play animation' : 'Pause animation'}
               title={paused ? 'Play animation' : 'Pause animation'}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-300 hover:text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D6AC62] rounded px-1.5 py-0.5"
+              className="inline-flex items-center gap-1 text-xs font-medium text-slate-300 hover:text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D6AC62] rounded px-1.5 py-0.5"
             >
               {paused ? (
                 <>
@@ -289,8 +289,8 @@ export const AnimatedLoginButton: React.FC<AnimatedLoginButtonProps> = ({
 
   const baseBgClass =
     variant === 'member'
-      ? 'bg-[#1D4ED8] hover:bg-[#1E40AF]'
-      : 'bg-[#0F1B33] hover:bg-[#18294A] dark:bg-[#1D4ED8] dark:hover:bg-[#1E40AF]';
+      ? 'bg-[#5B8DEF] hover:bg-[#4A7DE0]'
+      : 'bg-[#0F1B33] hover:bg-[#1F232C] dark:bg-[#1D4ED8] dark:hover:bg-[#1E40AF]';
 
   return (
     <motion.button

@@ -9,7 +9,7 @@ import {
 import { Member, MemberFinancialSummary } from '../types';
 import { calculateDueBreakdown, MonthlyDueWithMeta } from '../utils/fineCalculator';
 import { formatBDT } from '../utils/formatters';
-import { PieChart as PieChartIcon } from 'lucide-react';
+import { ChartFrame, AnimatedNumber } from './admin/analytics/AnalyticsPrimitives';
 
 interface MemberAnalyticsChartProps {
   member: Member;
@@ -18,6 +18,7 @@ interface MemberAnalyticsChartProps {
 }
 
 interface ChartSlice {
+  key: string;
   name: string;
   value: number;
   color: string;
@@ -35,16 +36,16 @@ const MemberChartTooltip: React.FC<{
   const pct = totalMonths > 0 ? ((item.value / totalMonths) * 100).toFixed(2).replace(/\.00$/, '') : '0';
 
   return (
-    <div className="rounded-xl bg-[#09101D]/95 backdrop-blur-md border border-[#233452] shadow-xl px-3.5 py-2.5 text-xs text-[#F3F6FC]">
-      <div className="flex items-center gap-2 font-bold text-white">
+    <div className="rounded-xl bg-[#0E1014]/95 backdrop-blur-md border border-[#2A2F3A] shadow-xl px-3.5 py-2.5 text-xs text-[#EDEFF3]">
+      <div className="flex items-center gap-2 font-bold text-[#EDEFF3]">
         <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ backgroundColor: item.color }} />
         <span>{item.name}</span>
       </div>
-      <div className="mt-1 font-mono tabular-nums text-[#38BDF8] font-bold">
+      <div className="mt-1 font-mono tabular-nums text-[#3DD6C6] font-bold">
         {item.value} {item.value === 1 ? 'month' : 'months'}{' '}
-        <span className="text-[#9BB0CD] font-normal">({pct}%)</span>
+        <span className="text-[#9AA4B2] font-normal">({pct}%)</span>
       </div>
-      <p className="text-[11px] text-[#9BB0CD] mt-0.5">{item.description}</p>
+      <p className="text-xs text-[#9AA4B2] mt-0.5">{item.description}</p>
     </div>
   );
 };
@@ -52,6 +53,12 @@ const MemberChartTooltip: React.FC<{
 export const MemberAnalyticsChart: React.FC<MemberAnalyticsChartProps> = memo(
   ({ member, ledger, summary }) => {
     const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+    const [hiddenSeries, setHiddenSeries] = useState<Record<string, boolean>>({});
+
+    const toggleSeries = (key: string) => {
+      setHiddenSeries((prev) => ({ ...prev, [key]: !prev[key] }));
+      setHoveredIdx(null);
+    };
 
     const analytics = useMemo(() => {
       const shares = member.shares_count || 1;
@@ -80,14 +87,16 @@ export const MemberAnalyticsChart: React.FC<MemberAnalyticsChartProps> = memo(
 
       const slices: ChartSlice[] = [
         {
+          key: 'paid',
           name: 'Paid Months',
           value: paidMonths,
-          color: '#1D4ED8',
+          color: '#3FB984',
           description: 'Fully settled monthly cycles',
         },
         ...(partialMonths > 0
           ? [
               {
+                key: 'partial',
                 name: 'Partial Months',
                 value: partialMonths,
                 color: '#D6AC62',
@@ -96,9 +105,10 @@ export const MemberAnalyticsChart: React.FC<MemberAnalyticsChartProps> = memo(
             ]
           : []),
         {
+          key: 'unpaid',
           name: 'Unpaid Months',
           value: partialMonths > 0 ? unpaidOnlyMonths : totalUnpaidCombined,
-          color: '#E11D48',
+          color: '#F06A6A',
           description: 'Pending monthly installments',
         },
       ].filter((s) => s.value > 0);
@@ -116,51 +126,52 @@ export const MemberAnalyticsChart: React.FC<MemberAnalyticsChartProps> = memo(
       };
     }, [member.shares_count, ledger, summary.totalPaid, summary.totalFinePaid]);
 
-    const hoveredSlice = hoveredIdx !== null ? analytics.slices[hoveredIdx] : null;
+    const visibleSlices = useMemo(
+      () => analytics.slices.filter((s) => !hiddenSeries[s.key]),
+      [analytics.slices, hiddenSeries]
+    );
+
+    const hoveredSlice = hoveredIdx !== null ? visibleSlices[hoveredIdx] : null;
 
     return (
-      <section className="surface-card rounded-2xl p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3.5 border-b border-[#DFE6F0] dark:border-[#233452]">
-          <div>
-            <h2 className="text-sm sm:text-base font-bold text-[#0F1B2E] dark:text-[#F3F6FC] flex items-center gap-2">
-              <PieChartIcon className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
-              <span>Contribution Analytics &amp; Payment Completion</span>
-            </h2>
-            <p className="text-xs text-[#4E5E78] dark:text-[#9BB0CD] mt-0.5">
-              Verified monthly dues completion for {member.full_name} ({analytics.totalMonths}{' '}
-              {analytics.totalMonths === 1 ? 'cycle' : 'cycles'})
-            </p>
-          </div>
-
-          {analytics.totalMonths > 0 && (
-            <span className="text-xs font-mono font-bold text-[#0369A1] dark:text-[#38BDF8] tabular-nums">
+      <ChartFrame
+        title="Contribution Analytics & Payment Completion"
+        subtitle={`Verified monthly dues completion for ${member.full_name} (${analytics.totalMonths} ${
+          analytics.totalMonths === 1 ? 'cycle' : 'cycles'
+        })`}
+        headerRight={
+          analytics.totalMonths > 0 ? (
+            <span className="text-xs font-mono font-bold text-[#3DD6C6] tabular-nums">
               Paid: {analytics.paidMonths} / {analytics.totalMonths} months ({analytics.completionLabel})
             </span>
-          )}
-        </div>
-
-        {analytics.totalMonths === 0 || analytics.slices.length === 0 ? (
-          <div className="py-10 px-4 text-center space-y-1.5">
-            <p className="text-sm font-semibold text-[#0F1B2E] dark:text-[#F3F6FC]">
-              No billing cycles recorded yet
-            </p>
-            <p className="text-xs text-[#4E5E78] dark:text-[#9BB0CD] max-w-md mx-auto">
-              Payment analytics will appear here once monthly dues or contributions are recorded for{' '}
-              {member.full_name}.
-            </p>
-          </div>
-        ) : (
+          ) : undefined
+        }
+        legend={analytics.slices.map((s) => ({
+          key: s.key,
+          label: s.name,
+          color: s.color,
+        }))}
+        hiddenSeries={hiddenSeries}
+        onToggleSeries={toggleSeries}
+        empty={analytics.totalMonths === 0 || analytics.slices.length === 0}
+        emptyText={`No billing cycles recorded yet for ${member.full_name}.`}
+      >
+        {(isFullscreen) => (
           <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-6">
             {/* Left: Interactive Donut Chart */}
-            <div className="lg:col-span-5 relative h-56 flex items-center justify-center">
+            <div
+              className={`lg:col-span-5 relative flex items-center justify-center ${
+                isFullscreen ? 'h-80' : 'h-56'
+              }`}
+            >
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
-                    data={analytics.slices}
+                    data={visibleSlices}
                     cx="50%"
                     cy="50%"
-                    innerRadius={62}
-                    outerRadius={88}
+                    innerRadius={isFullscreen ? 88 : 62}
+                    outerRadius={isFullscreen ? 124 : 88}
                     paddingAngle={3}
                     dataKey="value"
                     stroke="none"
@@ -169,9 +180,9 @@ export const MemberAnalyticsChart: React.FC<MemberAnalyticsChartProps> = memo(
                     onMouseEnter={(_, idx) => setHoveredIdx(idx)}
                     onMouseLeave={() => setHoveredIdx(null)}
                   >
-                    {analytics.slices.map((entry, idx) => (
+                    {visibleSlices.map((entry, idx) => (
                       <Cell
-                        key={`member-pie-${entry.name}`}
+                        key={`member-pie-${entry.key}`}
                         fill={entry.color}
                         opacity={hoveredIdx === null || hoveredIdx === idx ? 1 : 0.4}
                         className="transition-opacity duration-150 cursor-pointer"
@@ -186,30 +197,45 @@ export const MemberAnalyticsChart: React.FC<MemberAnalyticsChartProps> = memo(
 
               {/* Center Metric Readout */}
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-4 text-center">
-                <span className="text-2xl font-extrabold font-mono tabular-nums text-[#0F1B2E] dark:text-white leading-none">
-                  {hoveredSlice ? `${hoveredSlice.value} mo` : analytics.completionLabel}
+                <span className="text-2xl font-extrabold font-mono tabular-nums text-[#EDEFF3] leading-none">
+                  {hoveredSlice ? (
+                    `${hoveredSlice.value} mo`
+                  ) : (
+                    <AnimatedNumber
+                      value={analytics.completionNum}
+                      formatter={(val) => `${Number(val.toFixed(1))}%`}
+                    />
+                  )}
                 </span>
-                <span className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] mt-1 truncate max-w-[104px]">
+                <span className="text-xs text-[#9AA4B2] mt-1 truncate max-w-[120px]">
                   {hoveredSlice ? hoveredSlice.name : 'Completed'}
                 </span>
               </div>
             </div>
 
-            {/* Right: Legend + Compact Financial Breakdown */}
+            {/* Right: Interactive Legend Rows + Financial Breakdown */}
             <div className="lg:col-span-7 space-y-4">
-              {/* Interactive Legend Rows */}
-              <div className="divide-y divide-[#DFE6F0] dark:divide-[#233452] text-xs">
-                {analytics.slices.map((slice, idx) => {
+              <div className="divide-y divide-[#2A2F3A] text-xs">
+                {analytics.slices.map((slice) => {
                   const pct =
                     analytics.totalMonths > 0
                       ? Number(((slice.value / analytics.totalMonths) * 100).toFixed(2))
                       : 0;
+                  const isHidden = Boolean(hiddenSeries[slice.key]);
+                  const visibleIdx = visibleSlices.findIndex((v) => v.key === slice.key);
+
                   return (
-                    <div
-                      key={slice.name}
-                      onMouseEnter={() => setHoveredIdx(idx)}
+                    <button
+                      type="button"
+                      key={slice.key}
+                      onClick={() => toggleSeries(slice.key)}
+                      onMouseEnter={() => {
+                        if (!isHidden && visibleIdx >= 0) setHoveredIdx(visibleIdx);
+                      }}
                       onMouseLeave={() => setHoveredIdx(null)}
-                      className="py-2.5 flex items-center justify-between gap-3 cursor-default"
+                      className={`w-full min-h-[44px] py-2.5 flex items-center justify-between gap-3 text-left transition-opacity cursor-pointer hover:bg-[#1F232C]/50 px-2 rounded-lg ${
+                        isHidden ? 'opacity-40' : 'opacity-100'
+                      }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
@@ -217,53 +243,52 @@ export const MemberAnalyticsChart: React.FC<MemberAnalyticsChartProps> = memo(
                           style={{ backgroundColor: slice.color }}
                         />
                         <div className="min-w-0">
-                          <span className="font-semibold text-[#0F1B2E] dark:text-[#F3F6FC] block truncate">
+                          <span className="font-semibold text-[#EDEFF3] block truncate">
                             {slice.name}
                           </span>
-                          <span className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] block truncate">
+                          <span className="text-xs text-[#9AA4B2] block truncate">
                             {slice.description}
                           </span>
                         </div>
                       </div>
 
                       <div className="text-right font-mono tabular-nums shrink-0">
-                        <span className="font-bold text-[#0F1B2E] dark:text-white">
+                        <span className="font-bold text-[#EDEFF3]">
                           {slice.value} {slice.value === 1 ? 'month' : 'months'}
                         </span>
-                        <span className="block text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+                        <span className="block text-xs text-[#9AA4B2]">
                           {pct}%
                         </span>
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
 
-              {/* Compact 4-Stat Strip (Zero Card-in-Card Nesting) */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-[#DFE6F0] dark:border-[#233452] text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-[#2A2F3A] text-xs">
                 <div>
-                  <span className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  <span className="text-xs text-[#9AA4B2] block">
                     Principal Paid
                   </span>
-                  <span className="font-mono font-bold text-[#0369A1] dark:text-[#38BDF8] tabular-nums mt-0.5 block">
+                  <span className="font-mono font-bold text-[#3DD6C6] tabular-nums mt-0.5 block">
                     {formatBDT(summary.totalPaid)}
                   </span>
                   {summary.totalFinePaid > 0 && (
-                    <span className="text-[10px] font-mono text-[#92600A] dark:text-[#F0C56E] block tabular-nums">
+                    <span className="text-xs font-mono text-[#D6AC62] block tabular-nums">
                       +{formatBDT(summary.totalFinePaid)} fine → pool
                     </span>
                   )}
                 </div>
 
                 <div>
-                  <span className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  <span className="text-xs text-[#9AA4B2] block">
                     Outstanding Due
                   </span>
                   <span
                     className={`font-mono font-bold tabular-nums mt-0.5 block ${
                       summary.totalOutstanding > 0
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : 'text-[#0F1B2E] dark:text-slate-200'
+                        ? 'text-[#F06A6A]'
+                        : 'text-[#EDEFF3]'
                     }`}
                   >
                     {formatBDT(summary.totalOutstanding)}
@@ -271,19 +296,19 @@ export const MemberAnalyticsChart: React.FC<MemberAnalyticsChartProps> = memo(
                 </div>
 
                 <div>
-                  <span className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  <span className="text-xs text-[#9AA4B2] block">
                     Paid / Unpaid
                   </span>
-                  <span className="font-mono font-bold text-[#0F1B2E] dark:text-[#F3F6FC] tabular-nums mt-0.5 block">
+                  <span className="font-mono font-bold text-[#EDEFF3] tabular-nums mt-0.5 block">
                     {analytics.paidMonths} / {analytics.totalUnpaidCombined} mos
                   </span>
                 </div>
 
                 <div>
-                  <span className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] block">
+                  <span className="text-xs text-[#9AA4B2] block">
                     Completion
                   </span>
-                  <span className="font-mono font-bold text-[#1D4ED8] dark:text-[#60A5FA] tabular-nums mt-0.5 block">
+                  <span className="font-mono font-bold text-[#5B8DEF] tabular-nums mt-0.5 block">
                     {analytics.completionLabel}
                   </span>
                 </div>
@@ -291,7 +316,7 @@ export const MemberAnalyticsChart: React.FC<MemberAnalyticsChartProps> = memo(
             </div>
           </div>
         )}
-      </section>
+      </ChartFrame>
     );
   }
 );

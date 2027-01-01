@@ -14,10 +14,10 @@ The application features a cohesive **Sovereign Sapphire (`#1D4ED8`) & Burnished
 Accessible without authentication:
 - **`/` (Home)**: Hero banner with official club crest, welcome introduction in English and Bangla, **2-day Asia/Dhaka Birthday Celebration Card** (automatically visible from 2 days before through the birthday date, auto-hiding afterward, showing Month + Day only), executive committee showcase, and aggregate public treasury highlights.
 - **`/about` (About Club)**: History since 2017, foundational pact, mission and vision, and community welfare drives.
-- **`/members` & `/members/:memberKey` (Public Member Directory & QR Digital Profile)**:
+- **`/members` & `/members/:memberKey` (Public Member Directory & Digital Profile)**:
   - **Strict Privacy Rules**: Public views and `public_members` database view expose **only** Member Code (`BND-001`), Full Name, Public Designation, Blood Group, Status, and Profile Picture.
   - **Never Exposes**: Father's name (`father_name`), share count / monthly contribution fee (`shares_count`, `monthly_contribution`), Date of Birth (`date_of_birth`), birth year, phone numbers, join dates, authentication IDs, or private payment ledgers.
-  - Features: Search by name/code, Blood Group filter, alphabetical/code sorting, lazy-loaded avatars with fallbacks, and **Hover/Tap QR Verification Code** linking directly to the member's scannable public card (`/members/:memberKey`).
+  - Features: Search by name/code, Blood Group filter, alphabetical/code sorting, lazy-loaded avatars with fallbacks, and shareable digital member profile cards (`/members/:memberKey`).
 - **`/login` (Member Login)**: Secure email/password authentication, domain-aware password reset (`https://bondon2017.netlify.app/`), and demo/test login support.
 
 ### 2. Private Member Portal (`/member/*`)
@@ -54,7 +54,7 @@ Authenticated Administrators have full operational, financial, and member manage
 
 ## 🛠 Technology Stack
 
-- **Frontend**: React 19, Vite, TypeScript, Tailwind CSS v4, React Router 7, Lucide Icons, Recharts, Motion (`motion/react`), Lottie (`lottie-react`), QRCode (`qrcode`).
+- **Frontend**: React 19, Vite, TypeScript, Tailwind CSS v4, React Router 7, Lucide Icons, Recharts, Motion (`motion/react`), Lottie (`lottie-react`).
 - **Receipts & Reports**: Client-side Canvas 2D **PNG Image Receipt** generator (Bangla/English + club crest) + `jspdf` multi-page **A4 PDF Financial Reports** across all report and treasury views.
 - **Backend & Database**: Supabase PostgreSQL with Row Level Security (RLS) & `SECURITY DEFINER` RPCs.
 - **Authentication & Storage**: Supabase Auth & Supabase Storage (`member-avatars`).

@@ -344,7 +344,7 @@ export const CollectionAreaChart: React.FC<{
               key={opt.id}
               type="button"
               onClick={() => setMode(opt.id)}
-              className={`min-h-[36px] sm:min-h-[28px] px-2.5 rounded-md font-medium transition-colors cursor-pointer whitespace-nowrap ${
+              className={`min-h-[44px] sm:min-h-[28px] px-2.5 rounded-md font-medium transition-colors cursor-pointer whitespace-nowrap ${
                 mode === opt.id
                   ? 'bg-[#1F232C] text-[#EDEFF3]'
                   : 'text-[#9AA4B2] hover:text-[#EDEFF3]'
@@ -500,7 +500,7 @@ export const CollectionAreaChart: React.FC<{
                   stroke="#2A2F3A"
                   fill="#121419"
                   travellerWidth={8}
-                  className="text-[11px]"
+                  className="text-xs"
                 />
               )}
             </ComposedChart>
@@ -988,7 +988,7 @@ export const PaymentChannelsDonut: React.FC<{
               key={opt.id}
               type="button"
               onClick={() => setScope(opt.id)}
-              className={`min-h-[36px] sm:min-h-[28px] px-2.5 rounded-md font-medium transition-colors cursor-pointer ${
+              className={`min-h-[44px] sm:min-h-[28px] px-2.5 rounded-md font-medium transition-colors cursor-pointer ${
                 scope === opt.id ? 'bg-[#1F232C] text-[#EDEFF3]' : 'text-[#9AA4B2] hover:text-[#EDEFF3]'
               }`}
             >
@@ -1122,7 +1122,7 @@ export const RankedMemberBars: React.FC<{
           <button
             type="button"
             onClick={() => setTab('paid')}
-            className={`min-h-[36px] sm:min-h-[28px] px-3 rounded-md font-medium cursor-pointer transition-colors ${
+            className={`min-h-[44px] sm:min-h-[28px] px-3 rounded-md font-medium cursor-pointer transition-colors ${
               tab === 'paid' ? 'bg-[#1F232C] text-[#3DD6C6]' : 'text-[#9AA4B2] hover:text-[#EDEFF3]'
             }`}
           >
@@ -1131,7 +1131,7 @@ export const RankedMemberBars: React.FC<{
           <button
             type="button"
             onClick={() => setTab('due')}
-            className={`min-h-[36px] sm:min-h-[28px] px-3 rounded-md font-medium cursor-pointer transition-colors ${
+            className={`min-h-[44px] sm:min-h-[28px] px-3 rounded-md font-medium cursor-pointer transition-colors ${
               tab === 'due' ? 'bg-[#1F232C] text-[#F06A6A]' : 'text-[#9AA4B2] hover:text-[#EDEFF3]'
             }`}
           >
@@ -1330,7 +1330,7 @@ export const LiveActivityFeed: React.FC<{
                   <span className="text-[13px] font-medium text-[#EDEFF3] truncate">
                     {item.title}
                     {item.isRealtime && (
-                      <span className="ml-1.5 text-[11px] font-medium text-[#3DD6C6]">Live</span>
+                      <span className="ml-1.5 text-xs font-medium text-[#3DD6C6]">Live</span>
                     )}
                   </span>
                   <span className="text-[12px] text-[#9AA4B2] tabular-nums whitespace-nowrap shrink-0">

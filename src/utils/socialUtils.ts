@@ -172,3 +172,24 @@ export function formatFacebookHandle(url?: string | null): string {
     return 'Facebook';
   }
 }
+
+/**
+ * Builds the canonical shareable URL for a member's public profile page.
+ */
+export function getPublicMemberProfileUrl(memberCode: string): string {
+  const path = `/members/${encodeURIComponent(memberCode)}`;
+  if (typeof window === 'undefined' || !window.location?.hostname) {
+    return `https://bondon2017.netlify.app${path}`;
+  }
+  const host = window.location.hostname.toLowerCase();
+  if (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '0.0.0.0' ||
+    host.endsWith('.run.app')
+  ) {
+    return `https://bondon2017.netlify.app${path}`;
+  }
+  return `${window.location.origin}${path}`;
+}
+

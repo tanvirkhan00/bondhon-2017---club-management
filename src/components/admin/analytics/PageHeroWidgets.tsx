@@ -193,7 +193,7 @@ export const ProgressRingHero: React.FC<{
             </svg>
 
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-3 pointer-events-none">
-              <span className="text-[11px] text-[#9AA4B2] leading-tight">{centerLabel}</span>
+              <span className="text-xs text-[#9AA4B2] leading-tight">{centerLabel}</span>
               <AnimatedNumber
                 value={centerValue}
                 formatter={centerFormatter}
@@ -223,7 +223,7 @@ export const ProgressRingHero: React.FC<{
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-[#2A2F3A]/80">
                 {stats.map((st) => (
                   <div key={st.label} className="min-w-0">
-                    <span className="block text-[11px] text-[#9AA4B2] truncate">{st.label}</span>
+                    <span className="block text-xs text-[#9AA4B2] truncate">{st.label}</span>
                     <span
                       className={`block text-[13px] sm:text-[14px] font-semibold tabular-nums truncate ${toneClass(
                         st.tone
@@ -309,9 +309,9 @@ export const MemberMonthHeatmap: React.FC<{
           <div className="min-w-[640px] space-y-2">
             {/* Month Column Headers */}
             <div className="grid grid-cols-[64px_repeat(12,minmax(0,1fr))] gap-1.5 px-0.5">
-              <div className="text-[11px] font-medium text-[#9AA4B2]">Year</div>
+              <div className="text-xs font-medium text-[#9AA4B2]">Year</div>
               {SHORT_MONTHS.map((m) => (
-                <div key={m} className="text-center text-[11px] font-medium text-[#9AA4B2]">
+                <div key={m} className="text-center text-xs font-medium text-[#9AA4B2]">
                   {m}
                 </div>
               ))}
@@ -346,7 +346,7 @@ export const MemberMonthHeatmap: React.FC<{
                             }`
                           : `${mLabel} ${yr} · Not eligible`
                       }
-                      className={`h-9 sm:h-10 rounded-lg border text-[11px] font-semibold transition-all tabular-nums flex flex-col items-center justify-center leading-tight ${
+                      className={`h-9 sm:h-10 rounded-lg border text-xs font-semibold transition-all tabular-nums flex flex-col items-center justify-center leading-tight ${
                         meta.bg
                       } ${
                         interactive
@@ -450,7 +450,7 @@ export const MemberPaymentTimeline: React.FC<{
                       {getMonthName(due.month)} {due.year}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold ${
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold ${
                         isFull
                           ? 'bg-[#3FB984]/12 text-[#3FB984]'
                           : 'bg-[#E5A84B]/12 text-[#E5A84B]'
@@ -459,7 +459,7 @@ export const MemberPaymentTimeline: React.FC<{
                       <CheckCircle2 className="w-3 h-3" />
                       {isFull ? 'Paid' : 'Partial'}
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] text-[#9AA4B2]">
+                    <span className="inline-flex items-center gap-1 text-xs text-[#9AA4B2]">
                       <CreditCard className="w-3 h-3 text-[#5B8DEF]" />
                       {method}
                     </span>
@@ -481,7 +481,7 @@ export const MemberPaymentTimeline: React.FC<{
                     <button
                       type="button"
                       onClick={() => onOpenReceipt(due)}
-                      className="p-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg border border-[#2A2F3A] bg-[#171A21] text-[#9AA4B2] hover:text-[#EDEFF3] hover:bg-[#1F232C] transition-colors cursor-pointer"
+                      className="p-2 min-w-[34px] min-h-[44px] flex items-center justify-center rounded-lg border border-[#2A2F3A] bg-[#171A21] text-[#9AA4B2] hover:text-[#EDEFF3] hover:bg-[#1F232C] transition-colors cursor-pointer"
                       title="Open official receipt"
                     >
                       <Receipt className="w-3.5 h-3.5" />
@@ -490,7 +490,7 @@ export const MemberPaymentTimeline: React.FC<{
                       <button
                         type="button"
                         onClick={() => onEditDue(due)}
-                        className="p-2 min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg border border-[#2A2F3A] bg-[#171A21] text-[#9AA4B2] hover:text-[#5B8DEF] hover:bg-[#1F232C] transition-colors cursor-pointer"
+                        className="p-2 min-w-[34px] min-h-[44px] flex items-center justify-center rounded-lg border border-[#2A2F3A] bg-[#171A21] text-[#9AA4B2] hover:text-[#5B8DEF] hover:bg-[#1F232C] transition-colors cursor-pointer"
                         title="Edit payment entry"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
@@ -708,9 +708,9 @@ export const CollectionCalendarHeatmap: React.FC<{
         <div className="overflow-x-auto pb-1">
           <div className="min-w-[680px] space-y-2">
             <div className="grid grid-cols-[64px_repeat(12,minmax(0,1fr))] gap-1.5 px-0.5">
-              <div className="text-[11px] font-medium text-[#9AA4B2]">Year</div>
+              <div className="text-xs font-medium text-[#9AA4B2]">Year</div>
               {SHORT_MONTHS.map((m) => (
-                <div key={m} className="text-center text-[11px] font-medium text-[#9AA4B2]">
+                <div key={m} className="text-center text-xs font-medium text-[#9AA4B2]">
                   {m}
                 </div>
               ))}
@@ -747,7 +747,7 @@ export const CollectionCalendarHeatmap: React.FC<{
                         isSelected ? 'ring-2 ring-[#D6AC62] border-[#D6AC62]' : ''
                       } ${onSelectPeriod ? 'cursor-pointer hover:-translate-y-0.5' : 'cursor-default'}`}
                     >
-                      <span className="text-[10px] font-semibold">
+                      <span className="text-xs font-semibold">
                         {amt > 0
                           ? amt >= 1000
                             ? `৳${Math.round(amt / 1000)}k`
@@ -755,7 +755,7 @@ export const CollectionCalendarHeatmap: React.FC<{
                           : '—'}
                       </span>
                       {cell && cell.count > 0 && (
-                        <span className="text-[9px] opacity-75">{cell.count}</span>
+                        <span className="text-xs opacity-75">{cell.count}</span>
                       )}
                     </button>
                   );
@@ -924,7 +924,7 @@ export const AuditActivityHeatmap: React.FC<{
               {weeks.map((w, idx) => (
                 <div
                   key={`wk-lbl-${idx}`}
-                  className="text-[11px] font-medium text-[#9AA4B2] truncate"
+                  className="text-xs font-medium text-[#9AA4B2] truncate"
                 >
                   {w.monthLabel}
                 </div>
@@ -937,7 +937,7 @@ export const AuditActivityHeatmap: React.FC<{
                 key={dayName}
                 className="grid grid-cols-[42px_repeat(12,minmax(0,1fr))] gap-1.5 items-center"
               >
-                <div className="text-[11px] font-medium text-[#9AA4B2]">{dayName}</div>
+                <div className="text-xs font-medium text-[#9AA4B2]">{dayName}</div>
                 {weeks.map((w, colIdx) => {
                   const cell = w.days[rowIdx];
                   const isSelected = activeDate === cell.iso;
@@ -957,7 +957,7 @@ export const AuditActivityHeatmap: React.FC<{
                             })`
                           : `${cell.dayLabel} · No events recorded`
                       }
-                      className={`h-7 rounded-md border transition-all flex items-center justify-center text-[11px] font-semibold tabular-nums text-[#EDEFF3] ${cellClass(
+                      className={`h-7 rounded-md border transition-all flex items-center justify-center text-xs font-semibold tabular-nums text-[#EDEFF3] ${cellClass(
                         cell.total,
                         cell.isFuture
                       )} ${

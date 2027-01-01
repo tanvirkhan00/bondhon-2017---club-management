@@ -242,27 +242,27 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
     >
       <div className="space-y-4">
         {/* Live LottieFiles Payment Summary Banner */}
-        <div className="flex items-center gap-3.5 p-3 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452]">
-          <div className="w-14 h-14 rounded-xl bg-white dark:bg-slate-100/95 border border-[#DFE6F0] dark:border-[#223862] flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-2xs">
+        <div className="flex items-center gap-3.5 p-3 rounded-xl bg-[#1F232C] border border-[#2A2F3A]">
+          <div className="w-14 h-14 rounded-xl bg-[#121419] border border-[#2A2F3A] flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-2xs">
             <ModalLottie
               src="/lottie/payment-record.json"
               isSuccess={message?.type === 'success'}
               speed={loading ? 1.4 : 0.95}
-              fallbackIcon={<CreditCard className="w-6 h-6 text-[#1D4ED8]" />}
+              fallbackIcon={<CreditCard className="w-6 h-6 text-[#5B8DEF]" />}
               className="w-full h-full"
             />
           </div>
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#0F1B2E] dark:text-[#F3F6FC] truncate">
+              <span className="text-xs font-bold text-[#EDEFF3] truncate">
                 {selectedMember ? `${selectedMember.full_name} (${selectedMember.member_code})` : 'Select Member'}
               </span>
-              <span className="text-sm font-extrabold font-mono tabular-nums text-[#0369A1] dark:text-[#38BDF8] shrink-0">
+              <span className="text-sm font-extrabold font-mono tabular-nums text-[#3DD6C6] shrink-0">
                 {formatBDT(Number(amountPaid) + Number(finePaid))}
               </span>
             </div>
-            <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] mt-0.5 truncate">
+            <p className="text-xs text-[#9AA4B2] mt-0.5 truncate">
               {getMonthName(month)} {year} · {paymentMethod}
               {Number(finePaid) > 0 ? ` · Incl. ${formatBDT(finePaid)} fine` : ''}
             </p>
@@ -272,7 +272,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
         {existingPaidRecord && !message && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/12 border border-amber-500/35 text-xs text-amber-800 dark:text-amber-300"
+            className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/12 border border-amber-500/35 text-xs text-[#E5A84B]"
           >
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
             <div className="min-w-0">
@@ -300,8 +300,8 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               transition={{ duration: 0.18 }}
               className={`p-3.5 rounded-xl text-xs border space-y-2.5 ${
                 message.type === 'success'
-                  ? 'bg-[#0369A1]/10 text-[#0369A1] dark:text-[#38BDF8] border-[#0369A1]/25 dark:border-[#38BDF8]/35'
-                  : 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/40'
+                  ? 'bg-[#3DD6C6]/10 text-[#3DD6C6] border-[#3DD6C6]/25 border-[#3DD6C6]/35'
+                  : 'bg-[#F06A6A]/10 text-[#F06A6A] border-[#F06A6A]/30'
               }`}
             >
               <div className="flex items-center gap-2.5">
@@ -321,12 +321,12 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               {message.type === 'success' &&
                 savedDue &&
                 Number(savedDue.amount_paid || 0) + Number(savedDue.fine_paid || 0) > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#38BDF8]/25">
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#3DD6C6]/25">
                     <button
                       type="button"
                       onClick={handleInstantDownloadReceiptImage}
                       disabled={downloadingImage}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg shadow-xs cursor-pointer transition-colors disabled:opacity-60 whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] rounded-lg shadow-xs cursor-pointer transition-colors disabled:opacity-60 whitespace-nowrap"
                     >
                       <ImageDown className="w-3.5 h-3.5" />
                       <span>
@@ -336,9 +336,9 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setReceiptModalOpen(true)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white/80 dark:bg-[#111B2E] hover:bg-white dark:hover:bg-[#18294A] border border-[#DFE6F0] dark:border-[#233452] rounded-lg cursor-pointer transition-colors whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#EDEFF3] bg-[#171A21] hover:bg-[#171A21] hover:bg-[#1F232C] border border-[#2A2F3A] rounded-lg cursor-pointer transition-colors whitespace-nowrap"
                     >
-                      <Receipt className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                      <Receipt className="w-3.5 h-3.5 text-[#5B8DEF]" />
                       <span>Preview / Print</span>
                     </button>
                   </div>
@@ -350,33 +350,33 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           {/* Member Selection */}
           <div>
-            <label className="font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5 flex items-center gap-1.5">
-              <User className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+            <label className="font-semibold text-[#EDEFF3] mb-1.5 flex items-center gap-1.5">
+              <User className="w-3.5 h-3.5 text-[#5B8DEF]" />
               <span>Member</span>
             </label>
             <select
               required
               value={memberId}
               onChange={(e) => setMemberId(e.target.value)}
-              className="w-full px-3 py-2.5 text-xs sm:text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] text-[#0F1B2E] dark:text-[#F3F6FC] cursor-pointer"
+              className="w-full px-3 py-2.5 text-xs sm:text-sm bg-[#1F232C] border border-[#2A2F3A] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF] text-[#EDEFF3] cursor-pointer"
             >
               {members.map((m) => (
                 <option
                   key={m.id}
                   value={m.id}
-                  className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-[#F3F6FC]"
+                  className="bg-[#171A21] text-[#EDEFF3]"
                 >
                   {m.member_code} - {m.full_name} ({m.shares_count > 1 ? `${m.shares_count} shares · ` : ''}৳{m.monthly_contribution}/mo)
                 </option>
               ))}
             </select>
             {selectedMember && (
-              <div className="mt-1.5 px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[11px] text-[#4E5E78] dark:text-[#9BB0CD] flex flex-wrap justify-between gap-2">
+              <div className="mt-1.5 px-3 py-2 bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-xs text-[#9AA4B2] flex flex-wrap justify-between gap-2">
                 <span>
-                  Father: <strong className="text-[#0F1B2E] dark:text-slate-200">{selectedMember.father_name || '—'}</strong>
+                  Father: <strong className="text-[#EDEFF3]">{selectedMember.father_name || '—'}</strong>
                 </span>
                 <span className="tabular-nums">
-                  Shares: <strong className="text-[#0F1B2E] dark:text-slate-200">{selectedMember.shares_count} ({formatBDT(selectedMember.monthly_contribution)}/mo)</strong>
+                  Shares: <strong className="text-[#EDEFF3]">{selectedMember.shares_count} ({formatBDT(selectedMember.monthly_contribution)}/mo)</strong>
                 </span>
               </div>
             )}
@@ -386,8 +386,8 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           <div className="space-y-2">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                <label className="font-semibold text-[#EDEFF3] mb-1.5 flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-[#5B8DEF]" />
                   <span>Billing Month</span>
                 </label>
                 <select
@@ -396,13 +396,13 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                     setAutoSyncMonth(false);
                     setMonth(Number(e.target.value));
                   }}
-                  className="w-full px-3 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs sm:text-sm font-medium text-[#0F1B2E] dark:text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
+                  className="w-full px-3 py-2.5 bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-xs sm:text-sm font-medium text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF] cursor-pointer"
                 >
                   {MONTH_NAMES.map((name, idx) => (
                     <option
                       key={idx + 1}
                       value={idx + 1}
-                      className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-[#F3F6FC]"
+                      className="bg-[#171A21] text-[#EDEFF3]"
                     >
                       {idx + 1}. {name}
                     </option>
@@ -411,7 +411,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
+                <label className="block font-semibold text-[#EDEFF3] mb-1.5">
                   Fiscal Year
                 </label>
                 <select
@@ -420,13 +420,13 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                     setAutoSyncMonth(false);
                     setYear(Number(e.target.value));
                   }}
-                  className="w-full px-3 py-2.5 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs sm:text-sm font-medium font-mono tabular-nums text-[#0F1B2E] dark:text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
+                  className="w-full px-3 py-2.5 bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-xs sm:text-sm font-medium font-mono tabular-nums text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF] cursor-pointer"
                 >
                   {FISCAL_YEARS.map((yr) => (
                     <option
                       key={yr}
                       value={yr}
-                      className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-[#F3F6FC]"
+                      className="bg-[#171A21] text-[#EDEFF3]"
                     >
                       {yr}
                     </option>
@@ -435,26 +435,26 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-col gap-1 p-3 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-[11px]">
-              <label className="flex items-center gap-2 font-medium text-[#0F1B2E] dark:text-slate-200 cursor-pointer">
+            <div className="flex flex-col gap-1 p-3 rounded-xl bg-[#1F232C] border border-[#2A2F3A] text-xs">
+              <label className="flex items-center gap-2 font-medium text-[#EDEFF3] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={autoSyncMonth}
                   onChange={(e) => handleToggleAutoSync(e.target.checked)}
-                  className="rounded border-[#DFE6F0] text-[#1D4ED8] focus:ring-[#1D4ED8]"
+                  className="rounded border-[#2A2F3A] text-[#5B8DEF] focus:ring-[#5B8DEF]"
                 />
                 <span>Auto-map payment date to prior billing month</span>
               </label>
-              <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] pl-5">
-                <span className="text-[#4E5E78] dark:text-[#9BB0CD]">
-                  Due deadline: <strong className="text-[#0F1B2E] dark:text-slate-200">{deadlineDay} {getMonthName(deadlineMonth)} {deadlineYear}</strong>
+              <div className="flex flex-wrap items-center justify-between gap-1 text-xs pl-5">
+                <span className="text-[#9AA4B2]">
+                  Due deadline: <strong className="text-[#EDEFF3]">{deadlineDay} {getMonthName(deadlineMonth)} {deadlineYear}</strong>
                 </span>
                 {isPaidDateLate ? (
-                  <span className="font-bold text-[#92600A] dark:text-[#F0C56E]">
+                  <span className="font-bold text-[#D6AC62]">
                     Past deadline (Late fine applies)
                   </span>
                 ) : (
-                  <span className="font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                  <span className="font-bold text-[#3DD6C6]">
                     On time (No fine)
                   </span>
                 )}
@@ -465,7 +465,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           {/* Amounts: Due & Paid */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
+              <label className="block font-semibold text-[#EDEFF3] mb-1.5">
                 Principal Due (৳)
               </label>
               <input
@@ -474,12 +474,12 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 required
                 value={amountDue}
                 onChange={(e) => setAmountDue(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono tabular-nums text-sm text-[#0F1B2E] dark:text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                className="w-full px-3 py-2 bg-[#1F232C] border border-[#2A2F3A] rounded-xl font-mono tabular-nums text-sm text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
+              <label className="block font-semibold text-[#EDEFF3] mb-1.5">
                 Principal Paid (৳)
               </label>
               <input
@@ -488,7 +488,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 required
                 value={amountPaid}
                 onChange={(e) => setAmountPaid(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono tabular-nums text-sm font-bold text-[#0369A1] dark:text-[#38BDF8] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                className="w-full px-3 py-2 bg-[#1F232C] border border-[#2A2F3A] rounded-xl font-mono tabular-nums text-sm font-bold text-[#3DD6C6] text-[#3DD6C6] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
               />
             </div>
           </div>
@@ -498,40 +498,40 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
             <button
               type="button"
               onClick={() => setAmountPaid(amountDue)}
-              className="flex-1 min-w-[140px] min-h-[38px] py-1.5 px-2.5 text-xs font-semibold rounded-lg bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#7EB6FF] hover:bg-[#1D4ED8]/15 border border-[#1D4ED8]/25 dark:border-[#60A5FA]/35 transition-colors cursor-pointer whitespace-nowrap"
+              className="flex-1 min-w-[140px] min-h-[44px] py-1.5 px-2.5 text-xs font-semibold rounded-lg bg-[#5B8DEF]/10 text-[#5B8DEF] text-[#5B8DEF] hover:bg-[#5B8DEF]/15 border border-[#5B8DEF]/25 border-[#5B8DEF]/35 transition-colors cursor-pointer whitespace-nowrap"
             >
               Full Principal (৳{amountDue})
             </button>
             <button
               type="button"
               onClick={() => setAmountPaid(500)}
-              className="min-h-[38px] py-1.5 px-3 text-xs font-semibold rounded-lg bg-[#EFF3F9] dark:bg-[#17243C] text-[#0F1B2E] dark:text-slate-200 border border-[#DFE6F0] dark:border-[#233452] hover:bg-slate-200/70 dark:hover:bg-[#18294A] transition-colors cursor-pointer"
+              className="min-h-[44px] py-1.5 px-3 text-xs font-semibold rounded-lg bg-[#1F232C] text-[#EDEFF3] border border-[#2A2F3A] hover:bg-[#2A2F3A]/70 hover:bg-[#1F232C] transition-colors cursor-pointer"
             >
               ৳500
             </button>
             <button
               type="button"
               onClick={() => setAmountPaid(0)}
-              className="min-h-[38px] py-1.5 px-3 text-xs font-semibold rounded-lg bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-[#9BB0CD] border border-[#DFE6F0] dark:border-[#233452] hover:bg-slate-200/70 dark:hover:bg-[#18294A] transition-colors cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] py-1.5 px-3 text-xs font-semibold rounded-lg bg-[#1F232C] text-[#9AA4B2] border border-[#2A2F3A] hover:bg-[#2A2F3A]/70 hover:bg-[#1F232C] transition-colors cursor-pointer whitespace-nowrap"
             >
               ৳0 (Unpaid)
             </button>
           </div>
 
           {/* Late Fine Section (12th of next month rule: 50 BDT per share) */}
-          <div className="p-3.5 rounded-xl bg-[#D6AC62]/10 dark:bg-[#D6AC62]/10 border border-[#D6AC62]/30 space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#92600A] dark:text-[#F0C56E]">
+          <div className="p-3.5 rounded-xl bg-[#D6AC62]/10 border border-[#D6AC62]/30 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#D6AC62]">
               <span className="flex items-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5" />
                 <span>Late Fine (৳50/share after {deadlineDay} {getMonthName(deadlineMonth)})</span>
               </span>
-              <span className="font-mono tabular-nums font-bold text-[#0F1B2E] dark:text-[#F3F6FC]">
+              <span className="font-mono tabular-nums font-bold text-[#EDEFF3]">
                 Total: {formatBDT(Number(amountPaid) + Number(finePaid))}
               </span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-medium text-[#4E5E78] dark:text-[#9BB0CD] mb-1">
+                <label className="block text-xs font-medium text-[#9AA4B2] mb-1">
                   Fine Due (৳)
                 </label>
                 <input
@@ -539,11 +539,11 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                   min={0}
                   value={fineDue}
                   onChange={(e) => setFineDue(Number(e.target.value))}
-                  className="w-full px-2.5 py-1.5 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-lg font-mono tabular-nums text-xs text-[#0F1B2E] dark:text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#D6AC62]"
+                  className="w-full px-2.5 py-1.5 bg-[#171A21] border border-[#2A2F3A] rounded-lg font-mono tabular-nums text-xs text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#D6AC62]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-[#4E5E78] dark:text-[#9BB0CD] mb-1">
+                <label className="block text-xs font-medium text-[#9AA4B2] mb-1">
                   Fine Paid (৳)
                 </label>
                 <input
@@ -551,7 +551,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                   min={0}
                   value={finePaid}
                   onChange={(e) => setFinePaid(Number(e.target.value))}
-                  className="w-full px-2.5 py-1.5 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-lg font-mono tabular-nums text-xs font-bold text-[#0369A1] dark:text-[#38BDF8] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                  className="w-full px-2.5 py-1.5 bg-[#171A21] border border-[#2A2F3A] rounded-lg font-mono tabular-nums text-xs font-bold text-[#3DD6C6] text-[#3DD6C6] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                 />
               </div>
             </div>
@@ -560,7 +560,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           {/* Payment Date & Method */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
+              <label className="block font-semibold text-[#EDEFF3] mb-1.5">
                 Payment Date
               </label>
               <input
@@ -568,31 +568,31 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 required
                 value={paidDate}
                 onChange={(e) => handlePaidDateChange(e.target.value)}
-                className="w-full px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-xs text-[#0F1B2E] dark:text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                className="w-full px-3 py-2 bg-[#1F232C] border border-[#2A2F3A] rounded-xl font-mono text-xs text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
+              <label className="block font-semibold text-[#EDEFF3] mb-1.5">
                 Method
               </label>
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
+                className="w-full px-3 py-2 bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-xs text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF] cursor-pointer"
               >
-                <option value="Cash" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-[#F3F6FC]">Cash</option>
-                <option value="bKash" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-[#F3F6FC]">bKash</option>
-                <option value="Nagad" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-[#F3F6FC]">Nagad</option>
-                <option value="Rocket" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-[#F3F6FC]">Rocket</option>
-                <option value="Bank Transfer" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-[#F3F6FC]">Bank Transfer</option>
+                <option value="Cash" className="bg-[#171A21] text-[#EDEFF3]">Cash</option>
+                <option value="bKash" className="bg-[#171A21] text-[#EDEFF3]">bKash</option>
+                <option value="Nagad" className="bg-[#171A21] text-[#EDEFF3]">Nagad</option>
+                <option value="Rocket" className="bg-[#171A21] text-[#EDEFF3]">Rocket</option>
+                <option value="Bank Transfer" className="bg-[#171A21] text-[#EDEFF3]">Bank Transfer</option>
               </select>
             </div>
           </div>
 
           {/* Note */}
           <div>
-            <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
+            <label className="block font-semibold text-[#EDEFF3] mb-1.5">
               Notes / Reference
             </label>
             <input
@@ -600,7 +600,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
               placeholder="Receipt or bKash / Nagad / Rocket TrxID (optional)"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+              className="w-full px-3 py-2 bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-xs text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
             />
           </div>
 
@@ -621,7 +621,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           />
 
           {/* Action buttons */}
-          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-[#DFE6F0] dark:border-[#233452]">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-[#2A2F3A]">
             {message?.type === 'success' ? (
               <>
                 {savedDue && (Number(savedDue.amount_paid || 0) + Number(savedDue.fine_paid || 0) > 0) && (
@@ -629,7 +629,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                     type="button"
                     onClick={handleInstantDownloadReceiptImage}
                     disabled={downloadingImage}
-                    className="px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                    className="px-4 py-2 text-xs font-bold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
                   >
                     <ImageDown className="w-3.5 h-3.5" />
                     <span>{downloadingImage ? 'Saving Image...' : 'Download Receipt Image'}</span>
@@ -638,7 +638,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 <button
                   type="button"
                   onClick={handleRecordAnother}
-                  className="px-3.5 py-2 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] bg-[#1D4ED8]/10 hover:bg-[#1D4ED8]/15 border border-[#1D4ED8]/25 dark:border-[#60A5FA]/35 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-2 text-xs font-semibold text-[#5B8DEF] text-[#5B8DEF] bg-[#5B8DEF]/10 hover:bg-[#5B8DEF]/15 border border-[#5B8DEF]/25 border-[#5B8DEF]/35 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <PlusCircle className="w-3.5 h-3.5" />
                   <span>Record Another</span>
@@ -646,7 +646,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 text-xs font-semibold text-[#4E5E78] dark:text-slate-300 bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-slate-200/80 dark:hover:bg-[#18294A] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-4 py-2 text-xs font-semibold text-[#9AA4B2] bg-[#1F232C] hover:bg-[#2A2F3A]/80 hover:bg-[#1F232C] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Done
                 </button>
@@ -656,14 +656,14 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2 text-xs font-semibold text-[#4E5E78] dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-[#17243C] rounded-xl transition-colors cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-[#9AA4B2] hover:bg-[#1F232C] hover:bg-[#1F232C] rounded-xl transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-5 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl shadow-xs disabled:opacity-60 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-5 py-2 text-xs font-bold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] rounded-xl shadow-xs disabled:opacity-60 flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   {loading ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

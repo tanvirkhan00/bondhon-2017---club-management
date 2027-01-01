@@ -60,19 +60,19 @@ export const BirthdayCelebrationCard: React.FC = () => {
 
         <div className="relative p-4 sm:p-8 lg:p-10">
           {/* Editorial Section Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-6 border-b border-[#EAE2D3] dark:border-[#233452]">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-6 border-b border-[#EAE2D3] dark:border-[#2A2F3A]">
             <div className="space-y-1">
               <p className="text-xs font-mono font-semibold text-[#9A6B16] dark:text-[#F0C56E] tracking-wide">
                 Bondhon 2017 Celebration · বন্ধুত্বের শুভেচ্ছা
               </p>
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F1B33] dark:text-white [text-wrap:balance]">
+              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#EDEFF3] [text-wrap:balance]">
                 {hasBirthdayToday
                   ? 'Celebrating Today With Bondhon 2017'
                   : 'Upcoming Club Birthday Celebration'}
               </h2>
             </div>
 
-            <span className="text-xs font-mono text-[#4E5E78] dark:text-[#9BB0CD] tabular-nums">
+            <span className="text-xs font-mono text-[#9AA4B2] tabular-nums">
               Bangladesh Standard Time (BST)
             </span>
           </div>
@@ -108,20 +108,20 @@ export const BirthdayCelebrationCard: React.FC = () => {
                         {timingLabel}
                       </span>
                       <span className="text-[#CBD5E1] dark:text-white/25" aria-hidden="true">/</span>
-                      <span className="font-semibold text-[#1D4ED8] dark:text-[#60A5FA] tabular-nums">
+                      <span className="font-semibold text-[#5B8DEF] tabular-nums">
                         {dateLabel}
                       </span>
                       <span className="text-[#CBD5E1] dark:text-white/25" aria-hidden="true">/</span>
-                      <span className="text-[#4E5E78] dark:text-[#9BB0CD]">{person.member_code}</span>
+                      <span className="text-[#9AA4B2]">{person.member_code}</span>
                     </div>
 
                     <div className="space-y-2">
-                      <h3 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#0F1B33] dark:text-white leading-[1.12] [text-wrap:balance]">
+                      <h3 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#EDEFF3] leading-[1.12] [text-wrap:balance]">
                         {isToday
                           ? `Happy Birthday, ${person.full_name}`
                           : `Early Wishes for ${person.full_name}`}
                       </h3>
-                      <p className="text-sm sm:text-base font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+                      <p className="text-sm sm:text-base font-semibold text-[#5B8DEF]">
                         {person.designation || 'Member'}
                       </p>
                     </div>
@@ -137,14 +137,14 @@ export const BirthdayCelebrationCard: React.FC = () => {
                     <div className="pt-1 flex flex-wrap items-center gap-4">
                       <Link
                         to={`/members/${encodeURIComponent(person.member_code)}`}
-                        className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2.5 rounded-xl bg-[#0F1B33] hover:bg-[#18294A] dark:bg-[#D6AC62] dark:hover:bg-[#E2BA72] text-white dark:text-[#0F1B33] text-xs font-bold shadow-xs transition-colors whitespace-nowrap"
+                        className="inline-flex items-center gap-2 min-h-[42px] px-5 py-2.5 rounded-xl bg-[#0F1B33] hover:bg-[#1F232C] dark:bg-[#D6AC62] dark:hover:bg-[#E2BA72] text-white dark:text-[#0F1B33] text-xs font-bold shadow-xs transition-colors whitespace-nowrap"
                       >
                         <span>View Member Profile</span>
                         <ArrowUpRight className="w-4 h-4" />
                       </Link>
                       <Link
                         to="/members"
-                        className="text-xs font-semibold text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#1D4ED8] dark:hover:text-white transition-colors whitespace-nowrap"
+                        className="text-xs font-semibold text-[#9AA4B2] hover:text-[#1D4ED8] dark:hover:text-white transition-colors whitespace-nowrap"
                       >
                         Browse All Members
                       </Link>
@@ -155,7 +155,7 @@ export const BirthdayCelebrationCard: React.FC = () => {
                   <div className="lg:col-span-5 flex items-center justify-center lg:justify-end">
                     <div className="flex flex-wrap xs:flex-nowrap items-end justify-center gap-4 sm:gap-6">
                       {/* Large 4:5 Portrait */}
-                      <div className="relative w-36 h-44 sm:w-52 sm:h-64 rounded-2xl overflow-hidden ring-1 ring-[#D6AC62]/60 shadow-[0_22px_45px_-16px_rgba(15,27,51,0.28)] bg-[#EFF3F9] dark:bg-[#17243C] shrink-0">
+                      <div className="relative w-36 h-44 sm:w-52 sm:h-64 rounded-2xl overflow-hidden ring-1 ring-[#D6AC62]/60 shadow-[0_22px_45px_-16px_rgba(15,27,51,0.28)] bg-[#1F232C] shrink-0">
                         <img
                           src={resolvedAvatar}
                           alt={person.full_name}
@@ -169,10 +169,10 @@ export const BirthdayCelebrationCard: React.FC = () => {
                         />
                         <div
                           aria-hidden="true"
-                          className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#09101D]/80 via-[#09101D]/30 to-transparent"
+                          className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0E1014]/80 via-[#0E1014]/30 to-transparent"
                         />
                         <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between text-white">
-                          <span className="text-[11px] font-mono font-semibold text-[#F0C56E] tabular-nums">
+                          <span className="text-xs font-mono font-semibold text-[#F0C56E] tabular-nums">
                             {isToday ? 'Today' : `In ${person.days_until}d`}
                           </span>
                           <Cake className="w-4 h-4 text-[#F0C56E]" />
@@ -180,14 +180,14 @@ export const BirthdayCelebrationCard: React.FC = () => {
                       </div>
 
                       {/* Unboxed Vertical Date Column */}
-                      <div className="pb-2 pl-5 border-l border-[#E6DAC2] dark:border-[#233452] space-y-1">
+                      <div className="pb-2 pl-5 border-l border-[#E6DAC2] dark:border-[#2A2F3A] space-y-1">
                         <span className="text-xs font-mono font-bold tracking-widest text-[#9A6B16] dark:text-[#F0C56E] block">
                           {shortMonth}
                         </span>
-                        <span className="text-4xl sm:text-5xl font-extrabold font-mono tabular-nums text-[#0F1B33] dark:text-white leading-none block">
+                        <span className="text-4xl sm:text-5xl font-extrabold font-mono tabular-nums text-[#EDEFF3] leading-none block">
                           {dayDigits}
                         </span>
-                        <span className="text-[11px] font-mono text-[#4E5E78] dark:text-[#9BB0CD] block pt-1">
+                        <span className="text-xs font-mono text-[#9AA4B2] block pt-1">
                           {isToday ? 'Birthday' : 'Upcoming'}
                         </span>
                       </div>
@@ -202,7 +202,7 @@ export const BirthdayCelebrationCard: React.FC = () => {
                 celebrations.length === 2
                   ? 'grid-cols-1 md:grid-cols-2 md:divide-x'
                   : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 lg:divide-x'
-              } divide-y md:divide-y-0 divide-[#EAE2D3] dark:divide-[#233452]`}
+              } divide-y md:divide-y-0 divide-[#EAE2D3] dark:divide-[#2A2F3A]`}
             >
               {celebrations.map((person, idx) => {
                 const isToday = person.days_until === 0;
@@ -231,7 +231,7 @@ export const BirthdayCelebrationCard: React.FC = () => {
                       idx > 0 ? 'pt-6 md:pt-1 md:pl-6' : ''
                     } md:pr-6 transition-opacity`}
                   >
-                    <div className="relative w-20 h-24 sm:w-22 sm:h-26 rounded-2xl overflow-hidden ring-1 ring-[#D6AC62]/65 bg-[#EFF3F9] dark:bg-[#17243C] shrink-0 shadow-sm">
+                    <div className="relative w-20 h-24 sm:w-22 sm:h-26 rounded-2xl overflow-hidden ring-1 ring-[#D6AC62]/65 bg-[#1F232C] shrink-0 shadow-sm">
                       <img
                         src={resolvedAvatar}
                         alt={person.full_name}
@@ -246,25 +246,25 @@ export const BirthdayCelebrationCard: React.FC = () => {
                     </div>
 
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-mono">
+                      <div className="flex flex-wrap items-center gap-x-2 text-xs font-mono">
                         <span className="font-bold text-[#9A6B16] dark:text-[#F0C56E]">
                           {timingLabel}
                         </span>
                         <span className="text-[#CBD5E1] dark:text-white/25" aria-hidden="true">·</span>
-                        <span className="font-semibold text-[#1D4ED8] dark:text-[#60A5FA] tabular-nums">
+                        <span className="font-semibold text-[#5B8DEF] tabular-nums">
                           {dateLabel}
                         </span>
                       </div>
 
-                      <h3 className="text-lg font-extrabold text-[#0F1B33] dark:text-white truncate group-hover:text-[#1D4ED8] dark:group-hover:text-[#F0C56E] transition-colors">
+                      <h3 className="text-lg font-extrabold text-[#EDEFF3] truncate group-hover:text-[#1D4ED8] dark:group-hover:text-[#F0C56E] transition-colors">
                         {person.full_name}
                       </h3>
 
-                      <p className="text-xs text-[#4E5E78] dark:text-[#9BB0CD] truncate">
+                      <p className="text-xs text-[#9AA4B2] truncate">
                         {person.member_code} · {person.designation || 'Member'}
                       </p>
 
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] pt-1">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#5B8DEF] pt-1">
                         <span>View Profile</span>
                         <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                       </span>

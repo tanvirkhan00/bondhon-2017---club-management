@@ -38,22 +38,22 @@ const BANK_TYPE_LABELS: Record<BankEntryType, { label: string; isCredit: boolean
   deposit: {
     label: 'Cash Deposit',
     isCredit: true,
-    badge: 'bg-[#1D4ED8]/12 text-[#1D4ED8] dark:text-[#60A5FA] border-[#1D4ED8]/30 dark:border-[#60A5FA]/35',
+    badge: 'bg-[#5B8DEF]/12 text-[#5B8DEF] border-[#5B8DEF]/30 border-[#5B8DEF]/35',
   },
   interest: {
     label: 'Bank Interest',
     isCredit: true,
-    badge: 'bg-[#D6AC62]/15 text-[#92600A] dark:text-[#F0C56E] border-[#D6AC62]/35',
+    badge: 'bg-[#D6AC62]/15 text-[#D6AC62] border-[#D6AC62]/35',
   },
   charge: {
     label: 'Bank Charge / Fee',
     isCredit: false,
-    badge: 'bg-rose-500/12 text-rose-700 dark:text-rose-400 border-rose-500/30',
+    badge: 'bg-rose-500/12 text-[#F06A6A] border-rose-500/30',
   },
   withdrawal: {
     label: 'Withdrawal',
     isCredit: false,
-    badge: 'bg-sky-500/12 text-sky-700 dark:text-sky-400 border-sky-500/30',
+    badge: 'bg-sky-500/12 text-[#3DD6C6] border-sky-500/30',
   },
 };
 
@@ -453,13 +453,13 @@ export const AdminTreasury: React.FC = () => {
   return (
     <PageTransition className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DFE6F0] dark:border-[#233452]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#2A2F3A]">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F1B2E] dark:text-slate-100 flex items-center gap-2.5">
-            <Landmark className="w-6 h-6 text-[#1D4ED8] dark:text-[#60A5FA]" />
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#EDEFF3] flex items-center gap-2.5">
+            <Landmark className="w-6 h-6 text-[#5B8DEF]" />
             <span>Sonali Bank &amp; Club Expense Ledger</span>
           </h1>
-          <p className="text-xs sm:text-sm text-[#4E5E78] dark:text-slate-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-[#9AA4B2] mt-0.5">
             Track Bank Deposits, Interest, Service Charges (SMS/VAT/TDS), and Club Expenses to maintain exact Net Available Balance
           </p>
         </div>
@@ -469,7 +469,7 @@ export const AdminTreasury: React.FC = () => {
             <button
               type="button"
               onClick={() => openBankModal('deposit')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
             >
               <PlusCircle className="w-3.5 h-3.5" />
               <span>+ Bank Transaction</span>
@@ -478,7 +478,7 @@ export const AdminTreasury: React.FC = () => {
             <button
               type="button"
               onClick={() => openExpenseModal()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#92600A] dark:text-[#F0C56E] bg-[#D6AC62]/15 hover:bg-[#D6AC62]/25 border border-[#D6AC62]/35 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#D6AC62] bg-[#D6AC62]/15 hover:bg-[#D6AC62]/25 border border-[#D6AC62]/35 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
             >
               <Wallet className="w-3.5 h-3.5" />
               <span>+ Club Expense</span>
@@ -566,43 +566,43 @@ export const AdminTreasury: React.FC = () => {
         pulseStamp={Math.max(pulsedKeys.bank, pulsedKeys.expenses, pulsedKeys.projects, pulsedKeys.collected)}
         className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 text-xs"
       >
-        <span className="font-bold text-[#0F1B2E] dark:text-[#EDEFF3] uppercase tracking-wider text-[11px] shrink-0">
+        <span className="font-bold text-[#EDEFF3] uppercase tracking-wider text-xs shrink-0">
           Reconciliation Formula
         </span>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono tabular-nums">
-          <span className="text-[#0F1B2E] dark:text-[#EDEFF3]">
+          <span className="text-[#EDEFF3]">
             Collections <strong className="text-[#3DD6C6]">{formatBDT(totalClubCollected)}</strong>
           </span>
           {totalAdmissionFees > 0 && (
             <>
-              <span className="text-[#4E5E78]">+</span>
-              <span className="text-[#0F1B2E] dark:text-[#EDEFF3]">
-                Entry Fees <strong className="text-amber-500 dark:text-[#D6AC62]">{formatBDT(totalAdmissionFees)}</strong>
+              <span className="text-[#9AA4B2]">+</span>
+              <span className="text-[#EDEFF3]">
+                Entry Fees <strong className="text-amber-500 text-[#D6AC62]">{formatBDT(totalAdmissionFees)}</strong>
               </span>
             </>
           )}
-          <span className="text-[#4E5E78]">+</span>
-          <span className="text-[#0F1B2E] dark:text-[#EDEFF3]">
+          <span className="text-[#9AA4B2]">+</span>
+          <span className="text-[#EDEFF3]">
             Interest <strong className="text-[#D6AC62]">{formatBDT(totalBankInterest)}</strong>
           </span>
-          <span className="text-[#4E5E78]">−</span>
-          <span className="text-[#0F1B2E] dark:text-[#EDEFF3]">
-            Fees &amp; Expenses <strong className="text-rose-500 dark:text-[#F06A6A]">{formatBDT(totalBankCharges + totalClubExpenses)}</strong>
+          <span className="text-[#9AA4B2]">−</span>
+          <span className="text-[#EDEFF3]">
+            Fees &amp; Expenses <strong className="text-rose-500 text-[#F06A6A]">{formatBDT(totalBankCharges + totalClubExpenses)}</strong>
           </span>
           {(totalProjectInvested > 0 || totalProjectRevenue > 0) && (
             <>
-              <span className="text-[#4E5E78]">−</span>
-              <span className="text-[#0F1B2E] dark:text-[#EDEFF3]">
+              <span className="text-[#9AA4B2]">−</span>
+              <span className="text-[#EDEFF3]">
                 Projects Cost <strong className="text-[#E5A84B]">{formatBDT(totalProjectInvested)}</strong>
               </span>
-              <span className="text-[#4E5E78]">+</span>
-              <span className="text-[#0F1B2E] dark:text-[#EDEFF3]">
-                Returns <strong className="text-emerald-500 dark:text-[#3FB984]">{formatBDT(totalProjectRevenue)}</strong>
+              <span className="text-[#9AA4B2]">+</span>
+              <span className="text-[#EDEFF3]">
+                Returns <strong className="text-emerald-500 text-[#3FB984]">{formatBDT(totalProjectRevenue)}</strong>
               </span>
             </>
           )}
-          <span className="text-[#4E5E78]">=</span>
-          <span className="font-extrabold text-[#1D4ED8] dark:text-[#3DD6C6] border-l border-[#DFE6F0] dark:border-[#2A2F3A] pl-3">
+          <span className="text-[#9AA4B2]">=</span>
+          <span className="font-extrabold text-[#3DD6C6] border-l border-[#2A2F3A] pl-3">
             Available {formatBDT(netClubAvailableBalance)}
           </span>
         </div>
@@ -623,14 +623,14 @@ export const AdminTreasury: React.FC = () => {
 
       {/* View Switcher & Export */}
       <div className="surface-card p-3.5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl self-start w-full sm:w-auto max-w-full overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 bg-[#1F232C] border border-[#2A2F3A] rounded-xl self-start w-full sm:w-auto max-w-full overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('bank')}
             className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'bank'
-                ? 'bg-[#0F1B33] dark:bg-[#1D4ED8] text-white shadow-2xs'
-                : 'text-[#4E5E78] hover:text-[#0F1B2E] dark:hover:text-white'
+                ? 'bg-[#5B8DEF] text-white shadow-2xs'
+                : 'text-[#9AA4B2] hover:text-[#EDEFF3] hover:text-[#EDEFF3]'
             }`}
           >
             Sonali Bank Account Statement ({bankStatementRows.length})
@@ -640,8 +640,8 @@ export const AdminTreasury: React.FC = () => {
             onClick={() => setActiveTab('club')}
             className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'club'
-                ? 'bg-[#0F1B33] dark:bg-[#1D4ED8] text-white shadow-2xs'
-                : 'text-[#4E5E78] hover:text-[#0F1B2E] dark:hover:text-white'
+                ? 'bg-[#5B8DEF] text-white shadow-2xs'
+                : 'text-[#9AA4B2] hover:text-[#EDEFF3] hover:text-[#EDEFF3]'
             }`}
           >
             Club Cashbook &amp; Expenses ({clubExpenses.length})
@@ -653,25 +653,25 @@ export const AdminTreasury: React.FC = () => {
             <select
               value={bankFilter}
               onChange={(e) => setBankFilter(e.target.value as typeof bankFilter)}
-              className="min-h-[40px] px-3 py-2 text-xs font-semibold bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer flex-1 sm:flex-initial"
+              className="min-h-[44px] px-3 py-2 text-xs font-semibold bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden cursor-pointer flex-1 sm:flex-initial"
             >
-              <option value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Bank Entries</option>
-              <option value="deposit" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Deposits Only (+)</option>
-              <option value="interest" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Bank Interest Only (+)</option>
-              <option value="project_return" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Project Returns (+)</option>
-              <option value="charge" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Bank Charges / VAT / TDS (-)</option>
-              <option value="withdrawal" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Withdrawals (-)</option>
-              <option value="bank_expense" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Expenses Paid via Bank (-)</option>
-              <option value="project_outflow" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Project Investments (-)</option>
+              <option value="all" className="bg-[#171A21] text-[#EDEFF3]">All Bank Entries</option>
+              <option value="deposit" className="bg-[#171A21] text-[#EDEFF3]">Deposits Only (+)</option>
+              <option value="interest" className="bg-[#171A21] text-[#EDEFF3]">Bank Interest Only (+)</option>
+              <option value="project_return" className="bg-[#171A21] text-[#EDEFF3]">Project Returns (+)</option>
+              <option value="charge" className="bg-[#171A21] text-[#EDEFF3]">Bank Charges / VAT / TDS (-)</option>
+              <option value="withdrawal" className="bg-[#171A21] text-[#EDEFF3]">Withdrawals (-)</option>
+              <option value="bank_expense" className="bg-[#171A21] text-[#EDEFF3]">Expenses Paid via Bank (-)</option>
+              <option value="project_outflow" className="bg-[#171A21] text-[#EDEFF3]">Project Investments (-)</option>
             </select>
           )}
 
           <button
             type="button"
             onClick={activeTab === 'bank' ? handleExportBankStatementPdf : handleExportClubStatementPdf}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-bold text-[#0F1B2E] dark:text-slate-100 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] hover:border-[#1D4ED8] dark:hover:border-[#60A5FA] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 text-xs font-bold text-[#EDEFF3] bg-[#1F232C] border border-[#2A2F3A] hover:border-[#5B8DEF] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+            <Download className="w-3.5 h-3.5 text-[#5B8DEF]" />
             <span>Export PDF</span>
           </button>
         </div>
@@ -680,7 +680,7 @@ export const AdminTreasury: React.FC = () => {
       {(currentBankBalance < 0 || cashInHandBalance < 0 || netClubAvailableBalance < 0) && (
         <div
           role="alert"
-          className="rounded-xl bg-rose-500/12 border border-rose-500/35 px-4 py-3 flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-200"
+          className="rounded-xl bg-rose-500/12 border border-rose-500/35 px-4 py-3 flex items-start gap-2.5 text-xs text-[#F06A6A]"
         >
           <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
           <div>
@@ -697,20 +697,20 @@ export const AdminTreasury: React.FC = () => {
       {/* TAB 1: SONALI BANK STATEMENT */}
       {activeTab === 'bank' && (
         <div className="surface-card rounded-2xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#DFE6F0] dark:border-[#233452] flex flex-wrap items-center justify-between gap-3 bg-[#EFF3F9]/70 dark:bg-[#0F1B33]/40">
+          <div className="px-5 py-4 border-b border-[#2A2F3A] flex flex-wrap items-center justify-between gap-3 bg-[#121419]/40">
             <div>
-              <h2 className="text-sm font-bold text-[#0F1B2E] dark:text-slate-100">
+              <h2 className="text-sm font-bold text-[#EDEFF3]">
                 Bank Account Statement — Sonali Bank PLC (A/C 2102201027292)
               </h2>
-              <p className="text-[11px] text-[#4E5E78] dark:text-slate-400">
+              <p className="text-xs text-[#9AA4B2]">
                 Chronological ledger with running bank cash balance
               </p>
             </div>
             <div className="text-right">
-              <span className="text-[10px] uppercase tracking-wider text-[#4E5E78] dark:text-slate-400 block">
+              <span className="text-xs uppercase tracking-wider text-[#9AA4B2] block">
                 Current Account Cash
               </span>
-              <span className="text-base font-extrabold font-mono text-[#0369A1] dark:text-[#38BDF8] tabular-nums">
+              <span className="text-base font-extrabold font-mono text-[#3DD6C6] tabular-nums">
                 {formatBDT(currentBankBalance)}
               </span>
             </div>
@@ -718,7 +718,7 @@ export const AdminTreasury: React.FC = () => {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-slate-400 border-b border-[#DFE6F0] dark:border-[#233452]">
+              <thead className="bg-[#1F232C] text-[#9AA4B2] border-b border-[#2A2F3A]">
                 <tr>
                   <th className="py-3 px-4 font-semibold">Date</th>
                   <th className="py-3 px-4 font-semibold">Type</th>
@@ -729,10 +729,10 @@ export const AdminTreasury: React.FC = () => {
                   {canEditAdmin && <th className="py-3 px-4 font-semibold text-right">Actions</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DFE6F0] dark:divide-[#233452]">
+              <tbody className="divide-y divide-[#2A2F3A]">
                 {filteredBankRows.length === 0 ? (
                   <tr>
-                    <td colSpan={canEditAdmin ? 7 : 6} className="py-10 text-center text-[#4E5E78] dark:text-slate-400">
+                    <td colSpan={canEditAdmin ? 7 : 6} className="py-10 text-center text-[#9AA4B2]">
                       {canEditAdmin
                         ? 'No Sonali Bank entries match this filter yet. Click "+ Bank Transaction" to add a deposit, charge, interest, or withdrawal.'
                         : 'No Sonali Bank entries match this filter.'}
@@ -743,18 +743,18 @@ export const AdminTreasury: React.FC = () => {
                     const isDeleting = confirmDeleteId === row.id;
                     const badgeClass =
                       row.entryType === 'bank_expense' || row.entryType === 'project_outflow'
-                        ? 'bg-rose-500/12 text-rose-700 dark:text-rose-400 border-rose-500/30'
+                        ? 'bg-rose-500/12 text-[#F06A6A] border-rose-500/30'
                         : row.entryType === 'project_return'
-                        ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
+                        ? 'bg-emerald-500/12 text-[#3FB984] border-emerald-500/30'
                         : BANK_TYPE_LABELS[row.entryType].badge;
 
                     return (
-                      <tr key={row.id} className="hover:bg-[#EFF3F9]/60 dark:hover:bg-[#17243C]/60 transition-colors">
-                        <td className="py-3 px-4 font-mono text-[#0F1B2E] dark:text-slate-200 whitespace-nowrap tabular-nums">
+                      <tr key={row.id} className="hover:bg-[#1F232C]/60 transition-colors">
+                        <td className="py-3 px-4 font-mono text-[#EDEFF3] whitespace-nowrap tabular-nums">
                           {formatDate(row.date)}
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap">
-                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-bold ${badgeClass}`}>
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-bold ${badgeClass}`}>
                             {row.entryType === 'interest' ? (
                               <Percent className="w-3 h-3" />
                             ) : row.signedAmount >= 0 ? (
@@ -765,10 +765,10 @@ export const AdminTreasury: React.FC = () => {
                             <span>{row.label}</span>
                           </span>
                         </td>
-                        <td className="py-3 px-4 font-medium text-[#0F1B2E] dark:text-slate-100 max-w-xs truncate">
+                        <td className="py-3 px-4 font-medium text-[#EDEFF3] max-w-xs truncate">
                           {row.note}
                         </td>
-                        <td className="py-3 px-4 font-mono text-[#4E5E78] dark:text-slate-400 whitespace-nowrap">
+                        <td className="py-3 px-4 font-mono text-[#9AA4B2] whitespace-nowrap">
                           <span>{row.refNo}</span>
                           {row.rawBank?.proof_image_url && (
                             <button
@@ -782,7 +782,7 @@ export const AdminTreasury: React.FC = () => {
                                   }`,
                                 })
                               }
-                              className="mt-1 inline-flex items-center gap-1 text-[11px] font-sans font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline cursor-pointer whitespace-nowrap"
+                              className="mt-1 inline-flex items-center gap-1 text-xs font-sans font-semibold text-[#5B8DEF] hover:underline cursor-pointer whitespace-nowrap"
                               title="View Bank Deposit Slip Image"
                             >
                               <ImageIcon className="w-3 h-3" />
@@ -793,13 +793,13 @@ export const AdminTreasury: React.FC = () => {
                         <td
                           className={`py-3 px-4 text-right font-mono font-bold tabular-nums whitespace-nowrap ${
                             row.signedAmount >= 0
-                              ? 'text-[#0369A1] dark:text-[#38BDF8]'
-                              : 'text-rose-600 dark:text-rose-400'
+                              ? 'text-[#3DD6C6]'
+                              : 'text-[#F06A6A]'
                           }`}
                         >
                           {row.signedAmount >= 0 ? `+${formatBDT(row.signedAmount)}` : `-${formatBDT(Math.abs(row.signedAmount))}`}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono font-semibold text-[#0F1B2E] dark:text-slate-200 tabular-nums whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-mono font-semibold text-[#EDEFF3] tabular-nums whitespace-nowrap">
                           {formatBDT(row.runningBalance)}
                         </td>
                         {canEditAdmin && (
@@ -807,7 +807,7 @@ export const AdminTreasury: React.FC = () => {
                             {row.kind === 'project_entry' ? (
                               <Link
                                 to="/admin/projects"
-                                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] rounded-lg"
+                                className="inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold text-[#5B8DEF] hover:bg-[#1F232C] rounded-lg"
                                 title="Manage in Projects Portal"
                               >
                                 <Briefcase className="w-3 h-3" />
@@ -822,7 +822,7 @@ export const AdminTreasury: React.FC = () => {
                                       ? openBankModal((row.rawBank.entry_type || 'deposit') as BankEntryType, row.rawBank)
                                       : row.rawExpense && openExpenseModal(row.rawExpense)
                                   }
-                                  className="p-1.5 text-[#4E5E78] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
+                                  className="p-1.5 text-[#9AA4B2] hover:text-[#5B8DEF] rounded-lg hover:bg-[#1F232C] cursor-pointer"
                                   title="Edit Entry"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
@@ -839,14 +839,14 @@ export const AdminTreasury: React.FC = () => {
                                         }
                                         setConfirmDeleteId(null);
                                       }}
-                                      className="px-2 py-0.5 bg-rose-600 text-white rounded text-[10px] font-bold cursor-pointer"
+                                      className="px-2 py-0.5 bg-rose-600 text-white rounded text-xs font-bold cursor-pointer"
                                     >
                                       Delete
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => setConfirmDeleteId(null)}
-                                      className="px-1.5 py-0.5 text-[#4E5E78] text-[10px] cursor-pointer"
+                                      className="px-1.5 py-0.5 text-[#9AA4B2] text-xs cursor-pointer"
                                     >
                                       Cancel
                                     </button>
@@ -855,7 +855,7 @@ export const AdminTreasury: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteId(row.id)}
-                                    className="p-1.5 text-[#4E5E78] hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                                    className="p-1.5 text-[#9AA4B2] hover:text-[#F06A6A] rounded-lg hover:bg-[#F06A6A]/10 cursor-pointer"
                                     title="Delete Entry"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -880,40 +880,40 @@ export const AdminTreasury: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left: Club Total Cash Reconciliation Sheet (like user's right-hand Excel table) */}
           <div className="lg:col-span-5 surface-card rounded-2xl overflow-hidden self-start">
-            <div className="px-5 py-4 border-b border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between bg-[#EFF3F9]/70 dark:bg-[#0F1B33]/40">
+            <div className="px-5 py-4 border-b border-[#2A2F3A] flex items-center justify-between bg-[#121419]/40">
               <div>
-                <h2 className="text-sm font-bold text-[#0F1B2E] dark:text-slate-100 flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                <h2 className="text-sm font-bold text-[#EDEFF3] flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-[#5B8DEF]" />
                   <span>Club Total Cash Statement</span>
                 </h2>
-                <p className="text-[11px] text-[#4E5E78] dark:text-slate-400">
+                <p className="text-xs text-[#9AA4B2]">
                   Net Available Balance Calculation
                 </p>
               </div>
-              <span className="text-base font-extrabold font-mono text-[#0369A1] dark:text-[#38BDF8] tabular-nums">
+              <span className="text-base font-extrabold font-mono text-[#3DD6C6] tabular-nums">
                 {formatBDT(netClubAvailableBalance)}
               </span>
             </div>
 
-            <div className="divide-y divide-[#DFE6F0] dark:divide-[#233452] text-xs">
+            <div className="divide-y divide-[#2A2F3A] text-xs">
               {yearlyCollectionRows.map((yr) => (
                 <React.Fragment key={yr.year}>
                   {yr.principal > 0 && (
                     <div className="px-5 py-2.5 flex items-center justify-between">
-                      <span className="font-medium text-[#0F1B2E] dark:text-slate-200">
+                      <span className="font-medium text-[#EDEFF3]">
                         {yr.year} Principal Collection
                       </span>
-                      <span className="font-mono font-bold text-[#0369A1] dark:text-[#38BDF8] tabular-nums">
+                      <span className="font-mono font-bold text-[#3DD6C6] tabular-nums">
                         +{formatBDT(yr.principal)}
                       </span>
                     </div>
                   )}
                   {yr.fine > 0 && (
                     <div className="px-5 py-2.5 flex items-center justify-between">
-                      <span className="font-medium text-[#0F1B2E] dark:text-slate-200">
+                      <span className="font-medium text-[#EDEFF3]">
                         {yr.year} Jorimana Collection
                       </span>
-                      <span className="font-mono font-bold text-[#92600A] dark:text-[#F0C56E] tabular-nums">
+                      <span className="font-mono font-bold text-[#D6AC62] tabular-nums">
                         +{formatBDT(yr.fine)}
                       </span>
                     </div>
@@ -923,10 +923,10 @@ export const AdminTreasury: React.FC = () => {
 
               {totalAdmissionFees > 0 && (
                 <div className="px-5 py-2.5 flex items-center justify-between bg-amber-500/8">
-                  <span className="font-semibold text-[#92600A] dark:text-[#F0C56E]">
+                  <span className="font-semibold text-[#D6AC62]">
                     Admission &amp; Share-Increase Fees
                   </span>
-                  <span className="font-mono font-bold text-[#92600A] dark:text-[#F0C56E] tabular-nums">
+                  <span className="font-mono font-bold text-[#D6AC62] tabular-nums">
                     +{formatBDT(totalAdmissionFees)}
                   </span>
                 </div>
@@ -934,10 +934,10 @@ export const AdminTreasury: React.FC = () => {
 
               {totalBankInterest > 0 && (
                 <div className="px-5 py-2.5 flex items-center justify-between bg-[#D6AC62]/8">
-                  <span className="font-semibold text-[#92600A] dark:text-[#F0C56E]">
+                  <span className="font-semibold text-[#D6AC62]">
                     Bank Interest Credited
                   </span>
-                  <span className="font-mono font-bold text-[#92600A] dark:text-[#F0C56E] tabular-nums">
+                  <span className="font-mono font-bold text-[#D6AC62] tabular-nums">
                     +{formatBDT(totalBankInterest)}
                   </span>
                 </div>
@@ -945,10 +945,10 @@ export const AdminTreasury: React.FC = () => {
 
               {totalBankCharges > 0 && (
                 <div className="px-5 py-2.5 flex items-center justify-between bg-rose-500/8">
-                  <span className="font-semibold text-rose-700 dark:text-rose-400">
+                  <span className="font-semibold text-[#F06A6A]">
                     Bank Charges, VAT &amp; TDS
                   </span>
-                  <span className="font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+                  <span className="font-mono font-bold text-[#F06A6A] tabular-nums">
                     -{formatBDT(totalBankCharges)}
                   </span>
                 </div>
@@ -956,10 +956,10 @@ export const AdminTreasury: React.FC = () => {
 
               {totalClubExpenses > 0 && (
                 <div className="px-5 py-2.5 flex items-center justify-between bg-rose-500/8">
-                  <span className="font-semibold text-rose-700 dark:text-rose-400">
+                  <span className="font-semibold text-[#F06A6A]">
                     Club Expenses ({clubExpenses.length} items)
                   </span>
-                  <span className="font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+                  <span className="font-mono font-bold text-[#F06A6A] tabular-nums">
                     -{formatBDT(totalClubExpenses)}
                   </span>
                 </div>
@@ -967,10 +967,10 @@ export const AdminTreasury: React.FC = () => {
 
               {activeProjectsCapital > 0 && (
                 <div className="px-5 py-2.5 flex items-center justify-between bg-[#D6AC62]/8">
-                  <span className="font-semibold text-[#92600A] dark:text-[#F0C56E]">
+                  <span className="font-semibold text-[#D6AC62]">
                     Active Projects Deployed Capital
                   </span>
-                  <span className="font-mono font-bold text-[#92600A] dark:text-[#F0C56E] tabular-nums">
+                  <span className="font-mono font-bold text-[#D6AC62] tabular-nums">
                     -{formatBDT(activeProjectsCapital)}
                   </span>
                 </div>
@@ -985,8 +985,8 @@ export const AdminTreasury: React.FC = () => {
                   <span
                     className={`font-semibold ${
                       realizedProjectNetPL >= 0
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : 'text-rose-700 dark:text-rose-400'
+                        ? 'text-[#3FB984]'
+                        : 'text-[#F06A6A]'
                     }`}
                   >
                     Realized Project {realizedProjectNetPL >= 0 ? 'Profit' : 'Loss'}
@@ -994,8 +994,8 @@ export const AdminTreasury: React.FC = () => {
                   <span
                     className={`font-mono font-bold tabular-nums ${
                       realizedProjectNetPL >= 0
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-rose-600 dark:text-rose-400'
+                        ? 'text-[#3FB984]'
+                        : 'text-[#F06A6A]'
                     }`}
                   >
                     {realizedProjectNetPL >= 0
@@ -1005,9 +1005,9 @@ export const AdminTreasury: React.FC = () => {
                 </div>
               )}
 
-              <div className="px-5 py-3.5 flex items-center justify-between bg-[#0F1B33] dark:bg-[#17243C] text-white font-bold">
+              <div className="px-5 py-3.5 flex items-center justify-between bg-[#1F232C] text-white font-bold">
                 <span>Club Net Available Balance</span>
-                <span className="font-mono text-sm text-[#38BDF8] tabular-nums">
+                <span className="font-mono text-sm text-[#3DD6C6] tabular-nums">
                   {formatBDT(netClubAvailableBalance)}
                 </span>
               </div>
@@ -1016,12 +1016,12 @@ export const AdminTreasury: React.FC = () => {
 
           {/* Right: Club Expenses Ledger Table */}
           <div className="lg:col-span-7 surface-card rounded-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#DFE6F0] dark:border-[#233452] flex items-center justify-between bg-[#EFF3F9]/70 dark:bg-[#0F1B33]/40">
+            <div className="px-5 py-4 border-b border-[#2A2F3A] flex items-center justify-between bg-[#121419]/40">
               <div>
-                <h2 className="text-sm font-bold text-[#0F1B2E] dark:text-slate-100">
+                <h2 className="text-sm font-bold text-[#EDEFF3]">
                   Club Expenses &amp; Non-Bank Deductions
                 </h2>
-                <p className="text-[11px] text-[#4E5E78] dark:text-slate-400">
+                <p className="text-xs text-[#9AA4B2]">
                   Account opening fees, operations, events &amp; welfare costs
                 </p>
               </div>
@@ -1039,7 +1039,7 @@ export const AdminTreasury: React.FC = () => {
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-slate-400 border-b border-[#DFE6F0] dark:border-[#233452]">
+                <thead className="bg-[#1F232C] text-[#9AA4B2] border-b border-[#2A2F3A]">
                   <tr>
                     <th className="py-3 px-4 font-semibold">Date</th>
                     <th className="py-3 px-4 font-semibold">Particular</th>
@@ -1048,11 +1048,11 @@ export const AdminTreasury: React.FC = () => {
                     {canEditAdmin && <th className="py-3 px-4 font-semibold text-right">Actions</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#DFE6F0] dark:divide-[#233452]">
+                <tbody className="divide-y divide-[#2A2F3A]">
                   {clubExpenses.length === 0 ? (
                     <tr>
-                      <td colSpan={canEditAdmin ? 5 : 4} className="py-10 text-center text-[#4E5E78] dark:text-slate-400 space-y-2">
-                        <CheckCircle2 className="w-7 h-7 text-[#1D4ED8] dark:text-[#60A5FA] mx-auto" />
+                      <td colSpan={canEditAdmin ? 5 : 4} className="py-10 text-center text-[#9AA4B2] space-y-2">
+                        <CheckCircle2 className="w-7 h-7 text-[#5B8DEF] mx-auto" />
                         <p>No club expenses recorded yet.</p>
                       </td>
                     </tr>
@@ -1061,31 +1061,31 @@ export const AdminTreasury: React.FC = () => {
                       const delKey = `clubexp-${exp.id}`;
                       const isDeleting = confirmDeleteId === delKey;
                       return (
-                        <tr key={exp.id} className="hover:bg-[#EFF3F9]/60 dark:hover:bg-[#17243C]/60 transition-colors">
-                          <td className="py-3 px-4 font-mono text-[#0F1B2E] dark:text-slate-200 whitespace-nowrap tabular-nums">
+                        <tr key={exp.id} className="hover:bg-[#1F232C]/60 transition-colors">
+                          <td className="py-3 px-4 font-mono text-[#EDEFF3] whitespace-nowrap tabular-nums">
                             {formatDate(exp.expense_date)}
                           </td>
                           <td className="py-3 px-4">
-                            <span className="font-semibold text-[#0F1B2E] dark:text-slate-100 block">
+                            <span className="font-semibold text-[#EDEFF3] block">
                               {exp.title}
                             </span>
-                            <span className="text-[10px] text-[#4E5E78] dark:text-slate-400">
+                            <span className="text-xs text-[#9AA4B2]">
                               {EXPENSE_CATEGORY_LABELS[exp.category] || exp.category}
                               {exp.reference_no ? ` · Ref: ${exp.reference_no}` : ''}
                             </span>
                           </td>
                           <td className="py-3 px-4 whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-bold ${
+                              className={`inline-flex items-center px-2 py-0.5 rounded-md border text-xs font-bold ${
                                 exp.payment_source === 'bank'
-                                  ? 'bg-[#1D4ED8]/12 text-[#1D4ED8] dark:text-[#60A5FA] border-[#1D4ED8]/30 dark:border-[#60A5FA]/35'
-                                  : 'bg-[#D6AC62]/15 text-[#92600A] dark:text-[#F0C56E] border-[#D6AC62]/35'
+                                  ? 'bg-[#5B8DEF]/12 text-[#5B8DEF] border-[#5B8DEF]/30 border-[#5B8DEF]/35'
+                                  : 'bg-[#D6AC62]/15 text-[#D6AC62] border-[#D6AC62]/35'
                               }`}
                             >
                               {exp.payment_source === 'bank' ? 'Sonali Bank A/C' : 'Cash in Hand'}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-right font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums whitespace-nowrap">
+                          <td className="py-3 px-4 text-right font-mono font-bold text-[#F06A6A] tabular-nums whitespace-nowrap">
                             -{formatBDT(exp.amount)}
                           </td>
                           {canEditAdmin && (
@@ -1094,7 +1094,7 @@ export const AdminTreasury: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => openExpenseModal(exp)}
-                                  className="p-1.5 text-[#4E5E78] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
+                                  className="p-1.5 text-[#9AA4B2] hover:text-[#5B8DEF] rounded-lg hover:bg-[#1F232C] cursor-pointer"
                                   title="Edit Expense"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
@@ -1107,14 +1107,14 @@ export const AdminTreasury: React.FC = () => {
                                         deleteClubExpense(exp.id);
                                         setConfirmDeleteId(null);
                                       }}
-                                      className="px-2 py-0.5 bg-rose-600 text-white rounded text-[10px] font-bold cursor-pointer"
+                                      className="px-2 py-0.5 bg-rose-600 text-white rounded text-xs font-bold cursor-pointer"
                                     >
                                       Delete
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => setConfirmDeleteId(null)}
-                                      className="px-1.5 py-0.5 text-[#4E5E78] text-[10px] cursor-pointer"
+                                      className="px-1.5 py-0.5 text-[#9AA4B2] text-xs cursor-pointer"
                                     >
                                       Cancel
                                     </button>
@@ -1123,7 +1123,7 @@ export const AdminTreasury: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteId(delKey)}
-                                    className="p-1.5 text-[#4E5E78] hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                                    className="p-1.5 text-[#9AA4B2] hover:text-[#F06A6A] rounded-lg hover:bg-[#F06A6A]/10 cursor-pointer"
                                     title="Delete Expense"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />

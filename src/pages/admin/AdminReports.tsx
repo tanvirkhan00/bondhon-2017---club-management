@@ -187,30 +187,30 @@ export const AdminReports: React.FC = () => {
   return (
     <PageTransition className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DFE6F0] dark:border-[#233452]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#2A2F3A]">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F1B2E] dark:text-slate-100 flex items-center gap-2.5">
-            <BarChart3 className="w-6 h-6 text-[#1D4ED8] dark:text-[#60A5FA]" />
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#EDEFF3] flex items-center gap-2.5">
+            <BarChart3 className="w-6 h-6 text-[#5B8DEF]" />
             <span>Financial Reports &amp; Backups</span>
           </h1>
-          <p className="text-xs sm:text-sm text-[#4E5E78] dark:text-slate-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-[#9AA4B2] mt-0.5">
             Annual reconciliations, member-wise contribution rankings, and A4 PDF report exports
           </p>
         </div>
 
         <div className="flex items-center gap-2 self-start sm:self-auto">
-          <div className="flex items-center gap-1.5 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-xl px-3 py-2 shadow-2xs">
-            <Calendar className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" />
+          <div className="flex items-center gap-1.5 bg-[#171A21] border border-[#2A2F3A] rounded-xl px-3 py-2 shadow-2xs">
+            <Calendar className="w-3.5 h-3.5 text-[#5B8DEF] shrink-0" />
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(Number(e.target.value))}
-              className="text-xs font-semibold font-mono tabular-nums text-[#0F1B2E] dark:text-slate-100 bg-white dark:bg-[#111B2E] focus:outline-hidden cursor-pointer"
+              className="text-xs font-semibold font-mono tabular-nums text-[#EDEFF3] bg-[#171A21] focus:outline-hidden cursor-pointer"
             >
               {FISCAL_YEARS.map((yr) => (
                 <option
                   key={yr}
                   value={yr}
-                  className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100"
+                  className="bg-[#171A21] text-[#EDEFF3]"
                 >
                   Fiscal Year {yr}
                 </option>
@@ -354,13 +354,13 @@ export const AdminReports: React.FC = () => {
 
       {/* Report Tabs & PDF Export Action */}
       <div className="surface-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl">
-        <div className="flex flex-nowrap items-center gap-1 p-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl self-start max-w-full overflow-x-auto">
+        <div className="flex flex-nowrap items-center gap-1 p-1 bg-[#1F232C] border border-[#2A2F3A] rounded-xl self-start max-w-full overflow-x-auto">
           <button
             onClick={() => setActiveTab('monthly')}
             className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'monthly'
-                ? 'bg-[#0F1B33] dark:bg-[#1D4ED8] text-white shadow-2xs'
-                : 'text-[#4E5E78] hover:text-[#0F1B2E] dark:hover:text-white'
+                ? 'bg-[#5B8DEF] text-white shadow-2xs'
+                : 'text-[#9AA4B2] hover:text-[#EDEFF3] hover:text-[#EDEFF3]'
             }`}
           >
             Monthly Reconciliation ({selectedYear})
@@ -369,8 +369,8 @@ export const AdminReports: React.FC = () => {
             onClick={() => setActiveTab('members')}
             className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'members'
-                ? 'bg-[#0F1B33] dark:bg-[#1D4ED8] text-white shadow-2xs'
-                : 'text-[#4E5E78] hover:text-[#0F1B2E] dark:hover:text-white'
+                ? 'bg-[#5B8DEF] text-white shadow-2xs'
+                : 'text-[#9AA4B2] hover:text-[#EDEFF3] hover:text-[#EDEFF3]'
             }`}
           >
             Member-Wise Rankings
@@ -379,8 +379,8 @@ export const AdminReports: React.FC = () => {
             onClick={() => setActiveTab('custom')}
             className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === 'custom'
-                ? 'bg-[#0F1B33] dark:bg-[#1D4ED8] text-white shadow-2xs'
-                : 'text-[#4E5E78] hover:text-[#0F1B2E] dark:hover:text-white'
+                ? 'bg-[#5B8DEF] text-white shadow-2xs'
+                : 'text-[#9AA4B2] hover:text-[#EDEFF3] hover:text-[#EDEFF3]'
             }`}
           >
             Custom Date Range
@@ -391,7 +391,7 @@ export const AdminReports: React.FC = () => {
           {activeTab === 'monthly' ? (
             <button
               onClick={handleExportYearlyReport}
-              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] rounded-xl transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export Monthly Report PDF</span>
@@ -399,7 +399,7 @@ export const AdminReports: React.FC = () => {
           ) : activeTab === 'members' ? (
             <button
               onClick={handleExportMembersReport}
-              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] rounded-xl transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export Members Ranking PDF</span>
@@ -407,7 +407,7 @@ export const AdminReports: React.FC = () => {
           ) : (
             <button
               onClick={handleExportCustomReport}
-              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] rounded-xl transition-colors shadow-2xs cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export Range PDF</span>
@@ -421,7 +421,7 @@ export const AdminReports: React.FC = () => {
         <div className="surface-card rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-slate-400 border-b border-[#DFE6F0] dark:border-[#233452]">
+              <thead className="bg-[#1F232C] text-[#9AA4B2] border-b border-[#2A2F3A]">
                 <tr>
                   <th className="py-3 px-4 font-semibold">Month</th>
                   <th className="py-3 px-4 font-semibold text-right">Target (৳)</th>
@@ -432,41 +432,41 @@ export const AdminReports: React.FC = () => {
                   <th className="py-3 px-4 font-semibold text-right">Rate</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DFE6F0] dark:divide-[#233452]">
+              <tbody className="divide-y divide-[#2A2F3A]">
                 {monthSummaries.map((m) => (
                   <tr
                     key={m.month}
-                    className="hover:bg-[#EFF3F9]/65 dark:hover:bg-[#17243C]/65 transition-colors"
+                    className="hover:bg-[#1F232C]/65 transition-colors"
                   >
-                    <td className="py-3 px-4 font-medium text-[#0F1B2E] dark:text-slate-100 whitespace-nowrap">
+                    <td className="py-3 px-4 font-medium text-[#EDEFF3] whitespace-nowrap">
                       {m.label}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-[#4E5E78] dark:text-slate-300">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-[#9AA4B2]">
                       {formatBDT(m.target)}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#3DD6C6]">
                       {formatBDT(m.collected)}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-rose-700 dark:text-rose-400">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-[#F06A6A]">
                       {m.outstanding > 0 ? formatBDT(m.outstanding) : '—'}
                     </td>
-                    <td className="py-3 px-4 text-center font-mono tabular-nums text-[#0F1B2E] dark:text-slate-200">
+                    <td className="py-3 px-4 text-center font-mono tabular-nums text-[#EDEFF3]">
                       {m.paidCount}
                     </td>
-                    <td className="py-3 px-4 text-center font-mono tabular-nums text-[#0F1B2E] dark:text-slate-200">
+                    <td className="py-3 px-4 text-center font-mono tabular-nums text-[#EDEFF3]">
                       {m.unpaidCount}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-[#0F1B2E] dark:text-slate-100">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-[#EDEFF3]">
                       {m.target > 0 ? `${m.collectionRate}%` : '—'}
                     </td>
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="bg-[#0F1B33] dark:bg-[#17243C] dark:border-t dark:border-[#223862] text-white font-bold">
+              <tfoot className="bg-[#1F232C] border-t border-[#2A2F3A] text-white font-bold">
                 <tr>
                   <td className="py-3 px-4">TOTAL {selectedYear}</td>
                   <td className="py-3 px-4 text-right font-mono tabular-nums">{formatBDT(totalYearTarget)}</td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums text-[#38BDF8]">{formatBDT(totalYearCollected)}</td>
+                  <td className="py-3 px-4 text-right font-mono tabular-nums text-[#3DD6C6]">{formatBDT(totalYearCollected)}</td>
                   <td className="py-3 px-4 text-right font-mono tabular-nums text-rose-300">{formatBDT(totalYearOutstanding)}</td>
                   <td colSpan={2}></td>
                   <td className="py-3 px-4 text-right font-mono tabular-nums text-[#D6AC62]">{yearCollectionRate}%</td>
@@ -482,7 +482,7 @@ export const AdminReports: React.FC = () => {
         <div className="surface-card rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-slate-400 border-b border-[#DFE6F0] dark:border-[#233452]">
+              <thead className="bg-[#1F232C] text-[#9AA4B2] border-b border-[#2A2F3A]">
                 <tr>
                   <th className="py-3 px-4 font-semibold">Rank</th>
                   <th className="py-3 px-4 font-semibold">Member</th>
@@ -494,16 +494,16 @@ export const AdminReports: React.FC = () => {
                   <th className="py-3 px-4 font-semibold text-right">Efficiency</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DFE6F0] dark:divide-[#233452]">
+              <tbody className="divide-y divide-[#2A2F3A]">
                 {memberRankings.map((r, index) => (
                   <tr
                     key={r.member.id}
-                    className="hover:bg-[#EFF3F9]/65 dark:hover:bg-[#17243C]/65 transition-colors"
+                    className="hover:bg-[#1F232C]/65 transition-colors"
                   >
-                    <td className="py-3 px-4 font-mono font-bold text-[#92600A] dark:text-[#F0C56E] tabular-nums">
+                    <td className="py-3 px-4 font-mono font-bold text-[#D6AC62] tabular-nums">
                       #{index + 1}
                     </td>
-                    <td className="py-3 px-4 font-semibold text-[#0F1B2E] dark:text-slate-100">
+                    <td className="py-3 px-4 font-semibold text-[#EDEFF3]">
                       <div className="flex items-center gap-2.5">
                         <MemberAvatar
                           name={r.member.full_name}
@@ -514,32 +514,32 @@ export const AdminReports: React.FC = () => {
                         <div className="min-w-0">
                           <Link
                             to={`/admin/members/${r.member.id}`}
-                            className="hover:text-[#1D4ED8] dark:hover:text-[#60A5FA]"
+                            className="hover:text-[#5B8DEF]"
                           >
                             {r.member.full_name}
                           </Link>
-                          <span className="block text-[10px] text-[#1D4ED8] dark:text-[#60A5FA] font-normal">
+                          <span className="block text-xs text-[#5B8DEF] font-normal">
                             {r.member.designation || 'Member'}
                           </span>
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 px-4 font-mono font-bold text-[#0F1B2E] dark:text-slate-100">
+                    <td className="py-3 px-4 font-mono font-bold text-[#EDEFF3]">
                       {r.member.member_code}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-[#4E5E78] dark:text-slate-300">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-[#9AA4B2]">
                       {formatBDT(r.billed)}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#3DD6C6]">
                       {formatBDT(r.paid)}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-rose-700 dark:text-rose-400">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-[#F06A6A]">
                       {r.outstanding > 0 ? formatBDT(r.outstanding) : '—'}
                     </td>
-                    <td className="py-3 px-4 text-center font-mono tabular-nums text-[#0F1B2E] dark:text-slate-200">
+                    <td className="py-3 px-4 text-center font-mono tabular-nums text-[#EDEFF3]">
                       {r.paidMonths} mo
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-[#0F1B2E] dark:text-slate-100">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-[#EDEFF3]">
                       {r.settlementRate}%
                     </td>
                   </tr>
@@ -554,34 +554,34 @@ export const AdminReports: React.FC = () => {
         <div className="space-y-4">
           <div className="surface-card p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs">
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="font-semibold text-[#0F1B2E] dark:text-slate-200">Paid Date Range:</span>
+              <span className="font-semibold text-[#EDEFF3]">Paid Date Range:</span>
               <input
                 type="date"
                 value={customStartDate}
                 onChange={(e) => setCustomStartDate(e.target.value)}
-                className="w-full sm:w-auto min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] font-mono text-[#0F1B2E] dark:text-slate-100"
+                className="w-full sm:w-auto min-h-[44px] px-3 py-1.5 rounded-xl bg-[#1F232C] border border-[#2A2F3A] font-mono text-[#EDEFF3]"
               />
-              <span className="text-[#4E5E78]">to</span>
+              <span className="text-[#9AA4B2]">to</span>
               <input
                 type="date"
                 value={customEndDate}
                 onChange={(e) => setCustomEndDate(e.target.value)}
-                className="w-full sm:w-auto min-h-[38px] px-3 py-1.5 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] font-mono text-[#0F1B2E] dark:text-slate-100"
+                className="w-full sm:w-auto min-h-[44px] px-3 py-1.5 rounded-xl bg-[#1F232C] border border-[#2A2F3A] font-mono text-[#EDEFF3]"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-4 font-mono tabular-nums">
               <span>
-                Entries: <strong className="text-[#0F1B2E] dark:text-white">{customRangeTransactions.length}</strong>
+                Entries: <strong className="text-[#EDEFF3]">{customRangeTransactions.length}</strong>
               </span>
               <span>
-                Dues: <strong className="text-[#0369A1] dark:text-[#38BDF8]">{formatBDT(customRangeTotals.principal)}</strong>
+                Dues: <strong className="text-[#3DD6C6]">{formatBDT(customRangeTotals.principal)}</strong>
               </span>
               <span>
-                Fines: <strong className="text-[#92600A] dark:text-[#F0C56E]">{formatBDT(customRangeTotals.fine)}</strong>
+                Fines: <strong className="text-[#D6AC62]">{formatBDT(customRangeTotals.fine)}</strong>
               </span>
               <span>
-                Total: <strong className="text-[#1D4ED8] dark:text-[#60A5FA]">{formatBDT(customRangeTotals.total)}</strong>
+                Total: <strong className="text-[#5B8DEF]">{formatBDT(customRangeTotals.total)}</strong>
               </span>
             </div>
           </div>
@@ -589,7 +589,7 @@ export const AdminReports: React.FC = () => {
           <div className="surface-card rounded-2xl overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-slate-400 border-b border-[#DFE6F0] dark:border-[#233452]">
+                <thead className="bg-[#1F232C] text-[#9AA4B2] border-b border-[#2A2F3A]">
                   <tr>
                     <th className="py-3 px-4 font-semibold">Paid Date</th>
                     <th className="py-3 px-4 font-semibold">Code</th>
@@ -601,10 +601,10 @@ export const AdminReports: React.FC = () => {
                     <th className="py-3 px-4 font-semibold text-right">Receipt</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#DFE6F0] dark:divide-[#233452]">
+                <tbody className="divide-y divide-[#2A2F3A]">
                   {customRangeTransactions.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-10 text-center text-[#4E5E78]">
+                      <td colSpan={8} className="py-10 text-center text-[#9AA4B2]">
                         No settled payments found inside the selected date range.
                       </td>
                     </tr>
@@ -614,15 +614,15 @@ export const AdminReports: React.FC = () => {
                       return (
                         <tr
                           key={d.id}
-                          className="hover:bg-[#EFF3F9]/65 dark:hover:bg-[#17243C]/65 transition-colors"
+                          className="hover:bg-[#1F232C]/65 transition-colors"
                         >
-                          <td className="py-3 px-4 font-mono tabular-nums text-[#4E5E78] dark:text-slate-300">
+                          <td className="py-3 px-4 font-mono tabular-nums text-[#9AA4B2]">
                             {d.paid_at ? formatDate(d.paid_at) : '—'}
                           </td>
-                          <td className="py-3 px-4 font-mono font-bold text-[#0F1B2E] dark:text-slate-100">
+                          <td className="py-3 px-4 font-mono font-bold text-[#EDEFF3]">
                             {d.member?.member_code}
                           </td>
-                          <td className="py-3 px-4 font-semibold text-[#0F1B2E] dark:text-slate-100">
+                          <td className="py-3 px-4 font-semibold text-[#EDEFF3]">
                             <div className="flex items-center gap-2">
                               <MemberAvatar
                                 name={d.member?.full_name}
@@ -632,29 +632,29 @@ export const AdminReports: React.FC = () => {
                               />
                               <Link
                                 to={`/admin/members/${d.member_id}`}
-                                className="hover:text-[#1D4ED8] dark:hover:text-[#60A5FA]"
+                                className="hover:text-[#5B8DEF]"
                               >
                                 {d.member?.full_name}
                               </Link>
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-[#4E5E78] dark:text-slate-300">
+                          <td className="py-3 px-4 text-[#9AA4B2]">
                             {getMonthName(d.month)} {d.year}
                           </td>
-                          <td className="py-3 px-4 text-right font-mono tabular-nums text-[#0F1B2E] dark:text-slate-200">
+                          <td className="py-3 px-4 text-right font-mono tabular-nums text-[#EDEFF3]">
                             {formatBDT(bd.principalPaid)}
                           </td>
-                          <td className="py-3 px-4 text-right font-mono tabular-nums text-[#92600A] dark:text-[#F0C56E]">
+                          <td className="py-3 px-4 text-right font-mono tabular-nums text-[#D6AC62]">
                             {bd.finePaid > 0 ? formatBDT(bd.finePaid) : '—'}
                           </td>
-                          <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                          <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#3DD6C6]">
                             {formatBDT(bd.totalPaid)}
                           </td>
                           <td className="py-3 px-4 text-right">
                             <button
                               type="button"
                               onClick={() => setReceiptDue(d)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold text-[#0369A1] dark:text-[#38BDF8] bg-[#0369A1]/10 rounded-lg cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-[#3DD6C6] bg-[#3DD6C6]/10 rounded-lg cursor-pointer"
                             >
                               <Receipt className="w-3 h-3" />
                               <span>Receipt</span>

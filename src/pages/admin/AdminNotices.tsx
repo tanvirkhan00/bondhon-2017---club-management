@@ -125,13 +125,13 @@ export const AdminNotices: React.FC = () => {
   return (
     <PageTransition className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#233452]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#2A2F3A]">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#F3F6FC] flex items-center gap-2.5">
-            <MessageSquareShare className="w-6 h-6 text-[#38BDF8]" />
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#EDEFF3] flex items-center gap-2.5">
+            <MessageSquareShare className="w-6 h-6 text-[#3DD6C6]" />
             <span>Notices &amp; Group Communications</span>
           </h1>
-          <p className="text-xs sm:text-sm text-[#9BB0CD] mt-0.5">
+          <p className="text-xs sm:text-sm text-[#9AA4B2] mt-0.5">
             Messenger &amp; WhatsApp group dues reminders, post-12th arrears notes, and official announcements for{' '}
             <span className="text-slate-200 font-medium">
               {getMonthName(selectedMonth)} {selectedYear}
@@ -140,17 +140,17 @@ export const AdminNotices: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center bg-[#111B2E] border border-[#233452] rounded-xl divide-x divide-[#233452] overflow-hidden">
+          <div className="inline-flex items-center bg-[#171A21] border border-[#2A2F3A] rounded-xl divide-x divide-[#2A2F3A] overflow-hidden">
             <label className="flex items-center gap-1.5 pl-3 pr-2 py-2 cursor-pointer">
-              <Calendar className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" />
+              <Calendar className="w-3.5 h-3.5 text-[#5B8DEF] shrink-0" />
               <select
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(Number(e.target.value))}
                 aria-label="Billing Month"
-                className="text-xs font-semibold text-[#F3F6FC] bg-transparent focus:outline-hidden cursor-pointer pr-1"
+                className="text-xs font-semibold text-[#EDEFF3] bg-transparent focus:outline-hidden cursor-pointer pr-1"
               >
                 {MONTH_NAMES.map((name, idx) => (
-                  <option key={idx + 1} value={idx + 1} className="bg-[#111B2E] text-[#F3F6FC]">
+                  <option key={idx + 1} value={idx + 1} className="bg-[#171A21] text-[#EDEFF3]">
                     {name}
                   </option>
                 ))}
@@ -161,10 +161,10 @@ export const AdminNotices: React.FC = () => {
               value={selectedYear}
               onChange={(e) => setSelectedYear(Number(e.target.value))}
               aria-label="Billing Year"
-              className="px-3 py-2 text-xs font-semibold font-mono tabular-nums text-[#F3F6FC] bg-transparent focus:outline-hidden cursor-pointer"
+              className="px-3 py-2 text-xs font-semibold font-mono tabular-nums text-[#EDEFF3] bg-transparent focus:outline-hidden cursor-pointer"
             >
               {FISCAL_YEARS.map((yr) => (
-                <option key={yr} value={yr} className="bg-[#111B2E] text-[#F3F6FC]">
+                <option key={yr} value={yr} className="bg-[#171A21] text-[#EDEFF3]">
                   {yr}
                 </option>
               ))}
@@ -176,7 +176,7 @@ export const AdminNotices: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setDueReminderModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#F0C56E] bg-[#17243C] hover:bg-[#1E314A] border border-[#D6AC62]/35 rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#D6AC62] bg-[#1F232C] hover:bg-[#1F232C] border border-[#D6AC62]/35 rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <BellRing className="w-3.5 h-3.5" />
                 <span>Individual Member Notice</span>
@@ -188,7 +188,7 @@ export const AdminNotices: React.FC = () => {
                   setAnnFeedback(null);
                   setAnnouncementModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Megaphone className="w-3.5 h-3.5" />
                 <span>New Announcement</span>
@@ -253,14 +253,14 @@ export const AdminNotices: React.FC = () => {
 
       {/* Studio Mode Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center p-1 bg-[#0B1221] border border-[#233452] rounded-xl">
+        <div className="inline-flex items-center p-1 bg-[#0E1014] border border-[#2A2F3A] rounded-xl">
           <button
             type="button"
             onClick={() => setStudioTab('poster')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
               studioTab === 'poster'
-                ? 'bg-[#1D4ED8] text-white'
-                : 'text-[#9BB0CD] hover:text-white'
+                ? 'bg-[#5B8DEF] text-white'
+                : 'text-[#9AA4B2] hover:text-white'
             }`}
           >
             Official Notice Poster (PNG)
@@ -270,8 +270,8 @@ export const AdminNotices: React.FC = () => {
             onClick={() => setStudioTab('dues')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
               studioTab === 'dues'
-                ? 'bg-[#1D4ED8] text-white'
-                : 'text-[#9BB0CD] hover:text-white'
+                ? 'bg-[#5B8DEF] text-white'
+                : 'text-[#9AA4B2] hover:text-white'
             }`}
           >
             Dues &amp; Arrears Broadcasts
@@ -347,7 +347,7 @@ export const AdminNotices: React.FC = () => {
                         aria-hidden="true"
                         className={`absolute -left-[20px] top-4 w-3 h-3 rounded-full border-2 border-[#171A21] ${dotColor}`}
                       />
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className={`px-2 py-0.5 rounded-md font-semibold capitalize ${badgeTone}`}>
                           {ann.category}
                         </span>
@@ -357,7 +357,7 @@ export const AdminNotices: React.FC = () => {
                       <p className="text-xs text-[#9AA4B2] leading-relaxed line-clamp-2 whitespace-pre-line">
                         {ann.body}
                       </p>
-                      <div className="flex items-center justify-between pt-1 text-[11px] text-[#9AA4B2]">
+                      <div className="flex items-center justify-between pt-1 text-xs text-[#9AA4B2]">
                         <span>By {ann.author_name}</span>
                         {canEditAdmin &&
                           (deletingAnnId === ann.id ? (
@@ -411,16 +411,16 @@ export const AdminNotices: React.FC = () => {
 
         {/* Club Announcements Bulletin */}
         <section className="xl:col-span-5 surface-card rounded-2xl overflow-hidden flex flex-col min-w-0">
-          <div className="px-5 py-4 border-b border-[#233452] flex items-center justify-between gap-3">
+          <div className="px-5 py-4 border-b border-[#2A2F3A] flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#D6AC62]/15 border border-[#D6AC62]/30 text-[#F0C56E] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#D6AC62]/15 border border-[#D6AC62]/30 text-[#D6AC62] flex items-center justify-center shrink-0">
                 <Megaphone className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h2 className="text-sm sm:text-base font-bold text-[#F3F6FC] truncate">
+                <h2 className="text-sm sm:text-base font-bold text-[#EDEFF3] truncate">
                   Club Announcements ({announcements.length})
                 </h2>
-                <p className="text-[11px] text-[#9BB0CD] truncate">
+                <p className="text-xs text-[#9AA4B2] truncate">
                   Portal noticeboard delivered to all members
                 </p>
               </div>
@@ -433,7 +433,7 @@ export const AdminNotices: React.FC = () => {
                   setAnnFeedback(null);
                   setAnnouncementModalOpen(true);
                 }}
-                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#60A5FA] hover:bg-[#17243C] border border-[#233452] rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-[#5B8DEF] hover:bg-[#1F232C] border border-[#2A2F3A] rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 <span>Add</span>
@@ -441,10 +441,10 @@ export const AdminNotices: React.FC = () => {
             )}
           </div>
 
-          <div className="flex-1 overflow-y-auto max-h-[440px] xl:max-h-[620px] divide-y divide-[#233452]">
+          <div className="flex-1 overflow-y-auto max-h-[440px] xl:max-h-[620px] divide-y divide-[#2A2F3A]">
             {announcements.length === 0 ? (
               <div className="py-16 px-6 text-center space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-[#17243C] border border-[#233452] text-[#F0C56E] flex items-center justify-center mx-auto">
+                <div className="w-10 h-10 rounded-xl bg-[#1F232C] border border-[#2A2F3A] text-[#D6AC62] flex items-center justify-center mx-auto">
                   <Megaphone className="w-4 h-4" />
                 </div>
                 <p className="text-xs font-semibold text-slate-200">
@@ -457,7 +457,7 @@ export const AdminNotices: React.FC = () => {
                       setAnnFeedback(null);
                       setAnnouncementModalOpen(true);
                     }}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl cursor-pointer whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] rounded-xl cursor-pointer whitespace-nowrap"
                   >
                     <PlusCircle className="w-3.5 h-3.5" />
                     <span>Publish First Announcement</span>
@@ -468,26 +468,26 @@ export const AdminNotices: React.FC = () => {
               announcements.map((ann) => (
                 <article
                   key={ann.id}
-                  className="px-5 py-4 hover:bg-[#17243C]/45 transition-colors space-y-1.5"
+                  className="px-5 py-4 hover:bg-[#1F232C]/45 transition-colors space-y-1.5"
                 >
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                    <span className="font-semibold capitalize text-[#F0C56E]">
+                  <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                    <span className="font-semibold capitalize text-[#D6AC62]">
                       {ann.category}
                     </span>
-                    <span className="text-[#9BB0CD] tabular-nums">
+                    <span className="text-[#9AA4B2] tabular-nums">
                       {formatDate(ann.created_at)}
                     </span>
                   </div>
 
-                  <h3 className="text-sm font-bold text-[#F3F6FC] leading-snug">
+                  <h3 className="text-sm font-bold text-[#EDEFF3] leading-snug">
                     {ann.title}
                   </h3>
 
-                  <p className="text-xs text-[#9BB0CD] leading-relaxed whitespace-pre-line">
+                  <p className="text-xs text-[#9AA4B2] leading-relaxed whitespace-pre-line">
                     {ann.body}
                   </p>
 
-                  <div className="pt-1.5 flex items-center justify-between gap-2 text-[11px] font-mono text-[#9BB0CD]">
+                  <div className="pt-1.5 flex items-center justify-between gap-2 text-xs font-mono text-[#9AA4B2]">
                     <span className="truncate">By {ann.author_name}</span>
 
                     {canEditAdmin &&
@@ -499,14 +499,14 @@ export const AdminNotices: React.FC = () => {
                               deleteAnnouncement(ann.id);
                               setDeletingAnnId(null);
                             }}
-                            className="px-2 py-0.5 bg-rose-600 text-white rounded text-[10px] font-bold cursor-pointer"
+                            className="px-2 py-0.5 bg-rose-600 text-white rounded text-xs font-bold cursor-pointer"
                           >
                             Delete
                           </button>
                           <button
                             type="button"
                             onClick={() => setDeletingAnnId(null)}
-                            className="px-1.5 py-0.5 text-[#9BB0CD] hover:text-white text-[10px] cursor-pointer"
+                            className="px-1.5 py-0.5 text-[#9AA4B2] hover:text-white text-xs cursor-pointer"
                           >
                             Cancel
                           </button>
@@ -515,7 +515,7 @@ export const AdminNotices: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setDeletingAnnId(ann.id)}
-                          className="p-1 text-[#9BB0CD] hover:text-rose-400 rounded-md hover:bg-rose-950/30 cursor-pointer shrink-0"
+                          className="p-1 text-[#9AA4B2] hover:text-rose-400 rounded-md hover:bg-rose-950/30 cursor-pointer shrink-0"
                           title="Delete Announcement"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -552,7 +552,7 @@ export const AdminNotices: React.FC = () => {
                 <div
                   className={`p-3 rounded-xl border font-semibold ${
                     annFeedback.type === 'success'
-                      ? 'bg-[#0369A1]/15 text-[#38BDF8] border-[#38BDF8]/30'
+                      ? 'bg-[#3DD6C6]/15 text-[#3DD6C6] border-[#3DD6C6]/30'
                       : 'bg-rose-950/40 text-rose-300 border-rose-800/40'
                   }`}
                 >
@@ -565,12 +565,12 @@ export const AdminNotices: React.FC = () => {
                 <select
                   value={annCategory}
                   onChange={(e) => setAnnCategory(e.target.value as AnnouncementCategory)}
-                  className="w-full px-3 py-2 bg-[#17243C] border border-[#233452] rounded-xl text-xs text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
+                  className="w-full px-3 py-2 bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-xs text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF] cursor-pointer"
                 >
-                  <option value="general" className="bg-[#111B2E] text-slate-100">General Notice</option>
-                  <option value="finance" className="bg-[#111B2E] text-slate-100">Financial / Dues Notice</option>
-                  <option value="event" className="bg-[#111B2E] text-slate-100">Club Event / Gathering</option>
-                  <option value="urgent" className="bg-[#111B2E] text-slate-100">Urgent Alert</option>
+                  <option value="general" className="bg-[#171A21] text-slate-100">General Notice</option>
+                  <option value="finance" className="bg-[#171A21] text-slate-100">Financial / Dues Notice</option>
+                  <option value="event" className="bg-[#171A21] text-slate-100">Club Event / Gathering</option>
+                  <option value="urgent" className="bg-[#171A21] text-slate-100">Urgent Alert</option>
                 </select>
               </div>
 
@@ -582,7 +582,7 @@ export const AdminNotices: React.FC = () => {
                   placeholder="e.g. Monthly Meeting & December Dues Schedule"
                   value={annTitle}
                   onChange={(e) => setAnnTitle(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#17243C] border border-[#233452] rounded-xl text-xs text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                  className="w-full px-3 py-2 bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-xs text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                 />
               </div>
 
@@ -596,22 +596,22 @@ export const AdminNotices: React.FC = () => {
                   placeholder="Write the full announcement details for members..."
                   value={annBody}
                   onChange={(e) => setAnnBody(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#17243C] border border-[#233452] rounded-xl text-xs text-[#F3F6FC] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                  className="w-full px-3 py-2 bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-xs text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#233452]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#2A2F3A]">
                 <button
                   type="button"
                   onClick={() => setAnnouncementModalOpen(false)}
-                  className="px-4 py-2 font-semibold text-slate-300 hover:bg-[#17243C] rounded-xl cursor-pointer"
+                  className="px-4 py-2 font-semibold text-slate-300 hover:bg-[#1F232C] rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={annSaving}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 font-bold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] rounded-xl disabled:opacity-50 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{annSaving ? 'Publishing...' : 'Publish to All Members'}</span>

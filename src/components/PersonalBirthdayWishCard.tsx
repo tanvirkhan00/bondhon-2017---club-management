@@ -94,16 +94,16 @@ export const PersonalBirthdayWishCard: React.FC<PersonalBirthdayWishCardProps> =
               Personal Birthday Keepsake
             </span>
             <span className="text-[#CBD5E1] dark:text-white/25" aria-hidden="true">·</span>
-            <span className="font-semibold text-[#1D4ED8] dark:text-[#60A5FA] tabular-nums">
+            <span className="font-semibold text-[#5B8DEF] tabular-nums">
               {dateLabel}
             </span>
             <span className="text-[#CBD5E1] dark:text-white/25" aria-hidden="true">·</span>
-            <span className="text-[#4E5E78] dark:text-[#9BB0CD] tabular-nums">
+            <span className="text-[#9AA4B2] tabular-nums">
               {isToday ? 'Happy Birthday Today' : `In ${personalBirthday.days_until} ${personalBirthday.days_until === 1 ? 'Day' : 'Days'}`}
             </span>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F1B33] dark:text-white leading-tight [text-wrap:balance]">
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#EDEFF3] leading-tight [text-wrap:balance]">
             {isToday
               ? `শুভ জন্মদিন, ${firstName}!`
               : `জন্মদিনের আগাম শুভেচ্ছা, ${firstName}!`}
@@ -117,7 +117,7 @@ export const PersonalBirthdayWishCard: React.FC<PersonalBirthdayWishCardProps> =
                 } পর আপনার শুভ জন্মদিন (${dateLabel})। বন্ধন ২০১৭ পরিবারের পক্ষ থেকে রইল অগ্রিম শুভেচ্ছা ও ভালোবাসা!`}
           </p>
 
-          <div className="pt-3 border-t border-[#EAE2D3] dark:border-[#233452] flex flex-wrap items-center justify-between gap-2 text-xs text-[#4E5E78] dark:text-[#9BB0CD]">
+          <div className="pt-3 border-t border-[#EAE2D3] dark:border-[#2A2F3A] flex flex-wrap items-center justify-between gap-2 text-xs text-[#9AA4B2]">
             <span className="font-medium">
               With warmest wishes from Bondhon 2017 Fraternity
             </span>
@@ -130,7 +130,7 @@ export const PersonalBirthdayWishCard: React.FC<PersonalBirthdayWishCardProps> =
         {/* Right: Framed Portrait & Monolith Date */}
         <div className="lg:col-span-4 flex items-center justify-center lg:justify-end">
           <div className="flex items-end gap-5">
-            <div className="relative w-32 h-40 sm:w-36 sm:h-44 rounded-2xl overflow-hidden ring-1 ring-[#D6AC62]/70 shadow-[0_18px_38px_-14px_rgba(15,27,51,0.24)] bg-[#EFF3F9] dark:bg-[#17243C]">
+            <div className="relative w-32 h-40 sm:w-36 sm:h-44 rounded-2xl overflow-hidden ring-1 ring-[#D6AC62]/70 shadow-[0_18px_38px_-14px_rgba(15,27,51,0.24)] bg-[#1F232C]">
               <img
                 src={avatarUrl}
                 alt={member.full_name}
@@ -140,21 +140,21 @@ export const PersonalBirthdayWishCard: React.FC<PersonalBirthdayWishCardProps> =
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#09101D]/75 to-transparent"
+                className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0E1014]/75 to-transparent"
               />
               <div className="absolute bottom-2.5 right-2.5 w-7 h-7 rounded-lg bg-[#D6AC62] text-[#0F1B33] flex items-center justify-center shadow-sm">
                 <Cake className="w-4 h-4" />
               </div>
             </div>
 
-            <div className="pb-1 pl-4 border-l border-[#E6DAC2] dark:border-[#233452] space-y-1">
-              <span className="text-[11px] font-mono font-bold tracking-widest text-[#9A6B16] dark:text-[#F0C56E] block">
+            <div className="pb-1 pl-4 border-l border-[#E6DAC2] dark:border-[#2A2F3A] space-y-1">
+              <span className="text-xs font-mono font-bold tracking-widest text-[#9A6B16] dark:text-[#F0C56E] block">
                 {shortMonth}
               </span>
-              <span className="text-3xl sm:text-4xl font-extrabold font-mono tabular-nums text-[#0F1B33] dark:text-white leading-none block">
+              <span className="text-3xl sm:text-4xl font-extrabold font-mono tabular-nums text-[#EDEFF3] leading-none block">
                 {dayDigits}
               </span>
-              <span className="text-[11px] font-mono text-[#1D4ED8] dark:text-[#38BDF8] font-semibold block pt-0.5">
+              <span className="text-xs font-mono text-[#1D4ED8] dark:text-[#38BDF8] font-semibold block pt-0.5">
                 {isToday ? 'Today' : `${personalBirthday.days_until}d Left`}
               </span>
             </div>

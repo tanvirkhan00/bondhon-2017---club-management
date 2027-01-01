@@ -148,25 +148,25 @@ export const MemberDocumentsCard: React.FC<MemberDocumentsCardProps> = ({
       {/* Section Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-extrabold text-[#0F1B33] dark:text-white flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
+          <h3 className="text-sm font-extrabold text-[#EDEFF3] flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#5B8DEF]" />
             <span>Important Documents &amp; Filled Join Form (ভর্তি ফর্ম ভল্ট)</span>
           </h3>
-          <p className="text-xs text-[#4E5E78] dark:text-[#9BB0CD] mt-0.5">
+          <p className="text-xs text-[#9AA4B2] mt-0.5">
             {readOnly
               ? 'অ্যাডমিন কর্তৃক আপলোডকৃত আপনার স্বাক্ষরিত ভর্তি ফর্ম ও গুরুত্বপূর্ণ কাগজপত্র এখান থেকে দেখতে ও ডাউনলোড করতে পারবেন'
               : 'সদস্যের স্বাক্ষরিত ভর্তি ফর্ম ও গুরুত্বপূর্ণ কাগজপত্র নিরাপদে সংরক্ষণ করুন — শুধুমাত্র অ্যাডমিন আপলোড বা মুছতে পারবেন, সদস্য শুধু নিজের ফাইল দেখতে পারবেন'}
           </p>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#92600A] dark:text-[#F0C56E] shrink-0">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D6AC62] shrink-0">
           <Lock className="w-3.5 h-3.5" />
           <span>Private Vault</span>
         </span>
       </div>
 
       {usingLocalFallback && (
-        <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2.5 text-[11px] text-amber-800 dark:text-amber-300">
+        <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-300">
           <strong>নোট:</strong> এই মুহূর্তে ফাইলগুলো লোকাল ব্রাউজারে সেভ হচ্ছে। স্থায়ী ক্লাউড স্টোরেজের জন্য Supabase SQL Editor-এ নতুন <code className="font-mono">20261223010000_member_documents_storage.sql</code> migration রান করুন।
         </div>
       )}
@@ -175,7 +175,7 @@ export const MemberDocumentsCard: React.FC<MemberDocumentsCardProps> = ({
         <div
           className={`p-3 rounded-xl text-xs flex items-start gap-2 border ${
             feedback.type === 'success'
-              ? 'bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] border-[#1D4ED8]/25'
+              ? 'bg-[#1D4ED8]/10 text-[#5B8DEF] border-[#1D4ED8]/25'
               : 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/40'
           }`}
         >
@@ -192,20 +192,20 @@ export const MemberDocumentsCard: React.FC<MemberDocumentsCardProps> = ({
       {!readOnly && (
         <form
           onSubmit={handleUpload}
-          className="rounded-2xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] p-4 space-y-3 text-xs"
+          className="rounded-2xl bg-[#1F232C] border border-[#2A2F3A] p-4 space-y-3 text-xs"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1">
+              <label className="block font-semibold text-[#EDEFF3] mb-1">
                 Document Type (ফাইলের ধরন)
               </label>
               <select
                 value={docType}
                 onChange={(e) => setDocType(e.target.value as MemberDocumentType)}
-                className="w-full px-3 py-2 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
+                className="w-full px-3 py-2 bg-[#171A21] border border-[#2A2F3A] rounded-xl text-xs text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
               >
                 {Object.entries(DOC_TYPE_META).map(([key, meta]) => (
-                  <option key={key} value={key} className="bg-white dark:bg-[#111B2E]">
+                  <option key={key} value={key} className="bg-[#171A21]">
                     {meta.label}
                   </option>
                 ))}
@@ -213,7 +213,7 @@ export const MemberDocumentsCard: React.FC<MemberDocumentsCardProps> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-[#0F1B2E] dark:text-slate-300 mb-1">
+              <label className="block font-semibold text-[#EDEFF3] mb-1">
                 Label / Title (ঐচ্ছিক)
               </label>
               <input
@@ -221,15 +221,15 @@ export const MemberDocumentsCard: React.FC<MemberDocumentsCardProps> = ({
                 value={titleInput}
                 onChange={(e) => setTitleInput(e.target.value)}
                 placeholder={DOC_TYPE_META[docType].defaultTitle}
-                className="w-full px-3 py-2 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-xs text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                className="w-full px-3 py-2 bg-[#171A21] border border-[#2A2F3A] rounded-xl text-xs text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
               />
             </div>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
-            <label className="flex-1 min-w-0 flex items-center gap-2.5 px-3.5 py-2.5 bg-white dark:bg-[#111B2E] border border-dashed border-[#94A3B8] dark:border-[#334155] hover:border-[#1D4ED8] rounded-xl cursor-pointer transition-colors">
-              <Upload className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" />
-              <span className="truncate text-[#0F1B2E] dark:text-slate-200 font-medium">
+            <label className="flex-1 min-w-0 flex items-center gap-2.5 px-3.5 py-2.5 bg-[#171A21] border border-dashed border-[#94A3B8] dark:border-[#334155] hover:border-[#1D4ED8] rounded-xl cursor-pointer transition-colors">
+              <Upload className="w-4 h-4 text-[#5B8DEF] shrink-0" />
+              <span className="truncate text-[#EDEFF3] font-medium">
                 {selectedFile
                   ? `${selectedFile.name} (${formatFileSize(selectedFile.size)})`
                   : 'ফাইল সিলেক্ট করুন (PDF, JPG, PNG বা WebP · সর্বোচ্চ ১০MB)'}
@@ -246,7 +246,7 @@ export const MemberDocumentsCard: React.FC<MemberDocumentsCardProps> = ({
             <button
               type="submit"
               disabled={!selectedFile || uploading}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white font-bold text-xs cursor-pointer disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl bg-[#5B8DEF] hover:bg-[#4A7DE0] text-white font-bold text-xs cursor-pointer disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
             >
               {uploading ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -262,12 +262,12 @@ export const MemberDocumentsCard: React.FC<MemberDocumentsCardProps> = ({
       {/* Documents List */}
       <div className="space-y-2.5">
         {loading ? (
-          <div className="py-6 flex items-center justify-center gap-2 text-xs text-[#4E5E78] dark:text-[#9BB0CD]">
+          <div className="py-6 flex items-center justify-center gap-2 text-xs text-[#9AA4B2]">
             <Loader2 className="w-4 h-4 animate-spin" />
             <span>Loading documents...</span>
           </div>
         ) : documents.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#DFE6F0] dark:border-[#233452] py-6 px-4 text-center text-xs text-[#4E5E78] dark:text-[#9BB0CD]">
+          <div className="rounded-xl border border-dashed border-[#2A2F3A] py-6 px-4 text-center text-xs text-[#9AA4B2]">
             {readOnly
               ? 'আপনার ভর্তি ফর্ম এখনো অ্যাডমিন আপলোড করেননি। আপলোড হলে এখানে দেখতে ও ডাউনলোড করতে পারবেন।'
               : 'এখনো কোনো ভর্তি ফর্ম বা ডকুমেন্ট আপলোড করা হয়নি।'}
@@ -281,17 +281,17 @@ export const MemberDocumentsCard: React.FC<MemberDocumentsCardProps> = ({
             return (
               <div
                 key={doc.id}
-                className="rounded-xl border border-[#DFE6F0] dark:border-[#233452] bg-white dark:bg-[#111B2E] px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="rounded-xl border border-[#2A2F3A] bg-[#171A21] px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#1D4ED8]/10 text-[#5B8DEF] flex items-center justify-center shrink-0">
                     {isImage ? <ImageIcon className="w-5 h-5" /> : <FileText className="w-5 h-5" />}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#0F1B33] dark:text-white truncate">
+                    <p className="text-xs font-bold text-[#EDEFF3] truncate">
                       {doc.title}
                     </p>
-                    <p className="text-[11px] font-mono text-[#4E5E78] dark:text-[#9BB0CD] truncate">
+                    <p className="text-xs font-mono text-[#9AA4B2] truncate">
                       {meta.label} · {formatFileSize(doc.file_size)} · {formatDate(doc.created_at)}
                     </p>
                   </div>
@@ -303,7 +303,7 @@ export const MemberDocumentsCard: React.FC<MemberDocumentsCardProps> = ({
                       <button
                         type="button"
                         onClick={() => setPreviewDoc(doc)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-[#E2E9F5] dark:hover:bg-[#1E2F4D] text-[11px] font-semibold text-[#0F1B33] dark:text-slate-100 cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1F232C] hover:bg-[#E2E9F5] dark:hover:bg-[#1E2F4D] text-xs font-semibold text-[#0F1B33] dark:text-slate-100 cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>View</span>
@@ -314,7 +314,7 @@ export const MemberDocumentsCard: React.FC<MemberDocumentsCardProps> = ({
                         download={doc.file_name}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1D4ED8]/10 hover:bg-[#1D4ED8]/15 text-[11px] font-semibold text-[#1D4ED8] dark:text-[#60A5FA]"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1D4ED8]/10 hover:bg-[#1D4ED8]/15 text-xs font-semibold text-[#5B8DEF]"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Download</span>
@@ -329,14 +329,14 @@ export const MemberDocumentsCard: React.FC<MemberDocumentsCardProps> = ({
                           type="button"
                           disabled={deletingId === doc.id}
                           onClick={() => handleDelete(doc)}
-                          className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                          className="px-2 py-1 rounded-lg bg-rose-600 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                         >
                           {deletingId === doc.id ? '...' : 'Delete'}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="px-1.5 py-1 text-[10px] text-[#4E5E78] cursor-pointer"
+                          className="px-1.5 py-1 text-xs text-[#4E5E78] cursor-pointer"
                         >
                           Cancel
                         </button>
@@ -345,7 +345,7 @@ export const MemberDocumentsCard: React.FC<MemberDocumentsCardProps> = ({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(doc.id)}
-                        className="p-1.5 text-[#4E5E78] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg cursor-pointer"
+                        className="p-1.5 text-[#4E5E78] hover:text-rose-600 hover:bg-[#F06A6A]/10 rounded-lg cursor-pointer"
                         title="Delete Document"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -370,7 +370,7 @@ export const MemberDocumentsCard: React.FC<MemberDocumentsCardProps> = ({
         {previewDoc?.signed_url && (
           <div className="space-y-4">
             {previewDoc.mime_type.startsWith('image/') ? (
-              <div className="rounded-xl overflow-hidden border border-[#DFE6F0] dark:border-[#233452] bg-[#0F1B33]/5 max-h-[65vh] flex items-center justify-center">
+              <div className="rounded-xl overflow-hidden border border-[#2A2F3A] bg-[#0F1B33]/5 max-h-[65vh] flex items-center justify-center">
                 <img
                   src={previewDoc.signed_url}
                   alt={previewDoc.title}
@@ -378,7 +378,7 @@ export const MemberDocumentsCard: React.FC<MemberDocumentsCardProps> = ({
                 />
               </div>
             ) : (
-              <div className="rounded-xl overflow-hidden border border-[#DFE6F0] dark:border-[#233452] h-[65vh] bg-white">
+              <div className="rounded-xl overflow-hidden border border-[#2A2F3A] h-[65vh] bg-white">
                 <iframe
                   src={previewDoc.signed_url}
                   title={previewDoc.title}
@@ -393,7 +393,7 @@ export const MemberDocumentsCard: React.FC<MemberDocumentsCardProps> = ({
                 download={previewDoc.file_name}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-bold"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#5B8DEF] hover:bg-[#4A7DE0] text-white text-xs font-bold"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download File</span>

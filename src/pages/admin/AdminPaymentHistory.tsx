@@ -225,13 +225,13 @@ export const AdminPaymentHistory: React.FC = () => {
   return (
     <PageTransition className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DFE6F0] dark:border-[#233452]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#2A2F3A]">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F1B2E] dark:text-slate-100 flex items-center gap-2.5">
-            <History className="w-6 h-6 text-[#1D4ED8] dark:text-[#60A5FA]" />
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#EDEFF3] flex items-center gap-2.5">
+            <History className="w-6 h-6 text-[#5B8DEF]" />
             <span>Payment Ledger &amp; History</span>
           </h1>
-          <p className="text-xs sm:text-sm text-[#4E5E78] dark:text-slate-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-[#9AA4B2] mt-0.5">
             Complete contribution history and audit trail · Monthly Target: {formatBDT(clubMonthlyTarget)}
           </p>
         </div>
@@ -240,7 +240,7 @@ export const AdminPaymentHistory: React.FC = () => {
           {canEditAdmin && (
             <button
               onClick={() => setRecordModalOpen(true)}
-              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
             >
               <CreditCard className="w-3.5 h-3.5" />
               <span>Record Payment</span>
@@ -249,7 +249,7 @@ export const AdminPaymentHistory: React.FC = () => {
 
           <button
             onClick={handleExportPdf}
-            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#EDEFF3] bg-[#171A21] border border-[#2A2F3A] hover:bg-[#1F232C] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export PDF</span>
@@ -321,7 +321,7 @@ export const AdminPaymentHistory: React.FC = () => {
       <div className="surface-card p-4 rounded-2xl space-y-3">
         <div className="flex flex-col lg:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#4E5E78] absolute left-3.5 top-2.5" />
+            <Search className="w-4 h-4 text-[#9AA4B2] absolute left-3.5 top-2.5" />
             <input
               type="text"
               placeholder="Search member name, code or phone..."
@@ -330,7 +330,7 @@ export const AdminPaymentHistory: React.FC = () => {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full pl-10 pr-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+              className="w-full pl-10 pr-3 py-2 text-xs bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
             />
           </div>
 
@@ -341,11 +341,11 @@ export const AdminPaymentHistory: React.FC = () => {
                 setSelectedYearFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="min-h-[40px] px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[44px] px-3 py-2 text-xs bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden cursor-pointer"
             >
-              <option key="year-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Fiscal Years</option>
+              <option key="year-all" value="all" className="bg-[#171A21] text-[#EDEFF3]">All Fiscal Years</option>
               {years.map((y) => (
-                <option key={`year-${y}`} value={String(y)} className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">{y}</option>
+                <option key={`year-${y}`} value={String(y)} className="bg-[#171A21] text-[#EDEFF3]">{y}</option>
               ))}
             </select>
 
@@ -355,11 +355,11 @@ export const AdminPaymentHistory: React.FC = () => {
                 setSelectedMonthFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="min-h-[40px] px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[44px] px-3 py-2 text-xs bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden cursor-pointer"
             >
-              <option key="month-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Months</option>
+              <option key="month-all" value="all" className="bg-[#171A21] text-[#EDEFF3]">All Months</option>
               {MONTH_NAMES.map((name, idx) => (
-                <option key={`month-${idx + 1}`} value={String(idx + 1)} className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">{name}</option>
+                <option key={`month-${idx + 1}`} value={String(idx + 1)} className="bg-[#171A21] text-[#EDEFF3]">{name}</option>
               ))}
             </select>
 
@@ -369,12 +369,12 @@ export const AdminPaymentHistory: React.FC = () => {
                 setSelectedStatusFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="min-h-[40px] px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[44px] px-3 py-2 text-xs bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden cursor-pointer"
             >
-              <option key="status-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Statuses</option>
-              <option key="status-paid" value="paid" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Paid Only</option>
-              <option key="status-partial" value="partial" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Partial Only</option>
-              <option key="status-unpaid" value="unpaid" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Unpaid Only</option>
+              <option key="status-all" value="all" className="bg-[#171A21] text-[#EDEFF3]">All Statuses</option>
+              <option key="status-paid" value="paid" className="bg-[#171A21] text-[#EDEFF3]">Paid Only</option>
+              <option key="status-partial" value="partial" className="bg-[#171A21] text-[#EDEFF3]">Partial Only</option>
+              <option key="status-unpaid" value="unpaid" className="bg-[#171A21] text-[#EDEFF3]">Unpaid Only</option>
             </select>
 
             <select
@@ -383,11 +383,11 @@ export const AdminPaymentHistory: React.FC = () => {
                 setSelectedMethodFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="min-h-[40px] px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[44px] px-3 py-2 text-xs bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden cursor-pointer"
             >
-              <option key="method-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Methods</option>
+              <option key="method-all" value="all" className="bg-[#171A21] text-[#EDEFF3]">All Methods</option>
               {PAYMENT_METHOD_OPTIONS.map((m) => (
-                <option key={`method-${m}`} value={m} className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">{m}</option>
+                <option key={`method-${m}`} value={m} className="bg-[#171A21] text-[#EDEFF3]">{m}</option>
               ))}
             </select>
 
@@ -397,11 +397,11 @@ export const AdminPaymentHistory: React.FC = () => {
                 setSelectedMemberFilter(e.target.value);
                 setCurrentPage(1);
               }}
-              className="col-span-2 lg:col-span-1 min-h-[40px] px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 truncate focus:outline-hidden cursor-pointer"
+              className="col-span-2 lg:col-span-1 min-h-[44px] px-3 py-2 text-xs bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] truncate focus:outline-hidden cursor-pointer"
             >
-              <option key="member-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Members ({members.length})</option>
+              <option key="member-all" value="all" className="bg-[#171A21] text-[#EDEFF3]">All Members ({members.length})</option>
               {members.map((m, idx) => (
-                <option key={`member-${m.id || idx}`} value={m.id} className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">{m.member_code} - {m.full_name}</option>
+                <option key={`member-${m.id || idx}`} value={m.id} className="bg-[#171A21] text-[#EDEFF3]">{m.member_code} - {m.full_name}</option>
               ))}
             </select>
           </div>
@@ -412,7 +412,7 @@ export const AdminPaymentHistory: React.FC = () => {
       <div className="surface-card rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-slate-400 border-b border-[#DFE6F0] dark:border-[#233452]">
+            <thead className="bg-[#1F232C] text-[#9AA4B2] border-b border-[#2A2F3A]">
               <tr>
                 <th className="py-3 px-4 font-semibold">Month &amp; Year</th>
                 <th className="py-3 px-4 font-semibold">Code</th>
@@ -426,19 +426,19 @@ export const AdminPaymentHistory: React.FC = () => {
                 <th className="py-3 px-4 font-semibold text-right">{canEditAdmin ? 'Actions' : 'Receipt'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DFE6F0] dark:divide-[#233452]">
+            <tbody className="divide-y divide-[#2A2F3A]">
               {paginatedRecords.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-12 text-center text-[#4E5E78]">
+                  <td colSpan={10} className="py-12 text-center text-[#9AA4B2]">
                     {monthlyDues.length === 0 ? (
                       <div className="space-y-2">
-                        <p className="font-semibold text-[#0F1B2E] dark:text-slate-200">
+                        <p className="font-semibold text-[#EDEFF3]">
                           No payment records yet.
                         </p>
                         {canEditAdmin && (
                           <button
                             onClick={() => setRecordModalOpen(true)}
-                            className="text-xs text-[#1D4ED8] dark:text-[#60A5FA] font-semibold underline cursor-pointer"
+                            className="text-xs text-[#5B8DEF] font-semibold underline cursor-pointer"
                           >
                             + Record First Payment
                           </button>
@@ -457,17 +457,17 @@ export const AdminPaymentHistory: React.FC = () => {
                   return (
                     <tr
                       key={due.id || `due-${due.member_id || idx}-${due.year}-${due.month}`}
-                      className="hover:bg-[#EFF3F9]/65 dark:hover:bg-[#17243C]/65 transition-colors"
+                      className="hover:bg-[#1F232C]/65 transition-colors"
                     >
-                      <td className="py-3 px-4 font-medium text-[#0F1B2E] dark:text-slate-100 whitespace-nowrap">
+                      <td className="py-3 px-4 font-medium text-[#EDEFF3] whitespace-nowrap">
                         {getMonthName(due.month)} {due.year}
                       </td>
 
-                      <td className="py-3 px-4 font-mono font-bold text-[#0F1B2E] dark:text-slate-100 whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono font-bold text-[#EDEFF3] whitespace-nowrap">
                         {due.member?.member_code}
                       </td>
 
-                      <td className="py-3 px-4 font-medium text-[#0F1B2E] dark:text-slate-100">
+                      <td className="py-3 px-4 font-medium text-[#EDEFF3]">
                         <div className="flex items-center gap-2.5">
                           <MemberAvatar
                             name={due.member?.full_name}
@@ -478,12 +478,12 @@ export const AdminPaymentHistory: React.FC = () => {
                           <div className="min-w-0">
                             <Link
                               to={`/admin/members/${due.member_id}`}
-                              className="hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] font-semibold"
+                              className="hover:text-[#5B8DEF] font-semibold"
                             >
                               {due.member?.full_name}
                             </Link>
                             {due.notes && (
-                              <span className="block text-[10px] text-[#4E5E78] dark:text-slate-400 truncate max-w-[180px]">
+                              <span className="block text-xs text-[#9AA4B2] truncate max-w-[180px]">
                                 {due.notes}
                               </span>
                             )}
@@ -491,18 +491,18 @@ export const AdminPaymentHistory: React.FC = () => {
                         </div>
                       </td>
 
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-[#4E5E78] dark:text-slate-300">
+                      <td className="py-3 px-4 text-right font-mono tabular-nums text-[#9AA4B2]">
                         {formatBDT(bd.principalDue)}
                       </td>
 
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-[#92600A] dark:text-[#F0C56E]">
+                      <td className="py-3 px-4 text-right font-mono tabular-nums text-[#D6AC62]">
                         {due.fine_waived ? (
-                          <span className="text-[10px] text-[#4E5E78] dark:text-slate-400">Waived</span>
+                          <span className="text-xs text-[#9AA4B2]">Waived</span>
                         ) : bd.fineDue > 0 ? (
                           <span>
                             {formatBDT(bd.fineDue)}
                             {bd.finePaid > 0 && (
-                              <span className="block text-[10px] text-[#0369A1] dark:text-[#38BDF8]">
+                              <span className="block text-xs text-[#3DD6C6]">
                                 Paid: {formatBDT(bd.finePaid)}
                               </span>
                             )}
@@ -512,11 +512,11 @@ export const AdminPaymentHistory: React.FC = () => {
                         )}
                       </td>
 
-                      <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                      <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#3DD6C6]">
                         {formatBDT(bd.totalPaid)}
                       </td>
 
-                      <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-rose-700 dark:text-rose-400">
+                      <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-[#F06A6A]">
                         {bd.totalOutstanding > 0 ? formatBDT(bd.totalOutstanding) : '—'}
                       </td>
 
@@ -524,10 +524,10 @@ export const AdminPaymentHistory: React.FC = () => {
                         <StatusBadge status={due.status} size="sm" />
                       </td>
 
-                      <td className="py-3 px-4 font-mono text-[#4E5E78] dark:text-slate-400 whitespace-nowrap tabular-nums">
+                      <td className="py-3 px-4 font-mono text-[#9AA4B2] whitespace-nowrap tabular-nums">
                         <span>{due.paid_at ? formatDate(due.paid_at) : '—'}</span>
                         {bd.totalPaid > 0 && (
-                          <span className="block text-[10px] font-sans font-semibold text-[#60A5FA]">
+                          <span className="block text-xs font-sans font-semibold text-[#5B8DEF]">
                             {resolvePaymentMethod(due)}
                           </span>
                         )}
@@ -547,7 +547,7 @@ export const AdminPaymentHistory: React.FC = () => {
                                   );
                                   downloadPaymentReceiptImage(payload, crestImage);
                                 }}
-                                className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 dark:hover:bg-[#60A5FA]/15 rounded-lg cursor-pointer"
+                                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#5B8DEF] hover:bg-[#5B8DEF]/15 rounded-lg cursor-pointer"
                                 title="Download Receipt Image (PNG)"
                               >
                                 <ImageDown className="w-4 h-4" />
@@ -555,7 +555,7 @@ export const AdminPaymentHistory: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setReceiptDue(due)}
-                                className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#0369A1]/10 dark:hover:bg-[#38BDF8]/15 rounded-lg cursor-pointer"
+                                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#3DD6C6] hover:bg-[#3DD6C6]/15 rounded-lg cursor-pointer"
                                 title="Preview / Print Official Receipt"
                               >
                                 <Receipt className="w-4 h-4" />
@@ -573,7 +573,7 @@ export const AdminPaymentHistory: React.FC = () => {
                                   subtitle: `${getMonthName(due.month)} ${due.year} · ${resolvePaymentMethod(due)} · ${formatBDT(bd.totalPaid)}`,
                                 })
                               }
-                              className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#92600A] dark:text-[#F0C56E] hover:bg-[#D6AC62]/15 rounded-lg cursor-pointer"
+                              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#D6AC62] hover:bg-[#D6AC62]/15 rounded-lg cursor-pointer"
                               title="View Bank / Transfer Proof Image"
                             >
                               <ImageIcon className="w-4 h-4" />
@@ -581,7 +581,7 @@ export const AdminPaymentHistory: React.FC = () => {
                           )}
 
                           {!canEditAdmin && bd.totalPaid <= 0 && !due.proof_image_url && (
-                            <span className="text-[#4E5E78] dark:text-slate-500">—</span>
+                            <span className="text-[#9AA4B2]">—</span>
                           )}
 
                           {canEditAdmin && (
@@ -589,7 +589,7 @@ export const AdminPaymentHistory: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setEditDue(due)}
-                                className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#4E5E78] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
+                                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#9AA4B2] hover:text-[#5B8DEF] rounded-lg hover:bg-[#1F232C] cursor-pointer"
                                 title="Edit Payment"
                               >
                                 <Edit2 className="w-4 h-4" />
@@ -603,14 +603,14 @@ export const AdminPaymentHistory: React.FC = () => {
                                       deleteDueRecord(due.id);
                                       setDeleteConfirmId(null);
                                     }}
-                                    className="min-h-[32px] px-2.5 bg-rose-600 text-white rounded-lg text-[10px] font-semibold cursor-pointer"
+                                    className="min-h-[44px] px-2.5 bg-rose-600 text-white rounded-lg text-xs font-semibold cursor-pointer"
                                   >
                                     Confirm
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setDeleteConfirmId(null)}
-                                    className="min-h-[32px] px-2 text-[#4E5E78] text-[10px] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
+                                    className="min-h-[44px] px-2 text-[#9AA4B2] text-xs rounded-lg hover:bg-[#1F232C] cursor-pointer"
                                   >
                                     Cancel
                                   </button>
@@ -619,7 +619,7 @@ export const AdminPaymentHistory: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setDeleteConfirmId(due.id)}
-                                  className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#4E5E78] hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#9AA4B2] hover:text-[#F06A6A] rounded-lg hover:bg-[#F06A6A]/10 cursor-pointer"
                                   title="Delete Record"
                                 >
                                   <Trash2 className="w-4 h-4" />
@@ -638,7 +638,7 @@ export const AdminPaymentHistory: React.FC = () => {
         </div>
 
         {/* Pagination Bar */}
-        <div className="p-4 border-t border-[#DFE6F0] dark:border-[#233452] flex flex-wrap items-center justify-between gap-2 text-xs text-[#4E5E78] dark:text-slate-400">
+        <div className="p-4 border-t border-[#2A2F3A] flex flex-wrap items-center justify-between gap-2 text-xs text-[#9AA4B2]">
           <span className="tabular-nums">
             Showing {filteredRecords.length > 0 ? (currentPage - 1) * pageSize + 1 : 0} to{' '}
             {Math.min(currentPage * pageSize, filteredRecords.length)} of {filteredRecords.length} records
@@ -648,7 +648,7 @@ export const AdminPaymentHistory: React.FC = () => {
             <button
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              className="p-1.5 rounded-lg border border-[#DFE6F0] dark:border-[#233452] disabled:opacity-40 hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] cursor-pointer"
+              className="p-1.5 rounded-lg border border-[#2A2F3A] disabled:opacity-40 hover:bg-[#1F232C] cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -658,7 +658,7 @@ export const AdminPaymentHistory: React.FC = () => {
             <button
               onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              className="p-1.5 rounded-lg border border-[#DFE6F0] dark:border-[#233452] disabled:opacity-40 hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] cursor-pointer"
+              className="p-1.5 rounded-lg border border-[#2A2F3A] disabled:opacity-40 hover:bg-[#1F232C] cursor-pointer"
             >
               <ChevronRight className="w-4 h-4" />
             </button>

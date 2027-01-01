@@ -15,10 +15,10 @@ import { useClubData } from '../../hooks/useClubData';
 import { FISCAL_YEARS, formatBDT, formatDate, getMonthName, MONTH_NAMES } from '../../utils/formatters';
 import { calculateDueBreakdown } from '../../utils/fineCalculator';
 import { StatusBadge } from '../../components/StatusBadge';
-import { MetricCard } from '../../components/MetricCard';
 import { DashboardClock } from '../../components/DashboardClock';
 import { PaymentReceiptModal } from '../../components/PaymentReceiptModal';
-import { PageTransition } from '../../components/ui/MotionPrimitives';
+import { PageTransition, AnimatedNumber } from '../../components/ui/MotionPrimitives';
+import { SpotCard, ChartFrame } from '../../components/admin/analytics/AnalyticsPrimitives';
 import {
   buildPaymentReceiptPayload,
   downloadPaymentReceiptImage,
@@ -27,7 +27,19 @@ import {
 import crestImage from '../../assets/images/bondhon_club_crest_1793703027252.jpg';
 import { MonthlyDue } from '../../types';
 import { ProofImageModal, ProofImagePreviewTarget } from '../../components/ProofImageModal';
-import { History, Search, Wallet, CheckCircle2, Coins, AlertCircle, Receipt, ImageDown, Image as ImageIcon } from 'lucide-react';
+import {
+  History,
+  Search,
+  Wallet,
+  CheckCircle2,
+  Coins,
+  AlertCircle,
+  Receipt,
+  ImageDown,
+  Image as ImageIcon,
+} from 'lucide-react';
+
+const CHANNEL_COLORS = ['#5B8DEF', '#3DD6C6', '#D6AC62', '#3FB984', '#9B8CFF'];
 
 export const MemberPaymentHistory: React.FC = () => {
   const { myDues, myMemberRecord } = useClubData();
@@ -39,10 +51,12 @@ export const MemberPaymentHistory: React.FC = () => {
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [receiptDue, setReceiptDue] = useState<MonthlyDue | null>(null);
   const [proofPreview, setProofPreview] = useState<ProofImagePreviewTarget | null>(null);
+  const [hiddenTrend, setHiddenTrend] = useState<Record<string, boolean>>({});
+  const [hiddenChannels, setHiddenChannels] = useState<Record<string, boolean>>({});
 
   const years = useMemo(() => {
     const set = new Set<number>(FISCAL_YEARS);
-    myDues.forEach(d => {
+    myDues.forEach((d) => {
       const yr = Number(d.year);
       if (yr && !isNaN(yr) && yr > 2000) {
         set.add(yr);
@@ -93,6 +107,11 @@ export const MemberPaymentHistory: React.FC = () => {
     { due: 0, paid: 0, finePaid: 0, outstanding: 0 }
   );
 
+  const settledPct =
+    filteredBreakdown.due > 0
+      ? Math.round(((filteredBreakdown.paid + filteredBreakdown.finePaid) / filteredBreakdown.due) * 100)
+      : 0;
+
   const chartTimelineData = useMemo(() => {
     return [...filteredRecords]
       .sort((a, b) => a.year * 100 + a.month - (b.year * 100 + b.month))
@@ -116,176 +135,231 @@ export const MemberPaymentHistory: React.FC = () => {
         counts.set(m, (counts.get(m) || 0) + bd.totalPaid);
       }
     });
-    const palette = ['#1D4ED8', '#38BDF8', '#D6AC62', '#10B981', '#8B5CF6'];
     return Array.from(counts.entries()).map(([name, value], i) => ({
       name,
       value,
-      color: palette[i % palette.length],
+      color: CHANNEL_COLORS[i % CHANNEL_COLORS.length],
     }));
   }, [filteredRecords, myMemberRecord?.shares_count]);
+
+  const visibleChannels = useMemo(
+    () => channelDonutData.filter((c) => !hiddenChannels[c.name]),
+    [channelDonutData, hiddenChannels]
+  );
 
   return (
     <PageTransition className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#DFE6F0] dark:border-[#233452]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#2A2F3A]">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[#0F1B33] dark:text-white flex items-center gap-2.5">
-            <History className="w-6 h-6 text-[#1D4ED8] dark:text-[#60A5FA]" />
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#EDEFF3] flex items-center gap-2.5">
+            <History className="w-6 h-6 text-[#5B8DEF]" />
             <span>Payment Ledger</span>
           </h1>
-          <p className="text-xs sm:text-sm text-[#4E5E78] dark:text-[#9BB0CD] mt-0.5 font-mono">
+          <p className="text-xs sm:text-sm text-[#9AA4B2] mt-0.5 font-mono">
             {myMemberRecord?.full_name} · {myMemberRecord?.member_code}
           </p>
         </div>
         <DashboardClock />
       </div>
 
-      {/* Summary KPI Strip */}
+      {/* Summary KPI Strip with Count-Up */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <MetricCard
-          label="Total Billed"
-          value={formatBDT(filteredBreakdown.due)}
-          subLabel={`${filteredRecords.length} cycles`}
-          icon={Wallet}
-          accent="navy"
-        />
-        <MetricCard
-          label="Principal Paid"
-          value={formatBDT(filteredBreakdown.paid)}
-          subLabel="Monthly contributions"
-          icon={CheckCircle2}
-          accent="sapphire"
-          trend={{
-            positive: true,
-            text: `${filteredBreakdown.due > 0 ? Math.round(((filteredBreakdown.paid + filteredBreakdown.finePaid) / filteredBreakdown.due) * 100) : 0}% settled`,
-          }}
-        />
-        <MetricCard
-          label="Fines Paid"
-          value={formatBDT(filteredBreakdown.finePaid)}
-          subLabel="Late fees settled"
-          icon={Coins}
-          accent="gold"
-        />
-        <MetricCard
-          label="Outstanding"
-          value={formatBDT(filteredBreakdown.outstanding)}
-          subLabel={filteredBreakdown.outstanding === 0 ? 'Account settled' : 'Balance due'}
-          icon={AlertCircle}
-          accent={filteredBreakdown.outstanding > 0 ? 'rose' : 'sapphire'}
-        />
+        <SpotCard className="rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#9AA4B2]">Total Billed</span>
+            <div className="w-8 h-8 rounded-lg bg-[#5B8DEF]/12 border border-[#5B8DEF]/25 text-[#5B8DEF] flex items-center justify-center">
+              <Wallet className="w-4 h-4" />
+            </div>
+          </div>
+          <div>
+            <div className="text-2xl font-bold font-mono tabular-nums text-[#EDEFF3]">
+              <AnimatedNumber value={Math.round(filteredBreakdown.due)} formatter={formatBDT} />
+            </div>
+            <span className="text-xs text-[#9AA4B2]">{filteredRecords.length} cycles</span>
+          </div>
+        </SpotCard>
+
+        <SpotCard className="rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#9AA4B2]">Principal Paid</span>
+            <div className="w-8 h-8 rounded-lg bg-[#3FB984]/12 border border-[#3FB984]/25 text-[#3FB984] flex items-center justify-center">
+              <CheckCircle2 className="w-4 h-4" />
+            </div>
+          </div>
+          <div>
+            <div className="text-2xl font-bold font-mono tabular-nums text-[#3FB984]">
+              <AnimatedNumber value={Math.round(filteredBreakdown.paid)} formatter={formatBDT} />
+            </div>
+            <span className="text-xs text-[#3DD6C6] font-medium">{settledPct}% settled</span>
+          </div>
+        </SpotCard>
+
+        <SpotCard className="rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#9AA4B2]">Fines Paid</span>
+            <div className="w-8 h-8 rounded-lg bg-[#D6AC62]/15 border border-[#D6AC62]/30 text-[#D6AC62] flex items-center justify-center">
+              <Coins className="w-4 h-4" />
+            </div>
+          </div>
+          <div>
+            <div className="text-2xl font-bold font-mono tabular-nums text-[#D6AC62]">
+              <AnimatedNumber value={Math.round(filteredBreakdown.finePaid)} formatter={formatBDT} />
+            </div>
+            <span className="text-xs text-[#9AA4B2]">Late fees settled</span>
+          </div>
+        </SpotCard>
+
+        <SpotCard className="rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#9AA4B2]">Outstanding</span>
+            <div
+              className={`w-8 h-8 rounded-lg flex items-center justify-center border ${
+                filteredBreakdown.outstanding > 0
+                  ? 'bg-[#F06A6A]/12 border-[#F06A6A]/25 text-[#F06A6A]'
+                  : 'bg-[#3FB984]/12 border-[#3FB984]/25 text-[#3FB984]'
+              }`}
+            >
+              <AlertCircle className="w-4 h-4" />
+            </div>
+          </div>
+          <div>
+            <div
+              className={`text-2xl font-bold font-mono tabular-nums ${
+                filteredBreakdown.outstanding > 0 ? 'text-[#F06A6A]' : 'text-[#3FB984]'
+              }`}
+            >
+              <AnimatedNumber value={Math.round(filteredBreakdown.outstanding)} formatter={formatBDT} />
+            </div>
+            <span className="text-xs text-[#9AA4B2]">
+              {filteredBreakdown.outstanding === 0 ? 'Account settled' : 'Balance due'}
+            </span>
+          </div>
+        </SpotCard>
       </div>
 
-      {/* Digital Payment Trend & Method Breakdown */}
+      {/* Interactive Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-8 surface-card rounded-2xl p-4 sm:p-5 space-y-3 min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-bold text-[#0F1B33] dark:text-white">
-                Monthly Payment &amp; Balance Trend
-              </h2>
-              <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
-                Last {chartTimelineData.length} filtered billing periods
-              </p>
-            </div>
-          </div>
-          <div className="h-52">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartTimelineData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.18)" vertical={false} />
-                <XAxis dataKey="period" tick={{ fontSize: 11, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 11, fill: '#94A3B8' }} axisLine={false} tickLine={false} />
-                <RechartsTooltip
-                  contentStyle={{
-                    backgroundColor: '#0B1220',
-                    border: '1px solid #233452',
-                    borderRadius: '12px',
-                    fontSize: '12px',
-                    color: '#fff',
-                  }}
-                />
-                <Bar dataKey="Paid" fill="#1D4ED8" radius={[6, 6, 0, 0]} maxBarSize={28} />
-                <Bar dataKey="Due" fill="#E11D48" radius={[6, 6, 0, 0]} maxBarSize={28} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="lg:col-span-4 surface-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 min-w-0">
-          <div>
-            <h2 className="text-sm font-bold text-[#0F1B33] dark:text-white">
-              Payment Channel Mix
-            </h2>
-            <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
-              Distribution across bKash, Nagad, Rocket &amp; Bank
-            </p>
-          </div>
-          {channelDonutData.length === 0 ? (
-            <div className="h-44 flex items-center justify-center text-xs text-[#4E5E78] dark:text-[#9BB0CD]">
-              No completed payments in current filter
-            </div>
-          ) : (
-            <div className="grid grid-cols-12 items-center gap-2">
-              <div className="col-span-6 h-40">
+        <div className="lg:col-span-8 min-w-0">
+          <ChartFrame
+            title="Monthly Payment & Balance Trend"
+            subtitle={`Last ${chartTimelineData.length} filtered billing periods`}
+            legend={[
+              { key: 'Paid', label: 'Paid', color: '#5B8DEF' },
+              { key: 'Due', label: 'Due', color: '#F06A6A' },
+            ]}
+            hiddenSeries={hiddenTrend}
+            onToggleSeries={(key) => setHiddenTrend((prev) => ({ ...prev, [key]: !prev[key] }))}
+            empty={chartTimelineData.length === 0}
+          >
+            {(isFullscreen) => (
+              <div style={{ height: isFullscreen ? 420 : 220 }} className="w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={channelDonutData}
-                      dataKey="value"
-                      nameKey="name"
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={40}
-                      outerRadius={58}
-                      paddingAngle={3}
-                      stroke="none"
-                    >
-                      {channelDonutData.map((c) => (
-                        <Cell key={c.name} fill={c.color} />
-                      ))}
-                    </Pie>
+                  <BarChart data={chartTimelineData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#2A2F3A" vertical={false} />
+                    <XAxis dataKey="period" tick={{ fontSize: 12, fill: '#9AA4B2' }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fontSize: 12, fill: '#9AA4B2' }} axisLine={false} tickLine={false} />
                     <RechartsTooltip
                       formatter={(val) => formatBDT(Number(val || 0))}
                       contentStyle={{
-                        backgroundColor: '#0B1220',
-                        border: '1px solid #233452',
-                        borderRadius: '10px',
+                        backgroundColor: '#121419',
+                        border: '1px solid #2A2F3A',
+                        borderRadius: '12px',
                         fontSize: '12px',
-                        color: '#fff',
+                        color: '#EDEFF3',
                       }}
                     />
-                  </PieChart>
+                    {!hiddenTrend.Paid && (
+                      <Bar dataKey="Paid" fill="#5B8DEF" radius={[6, 6, 0, 0]} maxBarSize={28} />
+                    )}
+                    {!hiddenTrend.Due && (
+                      <Bar dataKey="Due" fill="#F06A6A" radius={[6, 6, 0, 0]} maxBarSize={28} />
+                    )}
+                  </BarChart>
                 </ResponsiveContainer>
               </div>
-              <div className="col-span-6 space-y-1.5 text-xs">
-                {channelDonutData.map((c) => (
-                  <div key={c.name} className="flex items-center justify-between gap-1.5">
-                    <span className="flex items-center gap-1.5 text-[#4E5E78] dark:text-[#9BB0CD] truncate">
-                      <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
-                      <span className="truncate">{c.name}</span>
-                    </span>
-                    <span className="font-mono font-bold text-[#0F1B33] dark:text-white tabular-nums shrink-0">
-                      {formatBDT(c.value)}
-                    </span>
-                  </div>
-                ))}
+            )}
+          </ChartFrame>
+        </div>
+
+        <div className="lg:col-span-4 min-w-0">
+          <ChartFrame
+            title="Payment Channel Mix"
+            subtitle="bKash, Nagad, Rocket & Bank"
+            legend={channelDonutData.map((c) => ({
+              key: c.name,
+              label: c.name,
+              color: c.color,
+            }))}
+            hiddenSeries={hiddenChannels}
+            onToggleSeries={(key) => setHiddenChannels((prev) => ({ ...prev, [key]: !prev[key] }))}
+            empty={channelDonutData.length === 0}
+            emptyText="No data yet"
+          >
+            {(isFullscreen) => (
+              <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-3">
+                <div className="sm:col-span-6" style={{ height: isFullscreen ? 320 : 180 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={visibleChannels}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={isFullscreen ? 80 : 42}
+                        outerRadius={isFullscreen ? 120 : 64}
+                        paddingAngle={3}
+                        stroke="#171A21"
+                        strokeWidth={2}
+                      >
+                        {visibleChannels.map((c) => (
+                          <Cell key={c.name} fill={c.color} />
+                        ))}
+                      </Pie>
+                      <RechartsTooltip
+                        formatter={(val) => formatBDT(Number(val || 0))}
+                        contentStyle={{
+                          backgroundColor: '#121419',
+                          border: '1px solid #2A2F3A',
+                          borderRadius: '10px',
+                          fontSize: '12px',
+                          color: '#EDEFF3',
+                        }}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="sm:col-span-6 space-y-2 text-xs">
+                  {channelDonutData.map((c) => (
+                    <div key={c.name} className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5 text-[#9AA4B2] truncate">
+                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
+                        <span className="truncate">{c.name}</span>
+                      </span>
+                      <span className="font-mono font-semibold text-[#EDEFF3] tabular-nums shrink-0">
+                        {formatBDT(c.value)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </ChartFrame>
         </div>
       </div>
 
       {/* Filter Toolbar */}
-      <div className="surface-card p-4 rounded-2xl space-y-3">
+      <SpotCard className="p-4 rounded-2xl">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#4E5E78] dark:text-[#9BB0CD] absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-[#9AA4B2] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search by month, year, or method (e.g. Rocket, bKash)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 placeholder:text-[#4E5E78] dark:placeholder:text-[#9BB0CD]/70 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+              className="w-full min-h-[44px] pl-9 pr-3 py-2 text-xs sm:text-sm bg-[#0E1014] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] placeholder:text-[#9AA4B2]/70 focus:outline-hidden focus:border-[#5B8DEF]"
             />
           </div>
 
@@ -293,68 +367,72 @@ export const MemberPaymentHistory: React.FC = () => {
             <select
               value={selectedYearFilter}
               onChange={(e) => setSelectedYearFilter(e.target.value)}
-              className="min-h-[40px] px-2.5 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[44px] px-3 py-2 text-xs bg-[#0E1014] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden focus:border-[#5B8DEF] cursor-pointer"
             >
-              <option key="member-year-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Years</option>
-              {years.map(y => (
-                <option key={`member-year-${y}`} value={String(y)} className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">{y}</option>
+              <option value="all">All Years</option>
+              {years.map((y) => (
+                <option key={`member-year-${y}`} value={String(y)}>
+                  {y}
+                </option>
               ))}
             </select>
 
             <select
               value={selectedMonthFilter}
               onChange={(e) => setSelectedMonthFilter(e.target.value)}
-              className="min-h-[40px] px-2.5 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[44px] px-3 py-2 text-xs bg-[#0E1014] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden focus:border-[#5B8DEF] cursor-pointer"
             >
-              <option key="member-month-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Months</option>
+              <option value="all">All Months</option>
               {MONTH_NAMES.map((name, idx) => (
-                <option key={`member-month-${idx + 1}`} value={String(idx + 1)} className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">{name}</option>
+                <option key={`member-month-${idx + 1}`} value={String(idx + 1)}>
+                  {name}
+                </option>
               ))}
             </select>
 
             <select
               value={selectedStatusFilter}
               onChange={(e) => setSelectedStatusFilter(e.target.value)}
-              className="min-h-[40px] px-2.5 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[44px] px-3 py-2 text-xs bg-[#0E1014] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden focus:border-[#5B8DEF] cursor-pointer"
             >
-              <option key="member-status-all" value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">All Statuses</option>
-              <option key="member-status-paid" value="paid" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Paid Only</option>
-              <option key="member-status-partial" value="partial" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Partial Only</option>
-              <option key="member-status-unpaid" value="unpaid" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Unpaid Only</option>
+              <option value="all">All Statuses</option>
+              <option value="paid">Paid Only</option>
+              <option value="partial">Partial Only</option>
+              <option value="unpaid">Unpaid Only</option>
             </select>
 
             <select
               value={sortOrder}
               onChange={(e) => setSortOrder(e.target.value as 'desc' | 'asc')}
-              className="min-h-[40px] px-2.5 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="min-h-[44px] px-3 py-2 text-xs bg-[#0E1014] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden focus:border-[#5B8DEF] cursor-pointer"
             >
-              <option key="sort-desc" value="desc" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Newest First</option>
-              <option key="sort-asc" value="asc" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">Oldest First</option>
+              <option value="desc">Newest First</option>
+              <option value="asc">Oldest First</option>
             </select>
           </div>
         </div>
-      </div>
+      </SpotCard>
 
       {/* Payment History Table */}
-      <div className="surface-card rounded-2xl overflow-hidden">
+      <SpotCard className="rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-[#9BB0CD] border-b border-[#DFE6F0] dark:border-[#233452]">
+            <thead className="bg-[#121419] text-[#9AA4B2] border-b border-[#2A2F3A]">
               <tr>
-                <th className="py-3 px-4 font-semibold">Period</th>
-                <th className="py-3 px-4 font-semibold text-right">Due (৳)</th>
-                <th className="py-3 px-4 font-semibold text-right">Fine (৳)</th>
-                <th className="py-3 px-4 font-semibold text-right">Paid (৳)</th>
-                <th className="py-3 px-4 font-semibold text-right">Outstanding (৳)</th>
-                <th className="py-3 px-4 font-semibold text-center">Status</th>
-                <th className="py-3 px-4 font-semibold">Payment Date</th>
-                <th className="py-3 px-4 font-semibold text-right">Receipt</th>
+                <th className="py-3.5 px-4 font-semibold">Period</th>
+                <th className="py-3.5 px-4 font-semibold text-right">Due (৳)</th>
+                <th className="py-3.5 px-4 font-semibold text-right">Fine (৳)</th>
+                <th className="py-3.5 px-4 font-semibold text-right">Paid (৳)</th>
+                <th className="py-3.5 px-4 font-semibold text-right">Outstanding (৳)</th>
+                <th className="py-3.5 px-4 font-semibold text-center">Status</th>
+                <th className="py-3.5 px-4 font-semibold">Payment Date</th>
+                <th className="py-3.5 px-4 font-semibold text-right">Receipt</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DFE6F0] dark:divide-[#233452]">
+            <tbody className="divide-y divide-[#2A2F3A]">
               {filteredRecords.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#4E5E78] dark:text-[#9BB0CD]">
+                  <td colSpan={8} className="py-14 text-center text-[#9AA4B2]">
                     No payment records found matching your filters.
                   </td>
                 </tr>
@@ -366,27 +444,27 @@ export const MemberPaymentHistory: React.FC = () => {
                   return (
                     <tr
                       key={d.id || `my-due-${idx}-${d.year}-${d.month}`}
-                      className="hover:bg-[#EFF3F9]/60 dark:hover:bg-[#17243C]/60 transition-colors"
+                      className="hover:bg-[#1F232C] transition-colors"
                     >
-                      <td className="py-3 px-4 font-semibold text-[#0F1B33] dark:text-white whitespace-nowrap">
+                      <td className="py-3 px-4 font-semibold text-[#EDEFF3] whitespace-nowrap">
                         {getMonthName(d.month)} {d.year}
                         {d.notes && (
-                          <span className="block text-[10px] font-normal text-[#4E5E78] dark:text-[#9BB0CD] truncate max-w-[180px]">
+                          <span className="block text-xs font-normal text-[#9AA4B2] truncate max-w-[200px]">
                             {d.notes}
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-[#4E5E78] dark:text-slate-300">
+                      <td className="py-3 px-4 text-right font-mono tabular-nums text-[#EDEFF3]">
                         {formatBDT(bd.principalDue)}
                       </td>
 
-                      <td className="py-3 px-4 text-right font-mono tabular-nums text-[#92600A] dark:text-[#F0C56E]">
+                      <td className="py-3 px-4 text-right font-mono tabular-nums text-[#D6AC62]">
                         {bd.fineDue > 0 ? (
                           <span>
                             {formatBDT(bd.fineDue)}
                             {bd.finePaid > 0 && (
-                              <span className="block text-[10px] text-[#0369A1] dark:text-[#38BDF8]">
+                              <span className="block text-xs text-[#3DD6C6]">
                                 Paid: {formatBDT(bd.finePaid)}
                               </span>
                             )}
@@ -396,11 +474,11 @@ export const MemberPaymentHistory: React.FC = () => {
                         )}
                       </td>
 
-                      <td className="py-3 px-4 text-right font-mono tabular-nums font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                      <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-[#3FB984]">
                         {formatBDT(bd.totalPaid)}
                       </td>
 
-                      <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-rose-700 dark:text-rose-400">
+                      <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-[#F06A6A]">
                         {bd.totalOutstanding > 0 ? formatBDT(bd.totalOutstanding) : '—'}
                       </td>
 
@@ -408,10 +486,10 @@ export const MemberPaymentHistory: React.FC = () => {
                         <StatusBadge status={d.status} size="sm" />
                       </td>
 
-                      <td className="py-3 px-4 font-mono text-[#4E5E78] dark:text-[#9BB0CD] whitespace-nowrap tabular-nums">
+                      <td className="py-3 px-4 font-mono text-[#9AA4B2] whitespace-nowrap tabular-nums">
                         <span>{d.paid_at ? formatDate(d.paid_at) : 'Unpaid'}</span>
                         {methodLabel && (
-                          <span className="block text-[10px] font-sans font-semibold text-[#1D4ED8] dark:text-[#60A5FA]">
+                          <span className="block text-xs font-sans font-semibold text-[#5B8DEF]">
                             {methodLabel}
                           </span>
                         )}
@@ -430,7 +508,7 @@ export const MemberPaymentHistory: React.FC = () => {
                                     subtitle: `${methodLabel || 'Payment'} · ${formatBDT(bd.totalPaid)}`,
                                   })
                                 }
-                                className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#92600A] dark:text-[#F0C56E] hover:bg-[#D6AC62]/15 rounded-lg cursor-pointer"
+                                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#D6AC62] hover:bg-[#D6AC62]/15 rounded-xl cursor-pointer transition-colors"
                                 title="View Payment Proof Image"
                               >
                                 <ImageIcon className="w-4 h-4" />
@@ -448,7 +526,7 @@ export const MemberPaymentHistory: React.FC = () => {
                                     );
                                     downloadPaymentReceiptImage(payload, crestImage);
                                   }}
-                                  className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#1D4ED8] dark:text-[#60A5FA] hover:bg-[#1D4ED8]/10 dark:hover:bg-[#60A5FA]/15 rounded-lg cursor-pointer"
+                                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#5B8DEF] hover:bg-[#5B8DEF]/15 rounded-xl cursor-pointer transition-colors"
                                   title="Download Receipt Image (PNG)"
                                 >
                                   <ImageDown className="w-4 h-4" />
@@ -456,7 +534,7 @@ export const MemberPaymentHistory: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setReceiptDue(d)}
-                                  className="min-w-[34px] min-h-[34px] inline-flex items-center justify-center text-[#0369A1] dark:text-[#38BDF8] hover:bg-[#0369A1]/10 dark:hover:bg-[#38BDF8]/15 rounded-lg cursor-pointer"
+                                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-[#3DD6C6] hover:bg-[#3DD6C6]/15 rounded-xl cursor-pointer transition-colors"
                                   title="Preview / Print Official Receipt"
                                 >
                                   <Receipt className="w-4 h-4" />
@@ -465,7 +543,7 @@ export const MemberPaymentHistory: React.FC = () => {
                             )}
                           </div>
                         ) : (
-                          <span className="text-[#4E5E78] dark:text-slate-500">—</span>
+                          <span className="text-[#9AA4B2]">—</span>
                         )}
                       </td>
                     </tr>
@@ -475,7 +553,7 @@ export const MemberPaymentHistory: React.FC = () => {
             </tbody>
           </table>
         </div>
-      </div>
+      </SpotCard>
 
       <PaymentReceiptModal
         due={receiptDue}

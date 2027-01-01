@@ -487,13 +487,13 @@ export const AdminMembers: React.FC = () => {
   return (
     <PageTransition className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DFE6F0] dark:border-[#233452]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#2A2F3A]">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F1B2E] dark:text-slate-100 flex items-center gap-2.5">
-            <Users className="w-6 h-6 text-[#1D4ED8] dark:text-[#60A5FA]" />
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#EDEFF3] flex items-center gap-2.5">
+            <Users className="w-6 h-6 text-[#5B8DEF]" />
             <span>Member Directory</span>
           </h1>
-          <p className="text-xs sm:text-sm text-[#4E5E78] dark:text-slate-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-[#9AA4B2] mt-0.5">
             Shareholder registry, contact details, and member account standing
           </p>
         </div>
@@ -502,7 +502,7 @@ export const AdminMembers: React.FC = () => {
           <button
             type="button"
             onClick={() => setJoinFormModalOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] bg-[#1D4ED8]/10 hover:bg-[#1D4ED8]/15 border border-[#1D4ED8]/25 dark:border-[#60A5FA]/35 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#5B8DEF] bg-[#5B8DEF]/10 hover:bg-[#5B8DEF]/15 border border-[#5B8DEF]/35 rounded-xl transition-colors cursor-pointer whitespace-nowrap"
           >
             <FileText className="w-3.5 h-3.5" />
             <span>Join Form (PDF)</span>
@@ -511,7 +511,7 @@ export const AdminMembers: React.FC = () => {
           <button
             type="button"
             onClick={handleExportPdf}
-            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+            className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#EDEFF3] bg-[#171A21] border border-[#2A2F3A] hover:bg-[#1F232C] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export Roster PDF</span>
@@ -521,7 +521,7 @@ export const AdminMembers: React.FC = () => {
             <button
               type="button"
               onClick={handleOpenAdd}
-              className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+              className="flex items-center gap-2 px-4 py-2 text-xs font-bold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>Add New Member</span>
@@ -533,7 +533,7 @@ export const AdminMembers: React.FC = () => {
       {deleteFeedback && (
         <div
           role="alert"
-          className="rounded-xl bg-amber-500/12 border border-amber-500/35 px-4 py-3 flex items-center justify-between gap-3 text-xs text-amber-800 dark:text-amber-300"
+          className="rounded-xl bg-amber-500/12 border border-amber-500/35 px-4 py-3 flex items-center justify-between gap-3 text-xs text-[#E5A84B]"
         >
           <span className="font-semibold">{deleteFeedback}</span>
           <button
@@ -607,25 +607,25 @@ export const AdminMembers: React.FC = () => {
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-xs sm:text-sm font-bold text-[#0F1B33] dark:text-[#EDEFF3] flex items-center gap-2">
+            <h2 className="text-xs sm:text-sm font-bold text-[#EDEFF3] flex items-center gap-2">
               <Landmark className="w-4 h-4 text-[#5B8DEF]" />
               <span>Members Collected vs. Club Available Fund</span>
             </h2>
-            <p className="text-[11px] text-[#4E5E78] dark:text-[#9AA4B2]">
+            <p className="text-xs text-[#9AA4B2]">
               Club expenses, bank fees, active project capital, and realized project P&amp;L reconciled against total member collections
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Link
               to="/admin/projects"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFF3F9] dark:bg-[#1F232C] hover:bg-[#E2E9F5] dark:hover:bg-[#2A2F3A] border border-[#DFE6F0] dark:border-[#2A2F3A] text-[11px] font-bold text-[#0F1B33] dark:text-[#EDEFF3] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1F232C] hover:bg-[#2A2F3A] border border-[#2A2F3A] text-xs font-bold text-[#EDEFF3] transition-colors whitespace-nowrap"
             >
               <Briefcase className="w-3.5 h-3.5 text-[#D6AC62]" />
               <span>Projects &amp; P&amp;L</span>
             </Link>
             <Link
               to="/admin/treasury"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFF3F9] dark:bg-[#1F232C] hover:bg-[#E2E9F5] dark:hover:bg-[#2A2F3A] border border-[#DFE6F0] dark:border-[#2A2F3A] text-[11px] font-bold text-[#1D4ED8] dark:text-[#5B8DEF] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1F232C] hover:bg-[#2A2F3A] border border-[#2A2F3A] text-xs font-bold text-[#5B8DEF] transition-colors whitespace-nowrap"
             >
               <span>Treasury</span>
               <ExternalLink className="w-3 h-3" />
@@ -633,42 +633,42 @@ export const AdminMembers: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-[#DFE6F0] dark:border-[#2A2F3A] font-mono tabular-nums">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-[#2A2F3A] font-mono tabular-nums">
           <div>
-            <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9AA4B2] block">
+            <span className="text-xs font-sans font-semibold text-[#9AA4B2] block">
               Members Collected
             </span>
             <AnimatedNumber
               value={totalClubCollected}
               formatter={(v) => formatBDT(v)}
-              className="text-sm sm:text-base font-extrabold text-[#0F1B33] dark:text-[#EDEFF3]"
+              className="text-sm sm:text-base font-extrabold text-[#EDEFF3]"
             />
           </div>
           <div>
-            <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9AA4B2] block">
+            <span className="text-xs font-sans font-semibold text-[#9AA4B2] block">
               Less Club Expenses &amp; Fees
             </span>
-            <span className="text-sm sm:text-base font-extrabold text-rose-600 dark:text-[#F06A6A]">
+            <span className="text-sm sm:text-base font-extrabold text-[#F06A6A]">
               -<AnimatedNumber value={totalClubExpenses + totalBankCharges} formatter={(v) => formatBDT(v)} />
             </span>
           </div>
           <div>
-            <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9AA4B2] block">
+            <span className="text-xs font-sans font-semibold text-[#9AA4B2] block">
               Active Project Capital
             </span>
-            <span className="text-sm sm:text-base font-extrabold text-[#92600A] dark:text-[#E5A84B]">
+            <span className="text-sm sm:text-base font-extrabold text-[#E5A84B]">
               -<AnimatedNumber value={activeProjectsCapital} formatter={(v) => formatBDT(v)} />
             </span>
           </div>
           <div>
-            <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9AA4B2] block">
+            <span className="text-xs font-sans font-semibold text-[#9AA4B2] block">
               Interest &amp; Project P&amp;L
             </span>
             <span
               className={`text-sm sm:text-base font-extrabold ${
                 totalBankInterest + realizedProjectNetPL >= 0
-                  ? 'text-emerald-600 dark:text-[#3FB984]'
-                  : 'text-rose-600 dark:text-[#F06A6A]'
+                  ? 'text-[#3FB984]'
+                  : 'text-[#F06A6A]'
               }`}
             >
               {totalBankInterest + realizedProjectNetPL >= 0 ? '+' : ''}
@@ -676,13 +676,13 @@ export const AdminMembers: React.FC = () => {
             </span>
           </div>
           <div className="col-span-2 lg:col-span-1 lg:text-right">
-            <span className="text-[10px] font-sans font-semibold text-[#0369A1] dark:text-[#3DD6C6] block">
+            <span className="text-xs font-sans font-semibold text-[#3DD6C6] block">
               Club Available Fund
             </span>
             <AnimatedNumber
               value={netClubAvailableBalance}
               formatter={(v) => formatBDT(v)}
-              className="text-base sm:text-lg font-extrabold text-[#0369A1] dark:text-[#3DD6C6]"
+              className="text-base sm:text-lg font-extrabold text-[#3DD6C6]"
             />
           </div>
         </div>
@@ -692,26 +692,26 @@ export const AdminMembers: React.FC = () => {
       <div className="surface-card p-3.5 rounded-2xl space-y-3">
         <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
           <div className="relative flex-1 lg:max-w-md">
-            <Search className="w-4 h-4 text-[#4E5E78] absolute left-3.5 top-2.5" />
+            <Search className="w-4 h-4 text-[#9AA4B2] absolute left-3.5 top-2.5" />
             <input
               type="text"
               placeholder="Search name, code (BND-001), phone, email or blood group..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-3 py-2 text-xs sm:text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] text-[#0F1B2E] dark:text-slate-100"
+              className="w-full pl-10 pr-3 py-2 text-xs sm:text-sm bg-[#1F232C] border border-[#2A2F3A] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF] text-[#EDEFF3]"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Status Segmented Filter */}
-            <div className="flex items-center gap-1 p-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl max-w-full overflow-x-auto">
+            <div className="flex items-center gap-1 p-1 bg-[#1F232C] border border-[#2A2F3A] rounded-xl max-w-full overflow-x-auto">
               <button
                 type="button"
                 onClick={() => setStatusFilter('all')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   statusFilter === 'all'
-                    ? 'bg-[#0F1B33] dark:bg-[#1D4ED8] text-white font-semibold'
-                    : 'text-[#4E5E78] hover:text-[#0F1B2E] dark:hover:text-slate-100'
+                    ? 'bg-[#5B8DEF] text-white font-semibold'
+                    : 'text-[#9AA4B2] hover:text-[#EDEFF3] hover:text-[#EDEFF3]'
                 }`}
               >
                 All ({members.length})
@@ -721,8 +721,8 @@ export const AdminMembers: React.FC = () => {
                 onClick={() => setStatusFilter('active')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   statusFilter === 'active'
-                    ? 'bg-[#1D4ED8] text-white font-semibold'
-                    : 'text-[#4E5E78] hover:text-[#0F1B2E] dark:hover:text-slate-100'
+                    ? 'bg-[#5B8DEF] text-white font-semibold'
+                    : 'text-[#9AA4B2] hover:text-[#EDEFF3] hover:text-[#EDEFF3]'
                 }`}
               >
                 Active ({activeCount})
@@ -732,8 +732,8 @@ export const AdminMembers: React.FC = () => {
                 onClick={() => setStatusFilter('inactive')}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   statusFilter === 'inactive'
-                    ? 'bg-[#4E5E78] text-white font-semibold'
-                    : 'text-[#4E5E78] hover:text-[#0F1B2E] dark:hover:text-slate-100'
+                    ? 'bg-[#9AA4B2] text-white font-semibold'
+                    : 'text-[#9AA4B2] hover:text-[#EDEFF3] hover:text-[#EDEFF3]'
                 }`}
               >
                 Inactive ({inactiveCount})
@@ -745,38 +745,38 @@ export const AdminMembers: React.FC = () => {
               value={balanceFilter}
               onChange={(e) => setBalanceFilter(e.target.value as BalanceFilter)}
               aria-label="Filter by payment standing"
-              className="flex-1 sm:flex-initial min-h-[40px] px-3 py-2 text-xs font-medium bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+              className="flex-1 sm:flex-initial min-h-[44px] px-3 py-2 text-xs font-medium bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden cursor-pointer"
             >
-              <option value="all" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
+              <option value="all" className="bg-[#171A21] text-[#EDEFF3]">
                 All Balances
               </option>
-              <option value="due" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
+              <option value="due" className="bg-[#171A21] text-[#EDEFF3]">
                 Due Balance Only
               </option>
-              <option value="settled" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
+              <option value="settled" className="bg-[#171A21] text-[#EDEFF3]">
                 Settled Accounts
               </option>
             </select>
 
             {/* Sort Order */}
-            <div className="flex-1 sm:flex-initial min-h-[40px] flex items-center gap-1.5 px-3 py-2 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl">
-              <ArrowUpDown className="w-3.5 h-3.5 text-[#4E5E78] shrink-0" />
+            <div className="flex-1 sm:flex-initial min-h-[44px] flex items-center gap-1.5 px-3 py-2 bg-[#1F232C] border border-[#2A2F3A] rounded-xl">
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#9AA4B2] shrink-0" />
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
                 aria-label="Sort members"
-                className="w-full text-xs font-medium bg-transparent text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden cursor-pointer"
+                className="w-full text-xs font-medium bg-transparent text-[#EDEFF3] focus:outline-hidden cursor-pointer"
               >
-                <option value="code" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
+                <option value="code" className="bg-[#171A21] text-[#EDEFF3]">
                   Sort: Code
                 </option>
-                <option value="paid_desc" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
+                <option value="paid_desc" className="bg-[#171A21] text-[#EDEFF3]">
                   Sort: Highest Paid
                 </option>
-                <option value="due_desc" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
+                <option value="due_desc" className="bg-[#171A21] text-[#EDEFF3]">
                   Sort: Highest Due
                 </option>
-                <option value="shares_desc" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
+                <option value="shares_desc" className="bg-[#171A21] text-[#EDEFF3]">
                   Sort: Most Shares
                 </option>
               </select>
@@ -785,13 +785,13 @@ export const AdminMembers: React.FC = () => {
             <div
               role="group"
               aria-label="Member view mode"
-              className="flex items-center gap-1 p-1 min-h-[40px] bg-[#121419] border border-[#2A2F3A] rounded-xl shrink-0"
+              className="flex items-center gap-1 p-1 min-h-[44px] bg-[#121419] border border-[#2A2F3A] rounded-xl shrink-0"
             >
               <button
                 type="button"
                 onClick={() => setViewMode('cards')}
                 aria-pressed={viewMode === 'cards'}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap min-h-[30px] ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap min-h-[44px] ${
                   viewMode === 'cards'
                     ? 'bg-[#5B8DEF] text-[#0E1014]'
                     : 'text-[#9AA4B2] hover:text-[#EDEFF3]'
@@ -804,7 +804,7 @@ export const AdminMembers: React.FC = () => {
                 type="button"
                 onClick={() => setViewMode('table')}
                 aria-pressed={viewMode === 'table'}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap min-h-[30px] ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap min-h-[44px] ${
                   viewMode === 'table'
                     ? 'bg-[#5B8DEF] text-[#0E1014]'
                     : 'text-[#9AA4B2] hover:text-[#EDEFF3]'
@@ -874,12 +874,12 @@ export const AdminMembers: React.FC = () => {
                       <div className="min-w-0">
                         <Link
                           to={`/admin/members/${member.id}`}
-                          className="text-sm font-bold text-[#0F1B2E] dark:text-slate-100 hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] block truncate"
+                          className="text-sm font-bold text-[#EDEFF3] hover:text-[#5B8DEF] block truncate"
                         >
                           {member.full_name}
                         </Link>
-                        <p className="text-[11px] text-[#4E5E78] dark:text-slate-400 truncate">
-                          <span className="font-mono font-semibold text-[#0F1B2E] dark:text-slate-300">
+                        <p className="text-xs text-[#9AA4B2] truncate">
+                          <span className="font-mono font-semibold text-[#9AA4B2]">
                             {member.member_code}
                           </span>
                           <span aria-hidden="true"> · </span>
@@ -890,7 +890,7 @@ export const AdminMembers: React.FC = () => {
 
                     <div className="flex items-center gap-2 shrink-0">
                       {member.blood_group && (
-                        <span className="text-[11px] font-mono font-bold text-rose-600 dark:text-rose-400">
+                        <span className="text-xs font-mono font-bold text-[#F06A6A]">
                           {member.blood_group}
                         </span>
                       )}
@@ -899,15 +899,15 @@ export const AdminMembers: React.FC = () => {
                   </div>
 
                   {/* Contact Line */}
-                  <div className="text-xs text-[#4E5E78] dark:text-slate-400 space-y-0.5">
-                    <p className="font-mono text-[#0F1B2E] dark:text-slate-200">
+                  <div className="text-xs text-[#9AA4B2] space-y-0.5">
+                    <p className="font-mono text-[#EDEFF3]">
                       {member.phone || 'No phone'}
                     </p>
                     <p
-                      className={`truncate text-[11px] ${
+                      className={`truncate text-xs ${
                         member.email
-                          ? 'text-[#1D4ED8] dark:text-[#60A5FA]'
-                          : 'text-[#92600A] dark:text-[#F0C56E]'
+                          ? 'text-[#5B8DEF]'
+                          : 'text-[#D6AC62]'
                       }`}
                     >
                       {member.email || 'No login email linked'}
@@ -920,7 +920,7 @@ export const AdminMembers: React.FC = () => {
                           href={fbHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1877F2] dark:text-[#60A5FA] hover:underline truncate max-w-full pt-0.5"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[#5B8DEF] hover:underline truncate max-w-full pt-0.5"
                         >
                           <Facebook className="w-3 h-3 shrink-0" />
                           <span className="truncate">{formatFacebookHandle(fbHref)}</span>
@@ -930,37 +930,37 @@ export const AdminMembers: React.FC = () => {
                   </div>
 
                   {/* 3-Column Financial Snapshot */}
-                  <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-[#DFE6F0] dark:border-[#233452]">
+                  <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-[#2A2F3A]">
                     <div>
-                      <span className="text-[10px] text-[#4E5E78] dark:text-slate-400 block">
+                      <span className="text-xs text-[#9AA4B2] block">
                         Monthly ({shares} sh)
                       </span>
-                      <span className="text-xs font-mono font-semibold tabular-nums text-[#0F1B2E] dark:text-slate-100">
+                      <span className="text-xs font-mono font-semibold tabular-nums text-[#EDEFF3]">
                         {formatBDT(monthlyFee)}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-[#4E5E78] dark:text-slate-400 block">
+                      <span className="text-xs text-[#9AA4B2] block">
                         Net Share Equity
                       </span>
-                      <span className="text-xs font-mono font-bold tabular-nums text-[#0369A1] dark:text-[#38BDF8] block">
+                      <span className="text-xs font-mono font-bold tabular-nums text-[#3DD6C6] block">
                         {formatBDT(eq.myTotalEquityBalance)}
                       </span>
-                      <span className="text-[10px] font-mono text-[#4E5E78] dark:text-slate-400 tabular-nums block">
+                      <span className="text-xs font-mono text-[#9AA4B2] tabular-nums block">
                         Cash {formatBDT(totalPaid)}
                         {eq.isCohortRestricted ? ` · Post ${eq.memberJoinDate.slice(0, 7)}` : ''}
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="text-[10px] text-[#4E5E78] dark:text-slate-400 block">
+                      <span className="text-xs text-[#9AA4B2] block">
                         Balance
                       </span>
                       {totalDue > 0 ? (
-                        <span className="text-xs font-mono font-bold tabular-nums text-rose-600 dark:text-rose-400">
+                        <span className="text-xs font-mono font-bold tabular-nums text-[#F06A6A]">
                           {formatBDT(totalDue)}
                         </span>
                       ) : (
-                        <span className="text-xs font-semibold text-[#0369A1] dark:text-[#38BDF8]">
+                        <span className="text-xs font-semibold text-[#3DD6C6]">
                           Settled
                         </span>
                       )}
@@ -968,10 +968,10 @@ export const AdminMembers: React.FC = () => {
                   </div>
 
                   {/* Card Footer Actions */}
-                  <div className="flex items-center justify-between pt-2 border-t border-[#DFE6F0] dark:border-[#233452]">
+                  <div className="flex items-center justify-between pt-2 border-t border-[#2A2F3A]">
                     <Link
                       to={`/admin/members/${member.id}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] dark:text-[#60A5FA] hover:underline whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5B8DEF] hover:underline whitespace-nowrap"
                     >
                       <span>Open Ledger</span>
                       <ExternalLink className="w-3 h-3" />
@@ -982,7 +982,7 @@ export const AdminMembers: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(member)}
-                          className="min-w-[38px] min-h-[38px] flex items-center justify-center text-[#4E5E78] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
+                          className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#9AA4B2] hover:text-[#5B8DEF] rounded-lg hover:bg-[#1F232C] cursor-pointer"
                           title="Edit Member"
                         >
                           <Edit2 className="w-4 h-4" />
@@ -990,13 +990,13 @@ export const AdminMembers: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => toggleMemberStatus(member.id)}
-                          className="min-w-[38px] min-h-[38px] flex items-center justify-center text-[#4E5E78] hover:text-[#92600A] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
+                          className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#9AA4B2] hover:text-[#D6AC62] rounded-lg hover:bg-[#1F232C] cursor-pointer"
                           title={member.status === 'active' ? 'Deactivate Member' : 'Activate Member'}
                         >
                           {member.status === 'active' ? (
-                            <XCircle className="w-4 h-4 text-[#92600A] dark:text-[#F0C56E]" />
+                            <XCircle className="w-4 h-4 text-[#D6AC62]" />
                           ) : (
-                            <CheckCircle className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                            <CheckCircle className="w-4 h-4 text-[#5B8DEF]" />
                           )}
                         </button>
                         {isDeleting ? (
@@ -1010,14 +1010,14 @@ export const AdminMembers: React.FC = () => {
                                 }
                                 setDeleteConfirmId(null);
                               }}
-                              className="min-h-[34px] px-2.5 bg-rose-600 text-white rounded-lg text-[11px] font-semibold cursor-pointer"
+                              className="min-h-[44px] px-2.5 bg-rose-600 text-white rounded-lg text-xs font-semibold cursor-pointer"
                             >
                               Confirm
                             </button>
                             <button
                               type="button"
                               onClick={() => setDeleteConfirmId(null)}
-                              className="min-h-[34px] px-2.5 text-[#4E5E78] text-[11px] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
+                              className="min-h-[44px] px-2.5 text-[#9AA4B2] text-xs rounded-lg hover:bg-[#1F232C] cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -1026,7 +1026,7 @@ export const AdminMembers: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setDeleteConfirmId(member.id)}
-                            className="min-w-[38px] min-h-[38px] flex items-center justify-center text-[#4E5E78] hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#9AA4B2] hover:text-[#F06A6A] rounded-lg hover:bg-[#F06A6A]/10 cursor-pointer"
                             title="Delete Member"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1048,7 +1048,7 @@ export const AdminMembers: React.FC = () => {
       <div className="surface-card rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
-            <thead className="bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-slate-400 border-b border-[#DFE6F0] dark:border-[#233452]">
+            <thead className="bg-[#1F232C] text-[#9AA4B2] border-b border-[#2A2F3A]">
               <tr>
                 <th className="py-3 px-4 font-semibold">Member</th>
                 <th className="py-3 px-4 font-semibold">Contact</th>
@@ -1062,10 +1062,10 @@ export const AdminMembers: React.FC = () => {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DFE6F0] dark:divide-[#233452]">
+            <tbody className="divide-y divide-[#2A2F3A]">
               {filteredMembers.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-[#4E5E78]">
+                  <td colSpan={8} className="py-12 text-center text-[#9AA4B2]">
                     No members match your search criteria.
                   </td>
                 </tr>
@@ -1106,7 +1106,7 @@ export const AdminMembers: React.FC = () => {
                   return (
                     <tr
                       key={member.id}
-                      className="hover:bg-[#EFF3F9]/65 dark:hover:bg-[#17243C]/65 transition-colors"
+                      className="hover:bg-[#1F232C]/65 transition-colors"
                     >
                       {/* Col 1: Clean 2-Line Identity */}
                       <td className="py-3 px-4 min-w-[230px]">
@@ -1120,16 +1120,16 @@ export const AdminMembers: React.FC = () => {
                           <div className="min-w-0">
                             <Link
                               to={`/admin/members/${member.id}`}
-                              className="font-semibold text-[13px] text-[#0F1B2E] dark:text-slate-100 hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] block whitespace-nowrap truncate max-w-[220px]"
+                              className="font-semibold text-[13px] text-[#EDEFF3] hover:text-[#5B8DEF] block whitespace-nowrap truncate max-w-[220px]"
                             >
                               {member.full_name}
                             </Link>
-                            <div className="text-[11px] text-[#4E5E78] dark:text-slate-400 flex items-center gap-1.5 whitespace-nowrap">
-                              <span className="font-mono font-semibold text-[#0F1B2E]/85 dark:text-slate-300">
+                            <div className="text-xs text-[#9AA4B2] flex items-center gap-1.5 whitespace-nowrap">
+                              <span className="font-mono font-semibold text-[#EDEFF3]/85 text-[#9AA4B2]">
                                 {member.member_code}
                               </span>
                               <span aria-hidden="true">·</span>
-                              <span className="text-[#1D4ED8] dark:text-[#60A5FA] font-medium truncate max-w-[160px]">
+                              <span className="text-[#5B8DEF] font-medium truncate max-w-[160px]">
                                 {member.designation || 'Member'}
                               </span>
                             </div>
@@ -1139,14 +1139,14 @@ export const AdminMembers: React.FC = () => {
 
                       {/* Col 2: Phone, Email & Facebook */}
                       <td className="py-3 px-4 min-w-[190px] whitespace-nowrap">
-                        <span className="block font-mono text-[#0F1B2E] dark:text-slate-200">
+                        <span className="block font-mono text-[#EDEFF3]">
                           {member.phone || '—'}
                         </span>
                         <span
-                          className={`block text-[11px] truncate max-w-[210px] ${
+                          className={`block text-xs truncate max-w-[210px] ${
                             member.email
-                              ? 'text-[#4E5E78] dark:text-slate-400'
-                              : 'text-[#92600A] dark:text-[#F0C56E]'
+                              ? 'text-[#9AA4B2]'
+                              : 'text-[#D6AC62]'
                           }`}
                         >
                           {member.email || 'No login email'}
@@ -1159,7 +1159,7 @@ export const AdminMembers: React.FC = () => {
                               href={fbHref}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[10px] font-medium text-[#1877F2] dark:text-[#60A5FA] hover:underline truncate max-w-[190px] mt-0.5"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-[#5B8DEF] hover:underline truncate max-w-[190px] mt-0.5"
                             >
                               <Facebook className="w-3 h-3 shrink-0" />
                               <span className="truncate">{formatFacebookHandle(fbHref)}</span>
@@ -1170,27 +1170,27 @@ export const AdminMembers: React.FC = () => {
 
                       {/* Col 3: Shares & Monthly Rate */}
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <span className="block font-mono tabular-nums font-semibold text-[#0F1B2E] dark:text-slate-100">
+                        <span className="block font-mono tabular-nums font-semibold text-[#EDEFF3]">
                           {formatBDT(monthlyFee)}
                         </span>
-                        <span className="block text-[11px] text-[#4E5E78] dark:text-slate-400 tabular-nums">
+                        <span className="block text-xs text-[#9AA4B2] tabular-nums">
                           {shares} {shares > 1 ? 'shares' : 'share'}/mo
                         </span>
                       </td>
 
                       {/* Col 4: Lifetime Paid & Share Equity */}
                       <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <span className="block font-mono tabular-nums font-bold text-[#0369A1] dark:text-[#38BDF8]">
+                        <span className="block font-mono tabular-nums font-bold text-[#3DD6C6]">
                           {formatBDT(eq.myTotalEquityBalance)}{' '}
-                          <span className="text-[10px] font-sans font-normal text-[#4E5E78] dark:text-slate-400">
+                          <span className="text-xs font-sans font-normal text-[#9AA4B2]">
                             equity
                           </span>
                         </span>
-                        <span className="block text-[11px] font-mono text-[#4E5E78] dark:text-slate-400 tabular-nums">
+                        <span className="block text-xs font-mono text-[#9AA4B2] tabular-nums">
                           Cash {formatBDT(totalPaid)} · {paidMonths} mo{finePaid > 0 ? ` (+${formatBDT(finePaid)} fine)` : ''}
                         </span>
                         {eq.isCohortRestricted && (
-                          <span className="block text-[10px] font-mono text-[#D6AC62] tabular-nums">
+                          <span className="block text-xs font-mono text-[#D6AC62] tabular-nums">
                             Cohort since {eq.memberJoinDate}
                             {eq.excludedProjectsCount > 0 ? ` (${eq.excludedProjectsCount} prior proj. excl.)` : ''}
                           </span>
@@ -1201,19 +1201,19 @@ export const AdminMembers: React.FC = () => {
                       <td className="py-3 px-4 text-right whitespace-nowrap">
                         {totalDue > 0 ? (
                           <>
-                            <span className="block font-mono tabular-nums font-bold text-rose-600 dark:text-rose-400">
+                            <span className="block font-mono tabular-nums font-bold text-[#F06A6A]">
                               {formatBDT(totalDue)}
                             </span>
-                            <span className="block text-[11px] text-rose-600/80 dark:text-rose-400/80 tabular-nums">
+                            <span className="block text-xs text-[#F06A6A]/80 tabular-nums">
                               {unpaidMonths > 0 ? `${unpaidMonths} mo due` : 'Fine due'}
                             </span>
                           </>
                         ) : (
                           <>
-                            <span className="block font-semibold text-[#0369A1] dark:text-[#38BDF8]">
+                            <span className="block font-semibold text-[#3DD6C6]">
                               Settled
                             </span>
-                            <span className="block text-[11px] text-[#4E5E78] dark:text-slate-400">
+                            <span className="block text-xs text-[#9AA4B2]">
                               Up to date
                             </span>
                           </>
@@ -1223,13 +1223,13 @@ export const AdminMembers: React.FC = () => {
                       {/* Col 6: Blood Group & Join Date */}
                       <td className="py-3 px-4 whitespace-nowrap">
                         {member.blood_group ? (
-                          <span className="block font-mono font-bold text-rose-600 dark:text-rose-400">
+                          <span className="block font-mono font-bold text-[#F06A6A]">
                             {member.blood_group}
                           </span>
                         ) : (
-                          <span className="block text-[#4E5E78] dark:text-slate-500">—</span>
+                          <span className="block text-[#9AA4B2]">—</span>
                         )}
-                        <span className="block text-[11px] font-mono tabular-nums text-[#4E5E78] dark:text-slate-400">
+                        <span className="block text-xs font-mono tabular-nums text-[#9AA4B2]">
                           {formatDate(member.join_date)}
                         </span>
                       </td>
@@ -1244,7 +1244,7 @@ export const AdminMembers: React.FC = () => {
                         <div className="flex items-center justify-end gap-1">
                           <Link
                             to={`/admin/members/${member.id}`}
-                            className="p-1.5 text-[#4E5E78] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A]"
+                            className="p-1.5 text-[#9AA4B2] hover:text-[#5B8DEF] rounded-lg hover:bg-[#1F232C]"
                             title="Open Member Profile & Ledger"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
@@ -1255,7 +1255,7 @@ export const AdminMembers: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleOpenEdit(member)}
-                                className="p-1.5 text-[#4E5E78] hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
+                                className="p-1.5 text-[#9AA4B2] hover:text-[#5B8DEF] rounded-lg hover:bg-[#1F232C] cursor-pointer"
                                 title="Edit Member Information"
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
@@ -1264,13 +1264,13 @@ export const AdminMembers: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => toggleMemberStatus(member.id)}
-                                className="p-1.5 text-[#4E5E78] hover:text-[#92600A] rounded-lg hover:bg-[#EFF3F9] dark:hover:bg-[#18294A] cursor-pointer"
+                                className="p-1.5 text-[#9AA4B2] hover:text-[#D6AC62] rounded-lg hover:bg-[#1F232C] cursor-pointer"
                                 title={member.status === 'active' ? 'Deactivate Member' : 'Activate Member'}
                               >
                                 {member.status === 'active' ? (
-                                  <XCircle className="w-3.5 h-3.5 text-[#92600A] dark:text-[#F0C56E]" />
+                                  <XCircle className="w-3.5 h-3.5 text-[#D6AC62]" />
                                 ) : (
-                                  <CheckCircle className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                                  <CheckCircle className="w-3.5 h-3.5 text-[#5B8DEF]" />
                                 )}
                               </button>
 
@@ -1285,14 +1285,14 @@ export const AdminMembers: React.FC = () => {
                                       }
                                       setDeleteConfirmId(null);
                                     }}
-                                    className="px-2 py-0.5 bg-rose-600 text-white rounded text-[11px] font-semibold cursor-pointer"
+                                    className="px-2 py-0.5 bg-rose-600 text-white rounded text-xs font-semibold cursor-pointer"
                                   >
                                     Confirm
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setDeleteConfirmId(null)}
-                                    className="px-1.5 py-0.5 text-[#4E5E78] text-[11px] cursor-pointer"
+                                    className="px-1.5 py-0.5 text-[#9AA4B2] text-xs cursor-pointer"
                                   >
                                     Cancel
                                   </button>
@@ -1301,7 +1301,7 @@ export const AdminMembers: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setDeleteConfirmId(member.id)}
-                                  className="p-1.5 text-[#4E5E78] hover:text-rose-600 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                                  className="p-1.5 text-[#9AA4B2] hover:text-[#F06A6A] rounded-lg hover:bg-[#F06A6A]/10 cursor-pointer"
                                   title="Delete Member (Preserves history)"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -1317,7 +1317,7 @@ export const AdminMembers: React.FC = () => {
               )}
             </tbody>
             {filteredMembers.length > 0 && (
-              <tfoot className="bg-[#EFF3F9] dark:bg-[#17243C] border-t border-[#DFE6F0] dark:border-[#233452] text-xs font-semibold text-[#0F1B2E] dark:text-slate-200">
+              <tfoot className="bg-[#1F232C] border-t border-[#2A2F3A] text-xs font-semibold text-[#EDEFF3]">
                 <tr>
                   <td colSpan={2} className="py-3 px-4 tabular-nums">
                     Showing {filteredMembers.length} of {members.length} members
@@ -1325,10 +1325,10 @@ export const AdminMembers: React.FC = () => {
                   <td className="py-3 px-4 text-right font-mono tabular-nums">
                     {formatBDT(filteredTotals.monthly)}/mo
                   </td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums text-[#0369A1] dark:text-[#38BDF8]">
+                  <td className="py-3 px-4 text-right font-mono tabular-nums text-[#3DD6C6]">
                     {formatBDT(filteredTotals.paid)}
                   </td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums text-rose-600 dark:text-rose-400">
+                  <td className="py-3 px-4 text-right font-mono tabular-nums text-[#F06A6A]">
                     {filteredTotals.due > 0 ? formatBDT(filteredTotals.due) : '৳0'}
                   </td>
                   <td colSpan={3} className="py-3 px-4" />
@@ -1343,20 +1343,20 @@ export const AdminMembers: React.FC = () => {
       {/* Admission & Share-Increase Fee Ledger */}
       {(memberFees.length > 0 || totalAdmissionFees > 0) && (
         <div className="surface-card rounded-2xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#DFE6F0] dark:border-[#233452] flex flex-wrap items-center justify-between gap-3">
+          <div className="px-5 py-4 border-b border-[#2A2F3A] flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-bold text-[#0F1B2E] dark:text-slate-100">
+              <h2 className="text-sm font-bold text-[#EDEFF3]">
                 Admission &amp; Share-Increase Fees
               </h2>
-              <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+              <p className="text-xs text-[#9AA4B2]">
                 Recorded onboarding and share-addition charges
               </p>
             </div>
             <div className="text-right font-mono tabular-nums">
-              <span className="text-[10px] uppercase tracking-wider text-[#92600A] dark:text-[#F0C56E] block font-sans font-bold">
+              <span className="text-xs uppercase tracking-wider text-[#D6AC62] block font-sans font-bold">
                 Total Fees
               </span>
-              <span className="text-base font-extrabold text-[#92600A] dark:text-[#F0C56E]">
+              <span className="text-base font-extrabold text-[#D6AC62]">
                 {formatBDT(totalAdmissionFees)}
               </span>
             </div>
@@ -1364,7 +1364,7 @@ export const AdminMembers: React.FC = () => {
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#EFF3F9] dark:bg-[#17243C] text-[10px] uppercase tracking-wider text-[#4E5E78] dark:text-[#9BB0CD]">
+              <thead className="bg-[#1F232C] text-xs uppercase tracking-wider text-[#9AA4B2]">
                 <tr>
                   <th className="py-2.5 px-4">Date</th>
                   <th className="py-2.5 px-4">Member</th>
@@ -1375,30 +1375,30 @@ export const AdminMembers: React.FC = () => {
                   {canEditAdmin && <th className="py-2.5 px-4 text-right">Action</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DFE6F0] dark:divide-[#233452]">
+              <tbody className="divide-y divide-[#2A2F3A]">
                 {memberFees.map((fee) => (
-                  <tr key={fee.id} className="hover:bg-[#EFF3F9]/50 dark:hover:bg-[#17243C]/50">
-                    <td className="py-2.5 px-4 font-mono text-[#4E5E78] dark:text-[#9BB0CD] whitespace-nowrap">
+                  <tr key={fee.id} className="hover:bg-[#1F232C]/50">
+                    <td className="py-2.5 px-4 font-mono text-[#9AA4B2] whitespace-nowrap">
                       {formatDate(fee.fee_date)}
                     </td>
-                    <td className="py-2.5 px-4 font-semibold text-[#0F1B2E] dark:text-slate-100">
+                    <td className="py-2.5 px-4 font-semibold text-[#EDEFF3]">
                       {fee.member_name || 'Member'}
                       {fee.member_code ? (
-                        <span className="ml-1.5 text-[10px] font-mono text-[#4E5E78] dark:text-[#9BB0CD]">
+                        <span className="ml-1.5 text-xs font-mono text-[#9AA4B2]">
                           ({fee.member_code})
                         </span>
                       ) : null}
                     </td>
-                    <td className="py-2.5 px-4 text-[#4E5E78] dark:text-slate-300">
+                    <td className="py-2.5 px-4 text-[#9AA4B2]">
                       {fee.fee_type === 'new_member' ? 'New Member Admission' : 'Name / Share Increase'}
                     </td>
                     <td className="py-2.5 px-4 text-center font-mono tabular-nums">
                       +{fee.shares_added}
                     </td>
-                    <td className="py-2.5 px-4 text-center capitalize text-[#4E5E78] dark:text-[#9BB0CD]">
+                    <td className="py-2.5 px-4 text-center capitalize text-[#9AA4B2]">
                       {fee.payment_destination === 'bank' ? 'Sonali Bank' : 'Club Cash'}
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono font-bold tabular-nums text-[#92600A] dark:text-[#F0C56E]">
+                    <td className="py-2.5 px-4 text-right font-mono font-bold tabular-nums text-[#D6AC62]">
                       +{formatBDT(fee.amount)}
                     </td>
                     {canEditAdmin && (
@@ -1407,7 +1407,7 @@ export const AdminMembers: React.FC = () => {
                           type="button"
                           onClick={() => void deleteMemberFee(fee.id)}
                           title="Delete Fee Entry"
-                          className="p-1.5 rounded-lg text-[#4E5E78] hover:text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                          className="p-1.5 rounded-lg text-[#9AA4B2] hover:text-[#F06A6A] hover:bg-rose-500/10 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1439,7 +1439,7 @@ export const AdminMembers: React.FC = () => {
         >
           <div>
             {errorMessage && (
-              <div className="mb-4 p-3 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/40 rounded-xl text-xs">
+              <div className="mb-4 p-3 bg-[#F06A6A]/10 text-[#F06A6A] border border-[#F06A6A]/30 rounded-xl text-xs">
                 {errorMessage}
               </div>
             )}
@@ -1447,19 +1447,19 @@ export const AdminMembers: React.FC = () => {
             <form onSubmit={handleSaveMember} className="space-y-4">
               {/* Profile Photo Upload */}
               <div>
-                <label className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
+                <label className="block text-xs font-semibold text-[#EDEFF3] mb-1.5">
                   Member Profile Photo
                 </label>
                 <div className="flex flex-wrap items-center gap-4">
-                  <div className="w-16 h-16 rounded-full bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] overflow-hidden flex items-center justify-center shrink-0">
+                  <div className="w-16 h-16 rounded-full bg-[#1F232C] border border-[#2A2F3A] overflow-hidden flex items-center justify-center shrink-0">
                     {avatarPreview ? (
                       <img src={avatarPreview} alt="Preview" className="w-full h-full object-cover" />
                     ) : (
-                      <ImageIcon className="w-6 h-6 text-[#4E5E78]" />
+                      <ImageIcon className="w-6 h-6 text-[#9AA4B2]" />
                     )}
                   </div>
-                  <label className="cursor-pointer min-h-[40px] px-3.5 py-2 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-[#18294A] flex items-center gap-1.5 transition-colors">
-                    <Upload className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" />
+                  <label className="cursor-pointer min-h-[44px] px-3.5 py-2 rounded-xl bg-[#1F232C] border border-[#2A2F3A] text-xs font-semibold text-[#EDEFF3] hover:bg-[#1F232C] flex items-center gap-1.5 transition-colors">
+                    <Upload className="w-3.5 h-3.5 text-[#5B8DEF]" />
                     <span>Upload Image (Max 3MB)</span>
                     <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
                   </label>
@@ -1468,7 +1468,7 @@ export const AdminMembers: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-semibold text-[#EDEFF3] mb-1">
                     Member Code
                   </label>
                   <input
@@ -1476,12 +1476,12 @@ export const AdminMembers: React.FC = () => {
                     required
                     value={memberCode}
                     onChange={(e) => setMemberCode(e.target.value.toUpperCase())}
-                    className="w-full px-3 py-2 text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono uppercase text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                    className="w-full px-3 py-2 text-sm bg-[#1F232C] border border-[#2A2F3A] rounded-xl font-mono uppercase text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-semibold text-[#EDEFF3] mb-1">
                     Designation
                   </label>
                   <input
@@ -1489,14 +1489,14 @@ export const AdminMembers: React.FC = () => {
                     placeholder="e.g. Member, Executive Member"
                     value={designation}
                     onChange={(e) => setDesignation(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                    className="w-full px-3 py-2 text-sm bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-semibold text-[#EDEFF3] mb-1">
                     Full Name
                   </label>
                   <input
@@ -1505,12 +1505,12 @@ export const AdminMembers: React.FC = () => {
                     placeholder="e.g. Shaikot Dhali"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                    className="w-full px-3 py-2 text-sm bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-semibold text-[#EDEFF3] mb-1">
                     Father&apos;s Name
                   </label>
                   <input
@@ -1518,14 +1518,14 @@ export const AdminMembers: React.FC = () => {
                     placeholder="e.g. Mr. Yusuf Dhali"
                     value={fatherName}
                     onChange={(e) => setFatherName(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                    className="w-full px-3 py-2 text-sm bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-semibold text-[#EDEFF3] mb-1">
                     Phone Number
                   </label>
                   <input
@@ -1533,12 +1533,12 @@ export const AdminMembers: React.FC = () => {
                     placeholder="+880 1711-223344"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                    className="w-full px-3 py-2 text-sm bg-[#1F232C] border border-[#2A2F3A] rounded-xl font-mono text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-semibold text-[#EDEFF3] mb-1">
                     Shares
                   </label>
                   <select
@@ -1555,25 +1555,25 @@ export const AdminMembers: React.FC = () => {
                         setFeeAmount(count * rate);
                       }
                     }}
-                    className="w-full px-3 py-2 text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-medium text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
+                    className="w-full px-3 py-2 text-sm bg-[#1F232C] border border-[#2A2F3A] rounded-xl font-medium text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF] cursor-pointer"
                   >
-                    <option value={1} className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
+                    <option value={1} className="bg-[#171A21] text-[#EDEFF3]">
                       1 Share (৳{defaultDueAmount})
                     </option>
-                    <option value={2} className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
+                    <option value={2} className="bg-[#171A21] text-[#EDEFF3]">
                       2 Shares (৳{defaultDueAmount * 2})
                     </option>
-                    <option value={3} className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
+                    <option value={3} className="bg-[#171A21] text-[#EDEFF3]">
                       3 Shares (৳{defaultDueAmount * 3})
                     </option>
-                    <option value={4} className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
+                    <option value={4} className="bg-[#171A21] text-[#EDEFF3]">
                       4 Shares (৳{defaultDueAmount * 4})
                     </option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-semibold text-[#EDEFF3] mb-1">
                     Monthly Fee (৳)
                   </label>
                   <input
@@ -1583,14 +1583,14 @@ export const AdminMembers: React.FC = () => {
                     required
                     value={monthlyContribution}
                     onChange={(e) => setMonthlyContribution(Number(e.target.value))}
-                    className="w-full px-3 py-2 text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono tabular-nums text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                    className="w-full px-3 py-2 text-sm bg-[#1F232C] border border-[#2A2F3A] rounded-xl font-mono tabular-nums text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-semibold text-[#EDEFF3] mb-1">
                     Joining Date
                   </label>
                   <input
@@ -1598,23 +1598,23 @@ export const AdminMembers: React.FC = () => {
                     required
                     value={joinDate}
                     onChange={(e) => setJoinDate(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                    className="w-full px-3 py-2 text-sm bg-[#1F232C] border border-[#2A2F3A] rounded-xl font-mono text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-semibold text-[#EDEFF3] mb-1">
                     Status
                   </label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value as MemberStatus)}
-                    className="w-full px-3 py-2 text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-medium text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
+                    className="w-full px-3 py-2 text-sm bg-[#1F232C] border border-[#2A2F3A] rounded-xl font-medium text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF] cursor-pointer"
                   >
-                    <option value="active" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
+                    <option value="active" className="bg-[#171A21] text-[#EDEFF3]">
                       Active
                     </option>
-                    <option value="inactive" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
+                    <option value="inactive" className="bg-[#171A21] text-[#EDEFF3]">
                       Inactive
                     </option>
                   </select>
@@ -1623,7 +1623,7 @@ export const AdminMembers: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="flex items-center gap-1.5 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-[#EDEFF3] mb-1">
                     <Lock className="w-3 h-3 text-[#D6AC62]" />
                     <span>Date of Birth (Private)</span>
                   </label>
@@ -1631,28 +1631,28 @@ export const AdminMembers: React.FC = () => {
                     type="date"
                     value={dateOfBirth}
                     onChange={(e) => setDateOfBirth(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                    className="w-full px-3 py-2 text-sm bg-[#1F232C] border border-[#2A2F3A] rounded-xl font-mono text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                   />
                 </div>
 
                 <div>
-                  <label className="flex items-center gap-1.5 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
+                  <label className="flex items-center gap-1.5 text-xs font-semibold text-[#EDEFF3] mb-1">
                     <Droplets className="w-3 h-3 text-rose-500" />
                     <span>Blood Group</span>
                   </label>
                   <select
                     value={bloodGroup}
                     onChange={(e) => setBloodGroup(e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] cursor-pointer"
+                    className="w-full px-3 py-2 text-sm bg-[#1F232C] border border-[#2A2F3A] rounded-xl font-mono text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF] cursor-pointer"
                   >
-                    <option value="" className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100">
+                    <option value="" className="bg-[#171A21] text-[#EDEFF3]">
                       Not specified
                     </option>
                     {BLOOD_GROUPS.map((bg) => (
                       <option
                         key={bg}
                         value={bg}
-                        className="bg-white text-[#0F1B2E] dark:bg-[#111B2E] dark:text-slate-100"
+                        className="bg-[#171A21] text-[#EDEFF3]"
                       >
                         {bg}
                       </option>
@@ -1663,7 +1663,7 @@ export const AdminMembers: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-semibold text-[#EDEFF3] mb-1">
                     Login Email
                   </label>
                   <input
@@ -1671,12 +1671,12 @@ export const AdminMembers: React.FC = () => {
                     placeholder="member@gmail.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                    className="w-full px-3 py-2 text-xs bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
+                  <label className="block text-xs font-semibold text-[#EDEFF3] mb-1">
                     Account ID
                   </label>
                   <input
@@ -1684,14 +1684,14 @@ export const AdminMembers: React.FC = () => {
                     placeholder="Auto-linked on login"
                     value={authUserId}
                     onChange={(e) => setAuthUserId(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                    className="w-full px-3 py-2 text-xs bg-[#1F232C] border border-[#2A2F3A] rounded-xl font-mono text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="flex items-center gap-1.5 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1">
-                  <Facebook className="w-3.5 h-3.5 text-[#1877F2] dark:text-[#60A5FA]" />
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-[#EDEFF3] mb-1">
+                  <Facebook className="w-3.5 h-3.5 text-[#5B8DEF]" />
                   <span>Facebook ID / Profile Link</span>
                 </label>
                 <input
@@ -1699,13 +1699,13 @@ export const AdminMembers: React.FC = () => {
                   placeholder="e.g. username or https://facebook.com/username"
                   value={facebookUrl}
                   onChange={(e) => setFacebookUrl(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                  className="w-full px-3 py-2 text-xs bg-[#1F232C] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                 />
               </div>
 
               {/* ৳250 Admission / Share-Increase Profit Fee Entry */}
               {(!editingMember || sharesCount > (editingMember.shares_count || 1)) && (
-                <div className="p-3.5 rounded-2xl bg-[#FFFBEB] dark:bg-[#D6AC62]/10 border border-[#D6AC62]/45 space-y-3">
+                <div className="p-3.5 rounded-2xl bg-[#D6AC62]/10 border border-[#D6AC62]/45 space-y-3">
                   <label className="flex items-start gap-2.5 cursor-pointer">
                     <input
                       type="checkbox"
@@ -1714,12 +1714,12 @@ export const AdminMembers: React.FC = () => {
                       className="mt-0.5 h-4 w-4 rounded accent-[#D6AC62]"
                     />
                     <div>
-                      <span className="text-xs font-bold text-[#92600A] dark:text-[#F0C56E] block">
+                      <span className="text-xs font-bold text-[#D6AC62] block">
                         {editingMember
                           ? `Share Increase Fee (৳${feeRatePerShare} × ${sharesCount - (editingMember.shares_count || 1)})`
                           : `Admission Fee (৳${feeRatePerShare})`}
                       </span>
-                      <span className="text-[11px] text-[#78350F] dark:text-[#E5C98B] block">
+                      <span className="text-xs text-[#E5C98B] block">
                         {editingMember
                           ? 'Added shares only join projects, P&L, interest & expenses on/after the Effective Date below.'
                           : 'Recorded under club profit'}
@@ -1730,7 +1730,7 @@ export const AdminMembers: React.FC = () => {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                     {recordMemberFee && (
                       <label className="space-y-1">
-                        <span className="text-[10px] font-semibold text-[#78350F] dark:text-[#F0C56E]">
+                        <span className="text-xs font-semibold text-[#D6AC62]">
                           Fee Amount (৳)
                         </span>
                         <input
@@ -1738,30 +1738,30 @@ export const AdminMembers: React.FC = () => {
                           min={0}
                           value={feeAmount}
                           onChange={(e) => setFeeAmount(Number(e.target.value) || 0)}
-                          className="w-full px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-white dark:bg-[#0B1221] border border-[#D6AC62]/40 text-[#0F1B33] dark:text-white"
+                          className="w-full px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-[#0E1014] border border-[#D6AC62]/40 text-[#EDEFF3]"
                         />
                       </label>
                     )}
                     <label className="space-y-1">
-                      <span className="text-[10px] font-semibold text-[#78350F] dark:text-[#F0C56E]">
+                      <span className="text-xs font-semibold text-[#D6AC62]">
                         {editingMember ? 'Effective / Increase Date' : 'Fee Date'}
                       </span>
                       <input
                         type="date"
                         value={feeDate}
                         onChange={(e) => setFeeDate(e.target.value)}
-                        className="w-full px-3 py-1.5 rounded-xl text-xs font-mono bg-white dark:bg-[#0B1221] border border-[#D6AC62]/40 text-[#0F1B33] dark:text-white"
+                        className="w-full px-3 py-1.5 rounded-xl text-xs font-mono bg-[#0E1014] border border-[#D6AC62]/40 text-[#EDEFF3]"
                       />
                     </label>
                     {recordMemberFee && (
                       <label className="space-y-1">
-                        <span className="text-[10px] font-semibold text-[#78350F] dark:text-[#F0C56E]">
+                        <span className="text-xs font-semibold text-[#D6AC62]">
                           Received In
                         </span>
                         <select
                           value={feeDestination}
                           onChange={(e) => setFeeDestination(e.target.value as ExpensePaymentSource)}
-                          className="w-full px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-[#0B1221] border border-[#D6AC62]/40 text-[#0F1B33] dark:text-white"
+                          className="w-full px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0E1014] border border-[#D6AC62]/40 text-[#EDEFF3]"
                         >
                           <option value="cash">Club Cash</option>
                           <option value="bank">Sonali Bank</option>
@@ -1772,18 +1772,18 @@ export const AdminMembers: React.FC = () => {
                 </div>
               )}
 
-              <div className="flex justify-end gap-2.5 pt-3 border-t border-[#DFE6F0] dark:border-[#233452]">
+              <div className="flex justify-end gap-2.5 pt-3 border-t border-[#2A2F3A]">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 text-xs font-semibold text-[#4E5E78] hover:bg-slate-100 dark:hover:bg-[#17243C] rounded-xl cursor-pointer"
+                  className="px-4 py-2 text-xs font-semibold text-[#9AA4B2] hover:bg-[#1F232C] rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-5 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                  className="px-5 py-2 text-xs font-bold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] rounded-xl disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 >
                   {loading ? 'Saving...' : editingMember ? 'Update Member' : 'Save Member'}
                 </button>

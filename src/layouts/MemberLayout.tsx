@@ -1,5 +1,6 @@
 import React from 'react';
-import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { useAuth } from '../hooks/useAuth';
 import { useClubData } from '../hooks/useClubData';
 import { User, History, LogOut, ArrowLeft, ShieldCheck, Briefcase } from 'lucide-react';
@@ -7,10 +8,17 @@ import crestImage from '../assets/images/bondhon_club_crest_1793703027252.jpg';
 import { WelcomePreloader } from '../components/WelcomePreloader';
 import { NotificationCenter } from '../components/NotificationCenter';
 
+const MEMBER_TABS = [
+  { to: '/member/profile', label: 'Personal Profile', icon: User, end: true },
+  { to: '/member/payment-history', label: 'Payment History', icon: History, end: false },
+  { to: '/member/projects', label: 'Projects & P&L', icon: Briefcase, end: false },
+];
+
 export const MemberLayout: React.FC = () => {
   const { user, profile, canAccessAdmin, isViewer, signOut } = useAuth();
   const { myMemberRecord, logMemberActivity } = useClubData();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const handleLogout = async () => {
     const actorName = myMemberRecord?.full_name || profile?.full_name || user?.email || 'Member';
@@ -29,36 +37,36 @@ export const MemberLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col overflow-x-hidden bg-[#F6F7FB] dark:bg-[#09101D] text-[#0F1B2E] dark:text-[#F3F6FC]">
+    <div className="admin-live-shell dark min-h-screen flex flex-col overflow-x-hidden bg-[#0E1014] text-[#EDEFF3]">
       <WelcomePreloader />
-      {/* Top Executive Navigation & Underline Tabs */}
-      <header className="bg-white/95 dark:bg-[#0D1628]/95 backdrop-blur-md border-b border-[#DFE6F0] dark:border-[#233452] sticky top-0 z-30">
+      {/* Top Header & Gliding Tab Bar */}
+      <header className="bg-[#121419]/95 backdrop-blur-md border-b border-[#2A2F3A] sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-16 gap-2 sm:gap-4">
-            {/* Left: Brand */}
-            <Link to="/" className="flex items-center gap-2.5 group shrink-0">
+          <div className="flex items-center justify-between h-16 gap-2 sm:gap-4">
+            {/* Brand */}
+            <Link to="/" className="flex items-center gap-2.5 group shrink-0 min-h-[44px]">
               <img
                 src={crestImage}
                 alt="Bondhon 2017"
-                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover ring-2 ring-[#D6AC62]/50"
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover ring-2 ring-[#D6AC62]/55"
               />
               <div className="hidden sm:block">
-                <span className="font-extrabold text-[#0F1B33] dark:text-white text-sm block leading-tight tracking-tight">
+                <span className="font-bold text-[#EDEFF3] text-sm block leading-tight tracking-tight group-hover:text-[#5B8DEF] transition-colors">
                   Bondhon 2017
                 </span>
-                <span className="text-[10px] font-mono text-[#1D4ED8] dark:text-[#60A5FA] font-bold uppercase tracking-widest">
+                <span className="text-xs font-mono text-[#D6AC62] font-medium block">
                   Shareholder Portal
                 </span>
               </div>
             </Link>
 
-            {/* Right: Member Identity & Actions */}
+            {/* Member Identity & Actions */}
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-              <div className="text-right min-w-0 hidden xs:block">
-                <span className="text-xs font-bold text-[#0F1B33] dark:text-white block truncate max-w-[140px] sm:max-w-[240px]">
+              <div className="text-right min-w-0 hidden sm:block">
+                <span className="text-xs font-semibold text-[#EDEFF3] block truncate max-w-[180px] lg:max-w-[240px]">
                   {myMemberRecord?.full_name || profile?.full_name || 'Member'}
                 </span>
-                <span className="text-[11px] font-mono text-[#4E5E78] dark:text-[#9BB0CD] block truncate">
+                <span className="text-xs font-mono text-[#9AA4B2] block truncate">
                   {myMemberRecord?.member_code || 'Active'}
                   <span> · {myMemberRecord?.designation || 'Member'}</span>
                 </span>
@@ -69,7 +77,7 @@ export const MemberLayout: React.FC = () => {
               {canAccessAdmin && (
                 <Link
                   to="/admin/dashboard"
-                  className="hidden md:flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#0F1B33] dark:bg-[#1D4ED8] text-white rounded-xl hover:opacity-95 transition-opacity whitespace-nowrap shrink-0"
+                  className="hidden md:flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 text-xs font-semibold bg-[#5B8DEF] hover:bg-[#4A7DE0] text-white rounded-xl transition-colors whitespace-nowrap shrink-0"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-[#D6AC62]" />
                   <span>{isViewer ? 'Executive View' : 'Admin Console'}</span>
@@ -80,62 +88,49 @@ export const MemberLayout: React.FC = () => {
                 type="button"
                 onClick={handleLogout}
                 aria-label="Logout"
-                className="flex items-center justify-center gap-1.5 min-h-[36px] min-w-[36px] px-2.5 sm:px-3 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-colors border border-rose-200/80 dark:border-rose-900/50 cursor-pointer shrink-0 whitespace-nowrap"
+                className="flex items-center justify-center gap-1.5 min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 text-xs font-semibold text-[#F06A6A] hover:bg-[#F06A6A]/10 rounded-xl transition-colors border border-[#F06A6A]/30 cursor-pointer shrink-0 whitespace-nowrap"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <LogOut className="w-4 h-4" />
                 <span className="hidden sm:inline">Logout</span>
               </button>
             </div>
           </div>
 
-          {/* Sleek Underline Tab Bar */}
+          {/* Gliding Underline Tab Bar */}
           <div className="flex items-center gap-1 -mb-px overflow-x-auto">
-            <NavLink
-              to="/member/profile"
-              end
-              className={({ isActive }) =>
-                `flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                  isActive
-                    ? 'border-[#1D4ED8] text-[#1D4ED8] dark:border-[#60A5FA] dark:text-[#60A5FA]'
-                    : 'border-transparent text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B33] dark:hover:text-white'
-                }`
-              }
-            >
-              <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>Personal Profile</span>
-            </NavLink>
-
-            <NavLink
-              to="/member/payment-history"
-              className={({ isActive }) =>
-                `flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                  isActive
-                    ? 'border-[#1D4ED8] text-[#1D4ED8] dark:border-[#60A5FA] dark:text-[#60A5FA]'
-                    : 'border-transparent text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B33] dark:hover:text-white'
-                }`
-              }
-            >
-              <History className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>Payment History</span>
-            </NavLink>
-
-            <NavLink
-              to="/member/projects"
-              className={({ isActive }) =>
-                `flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-[13px] font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                  isActive
-                    ? 'border-[#1D4ED8] text-[#1D4ED8] dark:border-[#60A5FA] dark:text-[#60A5FA]'
-                    : 'border-transparent text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B33] dark:hover:text-white'
-                }`
-              }
-            >
-              <Briefcase className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>Projects &amp; P&amp;L</span>
-            </NavLink>
+            {MEMBER_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = tab.end
+                ? location.pathname === tab.to
+                : location.pathname.startsWith(tab.to);
+              return (
+                <NavLink
+                  key={tab.to}
+                  to={tab.to}
+                  end={tab.end}
+                  className={`relative flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 min-h-[44px] text-xs sm:text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    isActive
+                      ? 'text-[#EDEFF3]'
+                      : 'text-[#9AA4B2] hover:text-[#EDEFF3]'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-[#5B8DEF]' : ''}`} />
+                  <span>{tab.label}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="member-layout-tab-underline"
+                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                      className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#5B8DEF] rounded-t-full"
+                      aria-hidden="true"
+                    />
+                  )}
+                </NavLink>
+              );
+            })}
 
             <Link
               to="/"
-              className="ml-auto text-xs font-medium text-[#4E5E78] dark:text-[#9BB0CD] hover:text-[#0F1B33] dark:hover:text-white py-2.5 sm:py-3 px-2 flex items-center gap-1 whitespace-nowrap shrink-0"
+              className="ml-auto text-xs font-medium text-[#9AA4B2] hover:text-[#EDEFF3] min-h-[44px] px-2.5 flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
               title="Public Website"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
@@ -151,10 +146,9 @@ export const MemberLayout: React.FC = () => {
       </main>
 
       {/* Quiet Member Portal Footer */}
-      <footer className="border-t border-[#DFE6F0] dark:border-[#233452] bg-white/60 dark:bg-[#0D1628]/70 py-4 text-center text-xs text-[#4E5E78] dark:text-[#9BB0CD]">
+      <footer className="border-t border-[#2A2F3A] bg-[#121419] py-4 text-center text-xs text-[#9AA4B2]">
         <p>Bondhon 2017 Member Portal · Verified Financial Ledger · BDT (৳)</p>
       </footer>
     </div>
   );
 };
-

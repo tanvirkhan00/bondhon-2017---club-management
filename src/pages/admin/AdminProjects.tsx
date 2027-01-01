@@ -161,13 +161,13 @@ export const AdminProjects: React.FC = () => {
   return (
     <PageTransition className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#DFE6F0] dark:border-[#233452]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#2A2F3A]">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F1B2E] dark:text-slate-100 flex items-center gap-2.5">
-            <Briefcase className="w-6 h-6 text-[#1D4ED8] dark:text-[#60A5FA]" />
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#EDEFF3] flex items-center gap-2.5">
+            <Briefcase className="w-6 h-6 text-[#5B8DEF]" />
             <span>Club Projects &amp; Profit / Loss Portal</span>
           </h1>
-          <p className="text-xs sm:text-sm text-[#4E5E78] dark:text-slate-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-[#9AA4B2] mt-0.5">
             Manage joint asset purchases (cattle, agriculture, trade), track project costs, realize profit/loss &amp; publish to Our Projects
           </p>
         </div>
@@ -176,7 +176,7 @@ export const AdminProjects: React.FC = () => {
           <button
             type="button"
             onClick={handleExportPdf}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] hover:bg-[#EFF3F9] dark:hover:bg-[#17243C] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#EDEFF3] bg-[#171A21] border border-[#2A2F3A] hover:bg-[#1F232C] rounded-xl transition-colors cursor-pointer whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export P&amp;L PDF</span>
@@ -186,7 +186,7 @@ export const AdminProjects: React.FC = () => {
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#5B8DEF] hover:bg-[#4A7DE0] rounded-xl shadow-xs transition-colors cursor-pointer whitespace-nowrap"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Add Project / Purchase</span>
@@ -253,7 +253,7 @@ export const AdminProjects: React.FC = () => {
         pulseStamp={Math.max(pulsedKeys.projects, pulsedKeys.collected, pulsedKeys.expenses)}
         className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 text-xs"
       >
-        <span className="font-bold text-[#0F1B2E] dark:text-[#EDEFF3] uppercase tracking-wider text-[11px] flex items-center gap-1.5 shrink-0">
+        <span className="font-bold text-[#EDEFF3] uppercase tracking-wider text-xs flex items-center gap-1.5 shrink-0">
           <Scale className="w-3.5 h-3.5 text-[#3DD6C6]" />
           <span>Club Available Fund Math</span>
         </span>
@@ -263,7 +263,7 @@ export const AdminProjects: React.FC = () => {
           </span>
           {totalAdmissionFees > 0 && (
             <>
-              <span className="text-[#4E5E78]">+</span>
+              <span className="text-[#9AA4B2]">+</span>
               <span>
                 Entry Fees <strong className="text-[#D6AC62]">{formatBDT(totalAdmissionFees)}</strong>
               </span>
@@ -271,28 +271,28 @@ export const AdminProjects: React.FC = () => {
           )}
           {totalBankInterest > 0 && (
             <>
-              <span className="text-[#4E5E78]">+</span>
+              <span className="text-[#9AA4B2]">+</span>
               <span>
                 Interest <strong className="text-[#D6AC62]">{formatBDT(totalBankInterest)}</strong>
               </span>
             </>
           )}
-          <span className="text-[#4E5E78]">−</span>
+          <span className="text-[#9AA4B2]">−</span>
           <span>
             Expenses &amp; Fees{' '}
             <strong className="text-[#F06A6A]">
               {formatBDT(totalClubExpenses + totalBankCharges)}
             </strong>
           </span>
-          <span className="text-[#4E5E78]">−</span>
+          <span className="text-[#9AA4B2]">−</span>
           <span>
             Invested <strong className="text-[#E5A84B]">{formatBDT(totalProjectInvested)}</strong>
           </span>
-          <span className="text-[#4E5E78]">+</span>
+          <span className="text-[#9AA4B2]">+</span>
           <span>
             Returns <strong className="text-[#3FB984]">{formatBDT(totalProjectRevenue)}</strong>
           </span>
-          <span className="text-[#4E5E78]">=</span>
+          <span className="text-[#9AA4B2]">=</span>
           <span className="font-extrabold text-[#3DD6C6] border-l border-[#2A2F3A] pl-3">
             Available {formatBDT(netClubAvailableBalance)}
           </span>
@@ -302,17 +302,17 @@ export const AdminProjects: React.FC = () => {
       {/* Search & Status Filter Bar */}
       <div className="surface-card p-3.5 rounded-2xl flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
         <div className="relative flex-1 lg:max-w-md">
-          <Search className="w-4 h-4 text-[#4E5E78] absolute left-3.5 top-2.5" />
+          <Search className="w-4 h-4 text-[#9AA4B2] absolute left-3.5 top-2.5" />
           <input
             type="text"
             placeholder="Search projects by name, category, quantity or description..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-3 py-2 text-xs sm:text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8] text-[#0F1B2E] dark:text-slate-100"
+            className="w-full pl-10 pr-3 py-2 text-xs sm:text-sm bg-[#1F232C] border border-[#2A2F3A] rounded-xl focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF] text-[#EDEFF3]"
           />
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl max-w-full overflow-x-auto">
+        <div className="flex items-center gap-1 p-1 bg-[#1F232C] border border-[#2A2F3A] rounded-xl max-w-full overflow-x-auto">
           {(
             [
               { id: 'all', label: `All (${clubProjects.length})` },
@@ -328,8 +328,8 @@ export const AdminProjects: React.FC = () => {
               onClick={() => setStatusFilter(tab.id)}
               className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 statusFilter === tab.id
-                  ? 'bg-[#1D4ED8] text-white'
-                  : 'text-[#4E5E78] dark:text-slate-300 hover:text-[#0F1B2E] dark:hover:text-white'
+                  ? 'bg-[#5B8DEF] text-white'
+                  : 'text-[#9AA4B2] hover:text-[#EDEFF3] hover:text-[#EDEFF3]'
               }`}
             >
               {tab.label}
@@ -341,15 +341,15 @@ export const AdminProjects: React.FC = () => {
       {/* Empty State OR Project Cards + Profit & Loss Ledger Table */}
       {filteredProjects.length === 0 ? (
         <div className="surface-card rounded-2xl p-10 text-center space-y-3">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] flex items-center justify-center">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#5B8DEF]/10 text-[#5B8DEF] flex items-center justify-center">
             <Briefcase className="w-7 h-7" />
           </div>
-          <h2 className="text-base font-bold text-[#0F1B2E] dark:text-white">
+          <h2 className="text-base font-bold text-[#EDEFF3]">
             {clubProjects.length === 0
               ? 'No Club Investment Projects Added Yet'
               : 'No projects match this filter'}
           </h2>
-          <p className="text-xs text-[#4E5E78] dark:text-[#9BB0CD] max-w-md mx-auto leading-relaxed">
+          <p className="text-xs text-[#9AA4B2] max-w-md mx-auto leading-relaxed">
             {clubProjects.length === 0
               ? 'When the club purchases an asset (such as cattle/goru, crops, or land), add it here with photos, purchase cost, and extra expenses. It will automatically publish to "Our Projects" on the landing page.'
               : 'Try clearing the search term or switching the status tab.'}
@@ -358,7 +358,7 @@ export const AdminProjects: React.FC = () => {
             <button
               type="button"
               onClick={handleOpenCreate}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-bold rounded-xl cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#5B8DEF] hover:bg-[#4A7DE0] text-white text-xs font-bold rounded-xl cursor-pointer transition-colors"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Add First Project</span>
@@ -405,7 +405,7 @@ export const AdminProjects: React.FC = () => {
                       onClick={() => setDetailProject(proj)}
                       className="w-full text-left block cursor-pointer group"
                     >
-                      <div className="relative aspect-[16/9] bg-[#17243C] overflow-hidden flex items-center justify-center">
+                      <div className="relative aspect-[16/9] bg-[#1F232C] overflow-hidden flex items-center justify-center">
                         {renderImg && !failedImages[proj.id] ? (
                           <img
                             src={renderImg}
@@ -415,16 +415,16 @@ export const AdminProjects: React.FC = () => {
                             className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
                           />
                         ) : (
-                          <div className="flex flex-col items-center gap-1.5 text-[#9BB0CD]">
-                            <Briefcase className="w-7 h-7 text-[#60A5FA]" />
-                            <span className="text-[11px] font-medium">{catMeta.bnLabel}</span>
+                          <div className="flex flex-col items-center gap-1.5 text-[#9AA4B2]">
+                            <Briefcase className="w-7 h-7 text-[#5B8DEF]" />
+                            <span className="text-xs font-medium">{catMeta.bnLabel}</span>
                           </div>
                         )}
                       </div>
 
                       <div className="p-4 space-y-2">
-                        <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                          <span className="text-[#9BB0CD] truncate">
+                        <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                          <span className="text-[#9AA4B2] truncate">
                             {catMeta.label} · {formatDate(proj.purchase_date)}
                           </span>
                           <span className={`px-2 py-0.5 rounded-md border font-bold shrink-0 ${stMeta.toneClass}`}>
@@ -432,29 +432,29 @@ export const AdminProjects: React.FC = () => {
                           </span>
                         </div>
 
-                        <h3 className="text-sm font-extrabold text-[#F3F6FC] group-hover:text-[#38BDF8] transition-colors truncate">
+                        <h3 className="text-sm font-extrabold text-[#EDEFF3] group-hover:text-[#3DD6C6] transition-colors truncate">
                           {proj.name}
                         </h3>
 
-                        <p className="text-xs text-[#9BB0CD] line-clamp-2 min-h-[32px]">
+                        <p className="text-xs text-[#9AA4B2] line-clamp-2 min-h-[44px]">
                           {proj.description || 'No description added.'}
                         </p>
                       </div>
                     </button>
 
-                    <div className="px-4 pb-3 grid grid-cols-3 gap-2 text-xs font-mono tabular-nums border-t border-[#233452] pt-3">
+                    <div className="px-4 pb-3 grid grid-cols-3 gap-2 text-xs font-mono tabular-nums border-t border-[#2A2F3A] pt-3">
                       <div>
-                        <span className="text-[10px] font-sans text-[#9BB0CD] block">Total Cost</span>
+                        <span className="text-xs font-sans text-[#9AA4B2] block">Total Cost</span>
                         <span className="font-bold text-white">{formatBDT(m.totalCost)}</span>
                       </div>
                       <div>
-                        <span className="text-[10px] font-sans text-[#9BB0CD] block">Sale / Return</span>
-                        <span className="font-bold text-[#38BDF8]">
+                        <span className="text-xs font-sans text-[#9AA4B2] block">Sale / Return</span>
+                        <span className="font-bold text-[#3DD6C6]">
                           {m.saleAmount > 0 ? formatBDT(m.saleAmount) : 'Running'}
                         </span>
                       </div>
                       <div className="text-right">
-                        <span className="text-[10px] font-sans text-[#9BB0CD] block">
+                        <span className="text-xs font-sans text-[#9AA4B2] block">
                           {m.isSettled ? 'Net P&L' : 'Extra Cost'}
                         </span>
                         {m.isSettled ? (
@@ -475,7 +475,7 @@ export const AdminProjects: React.FC = () => {
 
                     {/* Real Project Progress / Capital Recovery Bar */}
                     <div className="px-4 pb-3 space-y-1.5">
-                      <div className="flex items-center justify-between text-[11px] tabular-nums">
+                      <div className="flex items-center justify-between text-xs tabular-nums">
                         <span className="text-[#9AA4B2]">
                           {isSettled ? 'Capital Recovery' : 'Base Purchase Share'}
                         </span>
@@ -500,11 +500,11 @@ export const AdminProjects: React.FC = () => {
                   </div>
 
                   {/* Card Footer Actions */}
-                  <div className="px-4 py-2.5 bg-[#0D172B] border-t border-[#233452] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <div className="px-4 py-2.5 bg-[#121419] border-t border-[#2A2F3A] flex flex-wrap items-center justify-between gap-2 text-xs">
                     <button
                       type="button"
                       onClick={() => setDetailProject(proj)}
-                      className="inline-flex items-center gap-1 font-semibold text-[#60A5FA] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 font-semibold text-[#5B8DEF] hover:underline cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                       <span>Details</span>
@@ -515,7 +515,7 @@ export const AdminProjects: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(proj, 'expense')}
-                          className="min-h-[34px] px-2.5 py-1.5 rounded-lg bg-[#17243C] hover:bg-[#1E2F4D] text-[#F0C56E] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          className="min-h-[44px] px-2.5 py-1.5 rounded-lg bg-[#1F232C] hover:bg-[#2A2F3A] text-[#D6AC62] font-semibold inline-flex items-center gap-1 cursor-pointer"
                           title="Add project expense"
                         >
                           <Receipt className="w-3 h-3" />
@@ -526,7 +526,7 @@ export const AdminProjects: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleOpenEdit(proj, 'settlement')}
-                            className="min-h-[34px] px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-semibold inline-flex items-center gap-1 cursor-pointer"
+                            className="min-h-[44px] px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-semibold inline-flex items-center gap-1 cursor-pointer"
                             title="Record sale and realize profit/loss"
                           >
                             <CheckCircle2 className="w-3 h-3" />
@@ -537,7 +537,7 @@ export const AdminProjects: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(proj, null)}
-                          className="min-w-[34px] min-h-[34px] p-1.5 inline-flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-[#17243C] cursor-pointer"
+                          className="min-w-[44px] min-h-[44px] p-1.5 inline-flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-[#1F232C] cursor-pointer"
                           title="Edit Project"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -551,14 +551,14 @@ export const AdminProjects: React.FC = () => {
                                 deleteClubProject(proj.id);
                                 setConfirmDeleteId(null);
                               }}
-                              className="px-2 py-0.5 rounded bg-rose-600 text-white font-bold text-[10px] cursor-pointer"
+                              className="px-2 py-0.5 rounded bg-rose-600 text-white font-bold text-xs cursor-pointer"
                             >
                               Confirm
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteId(null)}
-                              className="px-1.5 py-0.5 text-slate-400 text-[10px] cursor-pointer"
+                              className="px-1.5 py-0.5 text-slate-400 text-xs cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -583,12 +583,12 @@ export const AdminProjects: React.FC = () => {
 
           {/* Dedicated Project Profit & Loss Statement Table */}
           <div className="surface-card rounded-2xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#233452] flex flex-wrap items-center justify-between gap-3 bg-[#0F1B33]/50">
+            <div className="px-5 py-4 border-b border-[#2A2F3A] flex flex-wrap items-center justify-between gap-3 bg-[#121419]/50">
               <div>
-                <h2 className="text-sm font-bold text-[#F3F6FC]">
+                <h2 className="text-sm font-bold text-[#EDEFF3]">
                   Project-Wise Expense, Revenue &amp; Profit/Loss Statement
                 </h2>
-                <p className="text-[11px] text-[#9BB0CD]">
+                <p className="text-xs text-[#9AA4B2]">
                   Complete cost &amp; return ledger reconciling directly with Club Available Balance
                 </p>
               </div>
@@ -606,7 +606,7 @@ export const AdminProjects: React.FC = () => {
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#17243C] text-[#9BB0CD] border-b border-[#233452]">
+                <thead className="bg-[#1F232C] text-[#9AA4B2] border-b border-[#2A2F3A]">
                   <tr>
                     <th className="py-3 px-4 font-semibold">Date</th>
                     <th className="py-3 px-4 font-semibold">Project / Asset</th>
@@ -618,7 +618,7 @@ export const AdminProjects: React.FC = () => {
                     <th className="py-3 px-4 font-semibold text-center">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#233452]">
+                <tbody className="divide-y divide-[#2A2F3A]">
                   {filteredProjects.map((p) => {
                     const m = getProjectNetProfitLoss(p);
                     const stMeta = PROJECT_STATUS_META[p.status] || PROJECT_STATUS_META.active;
@@ -626,14 +626,14 @@ export const AdminProjects: React.FC = () => {
                       <tr
                         key={p.id}
                         onClick={() => setDetailProject(p)}
-                        className="hover:bg-[#17243C]/60 transition-colors cursor-pointer"
+                        className="hover:bg-[#1F232C]/60 transition-colors cursor-pointer"
                       >
                         <td className="py-3 px-4 font-mono text-slate-300 whitespace-nowrap tabular-nums">
                           {formatDate(p.purchase_date)}
                         </td>
                         <td className="py-3 px-4 min-w-[200px]">
                           <span className="font-semibold text-white block">{p.name}</span>
-                          <span className="text-[10px] text-[#9BB0CD]">
+                          <span className="text-xs text-[#9AA4B2]">
                             {PROJECT_CATEGORY_META[p.category]?.label}
                             {p.quantity_label ? ` · ${p.quantity_label}` : ''} · Funded via{' '}
                             {p.funding_source === 'bank' ? 'Sonali Bank' : 'Cash'}
@@ -648,7 +648,7 @@ export const AdminProjects: React.FC = () => {
                         <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-white whitespace-nowrap">
                           {formatBDT(m.totalCost)}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-[#38BDF8] whitespace-nowrap">
+                        <td className="py-3 px-4 text-right font-mono font-bold tabular-nums text-[#3DD6C6] whitespace-nowrap">
                           {m.saleAmount > 0 ? formatBDT(m.saleAmount) : '—'}
                         </td>
                         <td className="py-3 px-4 text-right font-mono font-extrabold tabular-nums whitespace-nowrap">
@@ -659,13 +659,13 @@ export const AdminProjects: React.FC = () => {
                                 : `-${formatBDT(Math.abs(m.netProfitLoss))}`}
                             </span>
                           ) : (
-                            <span className="text-[#F0C56E] text-[11px] font-sans font-semibold">
+                            <span className="text-[#D6AC62] text-xs font-sans font-semibold">
                               Ongoing Capital
                             </span>
                           )}
                         </td>
                         <td className="py-3 px-4 text-center whitespace-nowrap">
-                          <span className={`inline-flex px-2 py-0.5 rounded-md border text-[10px] font-bold ${stMeta.toneClass}`}>
+                          <span className={`inline-flex px-2 py-0.5 rounded-md border text-xs font-bold ${stMeta.toneClass}`}>
                             {stMeta.label.split(' ')[0]}
                           </span>
                         </td>
