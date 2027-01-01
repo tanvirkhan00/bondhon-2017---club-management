@@ -21,7 +21,8 @@ import {
   MonthlyDueWithMeta,
 } from '../../utils/fineCalculator';
 import { KpiSparkCard } from '../../components/admin/analytics/DashboardAnalyticsWidgets';
-import { MemberAvatar } from '../../components/admin/analytics/AnalyticsPrimitives';
+import { MemberAvatar, SpotCard } from '../../components/admin/analytics/AnalyticsPrimitives';
+import { FineTrendChart, FineTrendPoint, ProgressRingHero } from '../../components/admin/analytics/PageHeroWidgets';
 import { useAdminRealtime } from '../../contexts/AdminRealtimeContext';
 import { FinesAnalyticsCharts } from '../../components/AdminPageCharts';
 import { Modal } from '../../components/ui/Modal';
@@ -35,8 +36,6 @@ import {
   Receipt,
   AlertCircle,
   Ban,
-  Banknote,
-  Clock,
 } from 'lucide-react';
 
 type FineFilterStatus = 'all' | 'pending' | 'paid' | 'waived';
@@ -175,6 +174,30 @@ export const AdminFines: React.FC = () => {
     });
     return { charged, collected, pending, combined };
   }, [allEffectiveDues, memberMap, selectedYear]);
+
+  // Chronological monthly fine trend across all active billing periods
+  const fineTrendData = useMemo<FineTrendPoint[]>(() => {
+    const map = new Map<string, FineTrendPoint>();
+    allEffectiveDues.forEach((due) => {
+      const mem = due.member || memberMap.get(due.member_id);
+      const bd = calculateDueBreakdown(due, mem?.shares_count || 1);
+      if (bd.fineDue <= 0 && bd.finePaid <= 0 && bd.fineOutstanding <= 0) return;
+      const sortKey = `${due.year}-${String(due.month).padStart(2, '0')}`;
+      const cur = map.get(sortKey) || {
+        label: `${getMonthName(due.month).slice(0, 3)} ${String(due.year).slice(-2)}`,
+        Charged: 0,
+        Collected: 0,
+        Pending: 0,
+      };
+      cur.Charged += bd.fineDue;
+      cur.Collected += bd.finePaid;
+      cur.Pending += bd.fineOutstanding;
+      map.set(sortKey, cur);
+    });
+    return Array.from(map.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([, v]) => v);
+  }, [allEffectiveDues, memberMap]);
 
   const totalActiveSharesSafe = Math.max(
     1,
@@ -431,6 +454,46 @@ export const AdminFines: React.FC = () => {
         </div>
       </div>
 
+      {/* Hero Chart: Pending vs Collected Fine Gauge */}
+      <ProgressRingHero
+        idSuffix="fines-gauge"
+        badgeText="Fine Pool Health"
+        title="Pending vs Collected Late Fines"
+        subtitle="Real-time settlement ratio of assessed ৳50/share late fees across active shares"
+        percentage={
+          fineKpis.totalFineCollected + fineKpis.totalFinePending > 0
+            ? Math.round(
+                (fineKpis.totalFineCollected /
+                  (fineKpis.totalFineCollected + fineKpis.totalFinePending)) *
+                  100
+              )
+            : 100
+        }
+        centerLabel="Fines Collected"
+        centerValue={fineKpis.totalFineCollected}
+        centerSubtext={
+          fineKpis.totalFinePending > 0
+            ? `${formatBDT(fineKpis.totalFinePending)} pending`
+            : 'All settled'
+        }
+        gradientColors={['#D6AC62', '#3DD6C6', '#5B8DEF']}
+        pulseStamp={Math.max(pulsedKeys.collected, pulsedKeys.outstanding)}
+        stats={[
+          { label: 'Total Charged', value: formatBDT(fineKpis.totalFineCharged) },
+          {
+            label: 'Pending Fines',
+            value: formatBDT(fineKpis.totalFinePending),
+            tone: fineKpis.totalFinePending > 0 ? 'danger' : 'success',
+          },
+          { label: 'Dividend / Share', value: `+${formatBDT(fineDividendPerShare)}`, tone: 'brass' },
+          {
+            label: 'Waived Cycles',
+            value: String(allEffectiveDues.filter((d) => Boolean(d.fine_waived)).length),
+            tone: 'accent',
+          },
+        ]}
+      />
+
       {/* KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiSparkCard
@@ -477,36 +540,46 @@ export const AdminFines: React.FC = () => {
       </div>
 
       {/* Shared Fine Pool Pro-Rata Distribution Rule */}
-      <div className="surface-card rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 text-xs">
+      <SpotCard
+        delay={0.09}
+        pulseStamp={pulsedKeys.collected}
+        className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 text-xs"
+      >
         <div>
-          <span className="font-bold text-[#0F1B2E] dark:text-[#F3F6FC] block">
+          <span className="font-bold text-[#0F1B2E] dark:text-[#EDEFF3] block">
             Shared Fine Pool Distribution (সকল শেয়ারহোল্ডারের মধ্যে সমবণ্টন)
           </span>
-          <span className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+          <span className="text-[11px] text-[#4E5E78] dark:text-[#9AA4B2]">
             Collected fines are never credited to the payer&apos;s own principal; 100% is pooled and split proportionally across active shares.
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-4 font-mono tabular-nums shrink-0">
           <div>
-            <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9BB0CD] block">
+            <span className="text-[10px] font-sans text-[#4E5E78] dark:text-[#9AA4B2] block">
               Club Fine Pool
             </span>
-            <span className="font-bold text-[#0F1B2E] dark:text-slate-100">
+            <span className="font-bold text-[#0F1B2E] dark:text-[#EDEFF3]">
               {formatBDT(finePoolTotal)} ÷ {totalActiveSharesSafe} sh
             </span>
           </div>
-          <div className="pl-4 border-l border-[#DFE6F0] dark:border-[#233452]">
-            <span className="text-[10px] font-sans text-[#92600A] dark:text-[#F0C56E] block">
+          <div className="pl-4 border-l border-[#DFE6F0] dark:border-[#2A2F3A]">
+            <span className="text-[10px] font-sans text-[#92600A] dark:text-[#D6AC62] block">
               Dividend / Share
             </span>
-            <span className="text-sm font-extrabold text-[#92600A] dark:text-[#F0C56E]">
+            <span className="text-sm font-extrabold text-[#92600A] dark:text-[#D6AC62]">
               +{formatBDT(fineDividendPerShare)}
             </span>
           </div>
         </div>
-      </div>
+      </SpotCard>
 
-      {/* Digital Charts: Fine Pool Donut & Member Fine Exposure */}
+      {/* Fine Trend Area Chart */}
+      <FineTrendChart
+        data={fineTrendData}
+        pulseStamp={Math.max(pulsedKeys.collected, pulsedKeys.outstanding)}
+      />
+
+      {/* Digital Charts: Fine Pool Donut & Top Member Fine Bars */}
       <FinesAnalyticsCharts
         totalCollected={fineKpis.totalFineCollected}
         totalPending={fineKpis.totalFinePending}

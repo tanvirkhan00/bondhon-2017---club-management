@@ -13,19 +13,25 @@ import {
   downloadCustomRangeTransactionsPdf,
 } from '../../utils/reportPdfGenerator';
 import { KpiSparkCard } from '../../components/admin/analytics/DashboardAnalyticsWidgets';
+import { ChartFrame, MemberAvatar } from '../../components/admin/analytics/AnalyticsPrimitives';
 import { useAdminRealtime } from '../../contexts/AdminRealtimeContext';
 import { ReportsAnalyticsCharts } from '../../components/AdminPageCharts';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import { PaymentReceiptModal } from '../../components/PaymentReceiptModal';
 import { MonthlyDue } from '../../types';
 import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip as RechartsTooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
   BarChart3,
   Download,
   Calendar,
-  Target,
-  Banknote,
-  AlertCircle,
-  Users,
   Receipt,
 } from 'lucide-react';
 
@@ -87,6 +93,22 @@ export const AdminReports: React.FC = () => {
     });
     return { targets, collected, outstanding, growth };
   }, [monthSummaries, members, selectedYear]);
+
+  const [hiddenCompare, setHiddenCompare] = useState<Record<string, boolean>>({});
+  const periodComparison = useMemo(() => {
+    const prevYear = selectedYear - 1;
+    const prevMap = Array<number>(12).fill(0);
+    monthlyDues.forEach((d) => {
+      if (d.year === prevYear && d.month >= 1 && d.month <= 12) {
+        prevMap[d.month - 1] += Number(d.amount_paid || 0);
+      }
+    });
+    return monthSummaries.map((m, idx) => ({
+      month: m.shortLabel,
+      Current: m.collected,
+      Previous: prevMap[idx] || 0,
+    }));
+  }, [monthlyDues, monthSummaries, selectedYear]);
 
   // Member-wise ranking report using real-time complete ledger
   const memberRankings = useMemo(() => {
@@ -198,6 +220,93 @@ export const AdminReports: React.FC = () => {
         </div>
       </div>
 
+      {/* Hero Charts: Attainment Donut & FY Target vs Collected Curve */}
+      <ReportsAnalyticsCharts
+        selectedYear={selectedYear}
+        monthSummaries={monthSummaries}
+        totalCollected={totalYearCollected}
+        totalOutstanding={totalYearOutstanding}
+        pulseStamp={Math.max(pulsedKeys.collected, pulsedKeys.outstanding)}
+      />
+
+      {/* Year-over-Year Period Comparison Chart */}
+      <ChartFrame
+        title={`Period Comparison: FY ${selectedYear} vs FY ${selectedYear - 1}`}
+        subtitle="Monthly verified principal collected compared directly against the previous fiscal year"
+        legend={[
+          { key: 'Current', label: `FY ${selectedYear}`, color: '#3DD6C6' },
+          { key: 'Previous', label: `FY ${selectedYear - 1}`, color: '#5B8DEF' },
+        ]}
+        hiddenSeries={hiddenCompare}
+        onToggleSeries={(k) => setHiddenCompare((prev) => ({ ...prev, [k]: !prev[k] }))}
+        empty={!periodComparison.some((r) => r.Current > 0 || r.Previous > 0)}
+        delay={0.08}
+        pulseStamp={pulsedKeys.collected}
+      >
+        {(isFs) => (
+          <div className={`w-full ${isFs ? 'h-[400px]' : 'h-[235px]'}`}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={periodComparison} margin={{ top: 10, right: 12, left: -8, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(154,164,178,0.14)" vertical={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#9AA4B2' }} axisLine={false} tickLine={false} />
+                <YAxis
+                  tick={{ fontSize: 12, fill: '#9AA4B2' }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(v) => `৳${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`}
+                />
+                <RechartsTooltip
+                  cursor={{ fill: 'rgba(154,164,178,0.06)' }}
+                  content={({ active, label, payload }) => {
+                    if (!active || !payload || payload.length === 0) return null;
+                    return (
+                      <div className="rounded-xl border border-[#2A2F3A] bg-[#121419] px-3.5 py-2.5 text-[12px] text-[#EDEFF3] min-w-[165px]">
+                        <p className="font-semibold pb-1.5 mb-1.5 border-b border-[#2A2F3A]">{label}</p>
+                        <div className="space-y-1 tabular-nums">
+                          {payload.map((entry) => (
+                            <div key={String(entry.name)} className="flex items-center justify-between gap-3">
+                              <span className="flex items-center gap-1.5 text-[#9AA4B2]">
+                                <span
+                                  className="w-2.5 h-2.5 rounded-[3px]"
+                                  style={{ backgroundColor: entry.color }}
+                                />
+                                {entry.name}
+                              </span>
+                              <span className="font-semibold">{formatBDT(Number(entry.value || 0))}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  }}
+                />
+                {!hiddenCompare.Previous && (
+                  <Bar
+                    dataKey="Previous"
+                    name={`FY ${selectedYear - 1}`}
+                    fill="#5B8DEF"
+                    fillOpacity={0.5}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={22}
+                    animationDuration={700}
+                  />
+                )}
+                {!hiddenCompare.Current && (
+                  <Bar
+                    dataKey="Current"
+                    name={`FY ${selectedYear}`}
+                    fill="#3DD6C6"
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={22}
+                    animationDuration={750}
+                  />
+                )}
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </ChartFrame>
+
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiSparkCard
@@ -242,15 +351,6 @@ export const AdminReports: React.FC = () => {
           pulseStamp={pulsedKeys.members}
         />
       </div>
-
-      {/* Digital Charts: Attainment Donut & Annual Trajectory */}
-      <ReportsAnalyticsCharts
-        selectedYear={selectedYear}
-        monthSummaries={monthSummaries}
-        totalCollected={totalYearCollected}
-        totalOutstanding={totalYearOutstanding}
-        pulseStamp={Math.max(pulsedKeys.collected, pulsedKeys.outstanding)}
-      />
 
       {/* Report Tabs & PDF Export Action */}
       <div className="surface-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl">
@@ -404,15 +504,25 @@ export const AdminReports: React.FC = () => {
                       #{index + 1}
                     </td>
                     <td className="py-3 px-4 font-semibold text-[#0F1B2E] dark:text-slate-100">
-                      <Link
-                        to={`/admin/members/${r.member.id}`}
-                        className="hover:text-[#1D4ED8] dark:hover:text-[#60A5FA]"
-                      >
-                        {r.member.full_name}
-                      </Link>
-                      <span className="block text-[10px] text-[#1D4ED8] dark:text-[#60A5FA] font-normal">
-                        {r.member.designation || 'Member'}
-                      </span>
+                      <div className="flex items-center gap-2.5">
+                        <MemberAvatar
+                          name={r.member.full_name}
+                          memberCode={r.member.member_code}
+                          src={r.member.profile_image_url}
+                          size="xs"
+                        />
+                        <div className="min-w-0">
+                          <Link
+                            to={`/admin/members/${r.member.id}`}
+                            className="hover:text-[#1D4ED8] dark:hover:text-[#60A5FA]"
+                          >
+                            {r.member.full_name}
+                          </Link>
+                          <span className="block text-[10px] text-[#1D4ED8] dark:text-[#60A5FA] font-normal">
+                            {r.member.designation || 'Member'}
+                          </span>
+                        </div>
+                      </div>
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-[#0F1B2E] dark:text-slate-100">
                       {r.member.member_code}
@@ -513,12 +623,20 @@ export const AdminReports: React.FC = () => {
                             {d.member?.member_code}
                           </td>
                           <td className="py-3 px-4 font-semibold text-[#0F1B2E] dark:text-slate-100">
-                            <Link
-                              to={`/admin/members/${d.member_id}`}
-                              className="hover:text-[#1D4ED8] dark:hover:text-[#60A5FA]"
-                            >
-                              {d.member?.full_name}
-                            </Link>
+                            <div className="flex items-center gap-2">
+                              <MemberAvatar
+                                name={d.member?.full_name}
+                                memberCode={d.member?.member_code}
+                                src={d.member?.profile_image_url}
+                                size="xs"
+                              />
+                              <Link
+                                to={`/admin/members/${d.member_id}`}
+                                className="hover:text-[#1D4ED8] dark:hover:text-[#60A5FA]"
+                              >
+                                {d.member?.full_name}
+                              </Link>
+                            </div>
                           </td>
                           <td className="py-3 px-4 text-[#4E5E78] dark:text-slate-300">
                             {getMonthName(d.month)} {d.year}

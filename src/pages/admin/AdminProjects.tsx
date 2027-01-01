@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { useClubData } from '../../hooks/useClubData';
 import { useAuth } from '../../hooks/useAuth';
 import { ClubProject, ProjectStatus } from '../../types';
@@ -11,6 +12,7 @@ import {
 } from '../../utils/projectAccounting';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
 import { KpiSparkCard } from '../../components/admin/analytics/DashboardAnalyticsWidgets';
+import { SpotCard } from '../../components/admin/analytics/AnalyticsPrimitives';
 import { useAdminRealtime } from '../../contexts/AdminRealtimeContext';
 import { ProjectsAnalyticsCharts } from '../../components/AdminPageCharts';
 import { ProjectFormModal } from '../../components/ProjectFormModal';
@@ -21,10 +23,6 @@ import {
   PlusCircle,
   Search,
   Download,
-  TrendingUp,
-  TrendingDown,
-  Wallet,
-  Coins,
   Edit2,
   Trash2,
   Eye,
@@ -197,6 +195,9 @@ export const AdminProjects: React.FC = () => {
         </div>
       </div>
 
+      {/* Hero Charts: Invested vs Return Bars, Sector Donut & Net P&L Chart */}
+      <ProjectsAnalyticsCharts projects={clubProjects} pulseStamp={pulsedKeys.projects} />
+
       {/* Top 4 P&L Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <KpiSparkCard
@@ -247,20 +248,24 @@ export const AdminProjects: React.FC = () => {
       </div>
 
       {/* Live Fund Reconciliation Formula Bar */}
-      <div className="surface-card rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 text-xs">
-        <span className="font-bold text-[#0F1B2E] dark:text-slate-100 uppercase tracking-wider text-[11px] flex items-center gap-1.5 shrink-0">
-          <Scale className="w-3.5 h-3.5 text-[#38BDF8]" />
+      <SpotCard
+        delay={0.12}
+        pulseStamp={Math.max(pulsedKeys.projects, pulsedKeys.collected, pulsedKeys.expenses)}
+        className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 text-xs"
+      >
+        <span className="font-bold text-[#0F1B2E] dark:text-[#EDEFF3] uppercase tracking-wider text-[11px] flex items-center gap-1.5 shrink-0">
+          <Scale className="w-3.5 h-3.5 text-[#3DD6C6]" />
           <span>Club Available Fund Math</span>
         </span>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono tabular-nums">
           <span>
-            Collected <strong className="text-[#38BDF8]">{formatBDT(totalClubCollected)}</strong>
+            Collected <strong className="text-[#3DD6C6]">{formatBDT(totalClubCollected)}</strong>
           </span>
           {totalAdmissionFees > 0 && (
             <>
               <span className="text-[#4E5E78]">+</span>
               <span>
-                Entry Fees <strong className="text-[#F0C56E]">{formatBDT(totalAdmissionFees)}</strong>
+                Entry Fees <strong className="text-[#D6AC62]">{formatBDT(totalAdmissionFees)}</strong>
               </span>
             </>
           )}
@@ -268,34 +273,31 @@ export const AdminProjects: React.FC = () => {
             <>
               <span className="text-[#4E5E78]">+</span>
               <span>
-                Interest <strong className="text-[#F0C56E]">{formatBDT(totalBankInterest)}</strong>
+                Interest <strong className="text-[#D6AC62]">{formatBDT(totalBankInterest)}</strong>
               </span>
             </>
           )}
           <span className="text-[#4E5E78]">−</span>
           <span>
             Expenses &amp; Fees{' '}
-            <strong className="text-rose-400">
+            <strong className="text-[#F06A6A]">
               {formatBDT(totalClubExpenses + totalBankCharges)}
             </strong>
           </span>
           <span className="text-[#4E5E78]">−</span>
           <span>
-            Invested <strong className="text-[#F0C56E]">{formatBDT(totalProjectInvested)}</strong>
+            Invested <strong className="text-[#E5A84B]">{formatBDT(totalProjectInvested)}</strong>
           </span>
           <span className="text-[#4E5E78]">+</span>
           <span>
-            Returns <strong className="text-emerald-400">{formatBDT(totalProjectRevenue)}</strong>
+            Returns <strong className="text-[#3FB984]">{formatBDT(totalProjectRevenue)}</strong>
           </span>
           <span className="text-[#4E5E78]">=</span>
-          <span className="font-extrabold text-[#38BDF8] border-l border-[#233452] pl-3">
+          <span className="font-extrabold text-[#3DD6C6] border-l border-[#2A2F3A] pl-3">
             Available {formatBDT(netClubAvailableBalance)}
           </span>
         </div>
-      </div>
-
-      {/* Digital Charts: Sector Allocation & Cost vs Sale Return */}
-      <ProjectsAnalyticsCharts projects={clubProjects} pulseStamp={pulsedKeys.projects} />
+      </SpotCard>
 
       {/* Search & Status Filter Bar */}
       <div className="surface-card p-3.5 rounded-2xl flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
@@ -377,10 +379,25 @@ export const AdminProjects: React.FC = () => {
                 : resolveRenderableProofImageUrl(rawImg);
               const isDeleting = confirmDeleteId === proj.id;
 
+              const isSettled = m.isSettled;
+              const progressPct = isSettled
+                ? m.totalCost > 0
+                  ? Math.min(100, Math.round((m.saleAmount / m.totalCost) * 100))
+                  : 0
+                : m.totalCost > 0
+                ? Math.min(100, Math.round((proj.purchase_price / m.totalCost) * 100))
+                : 0;
+              const progressColor = isSettled
+                ? m.netProfitLoss >= 0
+                  ? '#3FB984'
+                  : '#F06A6A'
+                : '#5B8DEF';
+
               return (
-                <div
+                <SpotCard
                   key={proj.id}
-                  className="surface-card rounded-2xl overflow-hidden flex flex-col justify-between"
+                  pulseStamp={pulsedKeys.projects}
+                  className="flex flex-col justify-between"
                 >
                   <div>
                     <button
@@ -453,6 +470,31 @@ export const AdminProjects: React.FC = () => {
                         ) : (
                           <span className="font-bold text-rose-400">{formatBDT(m.extraExpenses)}</span>
                         )}
+                      </div>
+                    </div>
+
+                    {/* Real Project Progress / Capital Recovery Bar */}
+                    <div className="px-4 pb-3 space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px] tabular-nums">
+                        <span className="text-[#9AA4B2]">
+                          {isSettled ? 'Capital Recovery' : 'Base Purchase Share'}
+                        </span>
+                        <span className="font-semibold" style={{ color: progressColor }}>
+                          {isSettled
+                            ? m.totalCost > 0
+                              ? `${Math.round((m.saleAmount / m.totalCost) * 100)}%`
+                              : '0%'
+                            : `${progressPct}% base`}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-[#121419] border border-[#2A2F3A]/80 overflow-hidden">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${progressPct}%` }}
+                          transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+                          className="h-full rounded-full"
+                          style={{ backgroundColor: progressColor }}
+                        />
                       </div>
                     </div>
                   </div>
@@ -534,7 +576,7 @@ export const AdminProjects: React.FC = () => {
                       </div>
                     )}
                   </div>
-                </div>
+                </SpotCard>
               );
             })}
           </div>

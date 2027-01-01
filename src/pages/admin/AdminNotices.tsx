@@ -8,11 +8,15 @@ import { ClubGroupNoticeStudio } from '../../components/ClubGroupNoticeStudio';
 import { NoticePosterStudio } from '../../components/NoticePosterStudio';
 import { SendDueReminderModal } from '../../components/SendDueReminderModal';
 import { NoticesAnalyticsCharts } from '../../components/AdminPageCharts';
+import { KpiSparkCard } from '../../components/admin/analytics/DashboardAnalyticsWidgets';
+import { SpotCard } from '../../components/admin/analytics/AnalyticsPrimitives';
+import { useAdminRealtime } from '../../contexts/AdminRealtimeContext';
 import { Modal } from '../../components/ui/Modal';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import {
   BellRing,
   Calendar,
+  Clock,
   Megaphone,
   MessageSquareShare,
   PlusCircle,
@@ -22,6 +26,7 @@ import {
 
 export const AdminNotices: React.FC = () => {
   const { canEditAdmin } = useAuth();
+  const { pulsedKeys } = useAdminRealtime();
   const {
     members,
     monthlyDues,
@@ -67,6 +72,28 @@ export const AdminNotices: React.FC = () => {
       });
     return { settledCount: settled, unpaidCount: unpaid };
   }, [members, monthlyDues, selectedMonth, selectedYear]);
+
+  const noticeMetrics = useMemo(() => {
+    const urgentCount = announcements.filter((a) => a.category === 'urgent').length;
+    const financeCount = announcements.filter((a) => a.category === 'finance').length;
+    const byMonth = new Map<string, number>();
+    announcements.forEach((a) => {
+      const k = String(a.created_at || '').slice(0, 7);
+      if (k) byMonth.set(k, (byMonth.get(k) || 0) + 1);
+    });
+    const spark = Array.from(byMonth.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-12)
+      .map(([, v]) => v);
+    const totalSpark = spark.length > 0 ? spark : [0];
+    return {
+      urgentCount,
+      financeCount,
+      totalSpark,
+      settledSpark: [settledCount],
+      unpaidSpark: [unpaidCount],
+    };
+  }, [announcements, settledCount, unpaidCount]);
 
   const handlePublishAnnouncement = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -171,12 +198,58 @@ export const AdminNotices: React.FC = () => {
         </div>
       </div>
 
-      {/* Digital Charts: Announcement Breakdown & Dispatch Readiness */}
+      {/* Hero Charts: Category Donut & Notice Publishing Timeline */}
       <NoticesAnalyticsCharts
         announcements={announcements}
         settledCount={settledCount}
         unpaidCount={unpaidCount}
+        pulseStamp={pulsedKeys.notices}
       />
+
+      {/* Animated KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiSparkCard
+          label="Published Notices"
+          value={announcements.length}
+          formatter={(v) => String(Math.round(v))}
+          sublabel="Portal & group announcements"
+          sparkData={noticeMetrics.totalSpark}
+          sparkColor="#5B8DEF"
+          delay={0.02}
+          pulseStamp={pulsedKeys.notices}
+        />
+        <KpiSparkCard
+          label="Finance & Urgent"
+          value={noticeMetrics.urgentCount + noticeMetrics.financeCount}
+          formatter={(v) => String(Math.round(v))}
+          sublabel={`${noticeMetrics.urgentCount} urgent · ${noticeMetrics.financeCount} finance`}
+          sparkData={noticeMetrics.totalSpark}
+          sparkColor="#D6AC62"
+          delay={0.05}
+          pulseStamp={pulsedKeys.notices}
+        />
+        <KpiSparkCard
+          label="Settled Members"
+          value={settledCount}
+          formatter={(v) => String(Math.round(v))}
+          sublabel={`Cleared for ${getMonthName(selectedMonth)} ${selectedYear}`}
+          sparkData={noticeMetrics.settledSpark}
+          sparkColor="#3FB984"
+          delay={0.08}
+          pulseStamp={pulsedKeys.collected}
+        />
+        <KpiSparkCard
+          label="Reminder Targets"
+          value={unpaidCount}
+          formatter={(v) => String(Math.round(v))}
+          sublabel="Unpaid active members"
+          sparkData={noticeMetrics.unpaidSpark}
+          sparkColor="#F06A6A"
+          positiveIsGood={false}
+          delay={0.11}
+          pulseStamp={pulsedKeys.outstanding}
+        />
+      </div>
 
       {/* Studio Mode Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -207,10 +280,124 @@ export const AdminNotices: React.FC = () => {
       </div>
 
       {studioTab === 'poster' ? (
-        <NoticePosterStudio
-          canEditAdmin={canEditAdmin}
-          onPublishAnnouncement={publishAnnouncement}
-        />
+        <div className="space-y-6">
+          <NoticePosterStudio
+            canEditAdmin={canEditAdmin}
+            onPublishAnnouncement={publishAnnouncement}
+          />
+
+          {/* Chronological Notice Timeline */}
+          <SpotCard delay={0.12} pulseStamp={pulsedKeys.notices} className="p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#2A2F3A]">
+              <div>
+                <h2 className="text-[14px] sm:text-[15px] font-semibold text-[#EDEFF3] flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-[#3DD6C6]" />
+                  <span>Published Notice Timeline ({announcements.length})</span>
+                </h2>
+                <p className="text-[12px] text-[#9AA4B2] mt-0.5">
+                  Chronological history of official notices sent to club members
+                </p>
+              </div>
+              {canEditAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAnnFeedback(null);
+                    setAnnouncementModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#2A2F3A] bg-[#1F232C] hover:bg-[#2A2F3A] text-xs font-semibold text-[#5B8DEF] cursor-pointer"
+                >
+                  <PlusCircle className="w-3.5 h-3.5" />
+                  <span>New Notice</span>
+                </button>
+              )}
+            </div>
+
+            {announcements.length === 0 ? (
+              <div className="py-10 text-center text-xs text-[#9AA4B2]">
+                No data yet — published notices will appear here chronologically.
+              </div>
+            ) : (
+              <div className="relative pl-6 space-y-3">
+                <span aria-hidden="true" className="absolute left-[9px] top-2 bottom-2 w-px bg-[#2A2F3A]" />
+                {announcements.slice(0, 12).map((ann) => {
+                  const dotColor =
+                    ann.category === 'urgent'
+                      ? 'bg-[#F06A6A]'
+                      : ann.category === 'finance'
+                      ? 'bg-[#D6AC62]'
+                      : ann.category === 'event'
+                      ? 'bg-[#3DD6C6]'
+                      : 'bg-[#5B8DEF]';
+                  const badgeTone =
+                    ann.category === 'urgent'
+                      ? 'bg-[#F06A6A]/12 text-[#F06A6A]'
+                      : ann.category === 'finance'
+                      ? 'bg-[#D6AC62]/15 text-[#D6AC62]'
+                      : ann.category === 'event'
+                      ? 'bg-[#3DD6C6]/12 text-[#3DD6C6]'
+                      : 'bg-[#5B8DEF]/12 text-[#7CA7FF]';
+
+                  return (
+                    <article
+                      key={`tl-${ann.id}`}
+                      className="relative rounded-xl border border-[#2A2F3A] bg-[#121419]/80 hover:bg-[#1F232C]/75 p-3.5 transition-colors space-y-1.5"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`absolute -left-[20px] top-4 w-3 h-3 rounded-full border-2 border-[#171A21] ${dotColor}`}
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span className={`px-2 py-0.5 rounded-md font-semibold capitalize ${badgeTone}`}>
+                          {ann.category}
+                        </span>
+                        <span className="text-[#9AA4B2] tabular-nums">{formatDate(ann.created_at)}</span>
+                      </div>
+                      <h3 className="text-sm font-semibold text-[#EDEFF3]">{ann.title}</h3>
+                      <p className="text-xs text-[#9AA4B2] leading-relaxed line-clamp-2 whitespace-pre-line">
+                        {ann.body}
+                      </p>
+                      <div className="flex items-center justify-between pt-1 text-[11px] text-[#9AA4B2]">
+                        <span>By {ann.author_name}</span>
+                        {canEditAdmin &&
+                          (deletingAnnId === ann.id ? (
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  deleteAnnouncement(ann.id);
+                                  setDeletingAnnId(null);
+                                }}
+                                className="px-2 py-0.5 rounded bg-rose-600 text-white font-semibold cursor-pointer"
+                              >
+                                Delete
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeletingAnnId(null)}
+                                className="px-1.5 py-0.5 text-[#9AA4B2] hover:text-white cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setDeletingAnnId(ann.id)}
+                              className="p-1 text-[#9AA4B2] hover:text-[#F06A6A] rounded-md hover:bg-[#F06A6A]/10 cursor-pointer"
+                              title="Delete Announcement"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          ))}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </SpotCard>
+        </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
           <div className="xl:col-span-7 flex flex-col min-w-0">

@@ -12,7 +12,10 @@ import {
 } from '../../utils/formatters';
 import { calculateDueBreakdown } from '../../utils/fineCalculator';
 import { StatusBadge } from '../../components/StatusBadge';
-import { MetricCard } from '../../components/MetricCard';
+import { KpiSparkCard } from '../../components/admin/analytics/DashboardAnalyticsWidgets';
+import { MemberAvatar } from '../../components/admin/analytics/AnalyticsPrimitives';
+import { CollectionCalendarHeatmap } from '../../components/admin/analytics/PageHeroWidgets';
+import { useAdminRealtime } from '../../contexts/AdminRealtimeContext';
 import { PaymentHistoryCharts } from '../../components/AdminPageCharts';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
@@ -33,10 +36,6 @@ import {
   CreditCard,
   Edit2,
   Trash2,
-  Target,
-  Banknote,
-  AlertTriangle,
-  AlertCircle,
   Receipt,
   ImageDown,
   Image as ImageIcon,
@@ -49,6 +48,7 @@ import { ProofImageModal, ProofImagePreviewTarget } from '../../components/Proof
 export const AdminPaymentHistory: React.FC = () => {
   const { monthlyDues, members, selectedMonth, selectedYear, clubMonthlyTarget, deleteDueRecord, myMemberRecord } = useClubData();
   const { profile, canEditAdmin } = useAuth();
+  const { pulsedKeys } = useAdminRealtime();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedYearFilter, setSelectedYearFilter] = useState<string>('all');
@@ -136,6 +136,34 @@ export const AdminPaymentHistory: React.FC = () => {
     },
     { due: 0, paid: 0, finePaid: 0, outstanding: 0 }
   );
+
+  // Real sparkline series computed from filteredRecords grouped chronologically by billing cycle
+  const ledgerSparklines = useMemo(() => {
+    const bucket = new Map<string, { target: number; paid: number; fine: number; out: number }>();
+    filteredRecords.forEach((d) => {
+      const bd = calculateDueBreakdown(d, d.member?.shares_count);
+      const key = `${d.year}-${String(d.month).padStart(2, '0')}`;
+      const cur = bucket.get(key) || { target: 0, paid: 0, fine: 0, out: 0 };
+      cur.target += bd.totalDue;
+      cur.paid += bd.totalPaid;
+      cur.fine += bd.finePaid;
+      cur.out += bd.totalOutstanding;
+      bucket.set(key, cur);
+    });
+    const sorted = Array.from(bucket.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-12)
+      .map(([, v]) => v);
+    if (sorted.length === 0) {
+      return { target: [0], paid: [0], fine: [0], out: [0] };
+    }
+    return {
+      target: sorted.map((s) => s.target),
+      paid: sorted.map((s) => s.paid),
+      fine: sorted.map((s) => s.fine),
+      out: sorted.map((s) => s.out),
+    };
+  }, [filteredRecords]);
 
   const handleExportPdf = () => {
     downloadClubTablePdf({
@@ -229,40 +257,65 @@ export const AdminPaymentHistory: React.FC = () => {
         </div>
       </div>
 
+      {/* Hero Chart: Interactive Collection Calendar Heatmap */}
+      <CollectionCalendarHeatmap
+        dues={monthlyDues}
+        activeYear={selectedYearFilter}
+        activeMonth={selectedMonthFilter}
+        pulseStamp={pulsedKeys.collected}
+        onSelectPeriod={(yr, mo) => {
+          const sameSelection =
+            selectedYearFilter === String(yr) && selectedMonthFilter === String(mo);
+          setSelectedYearFilter(sameSelection ? 'all' : String(yr));
+          setSelectedMonthFilter(sameSelection ? 'all' : String(mo));
+          setCurrentPage(1);
+        }}
+      />
+
       {/* Summary KPI Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard
+        <KpiSparkCard
           label={isSingleMonthScope ? 'Monthly Target' : 'Filtered Target (incl. Fine)'}
-          value={formatBDT(effectiveTarget)}
-          subLabel={`${filteredRecords.length} entries · Target ${formatBDT(clubMonthlyTarget)}/mo`}
-          icon={Target}
-          accent="navy"
+          value={effectiveTarget}
+          sublabel={`${filteredRecords.length} entries · Target ${formatBDT(clubMonthlyTarget)}/mo`}
+          sparkData={ledgerSparklines.target}
+          sparkColor="#5B8DEF"
+          delay={0.02}
+          pulseStamp={pulsedKeys.pulse}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Total Collected"
-          value={formatBDT(ledgerSummary.paid)}
-          subLabel={`${effectiveTarget > 0 ? Math.round((ledgerSummary.paid / effectiveTarget) * 100) : 0}% of ${formatBDT(effectiveTarget)}`}
-          icon={Banknote}
-          accent="sapphire"
+          value={ledgerSummary.paid}
+          sublabel={`${effectiveTarget > 0 ? Math.round((ledgerSummary.paid / effectiveTarget) * 100) : 0}% of ${formatBDT(effectiveTarget)}`}
+          changeLabel={`${effectiveTarget > 0 ? Math.round((ledgerSummary.paid / effectiveTarget) * 100) : 0}%`}
+          sparkData={ledgerSparklines.paid}
+          sparkColor="#3DD6C6"
+          delay={0.05}
+          pulseStamp={pulsedKeys.collected}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Fines Collected"
-          value={formatBDT(ledgerSummary.finePaid)}
-          subLabel="Late fees settled"
-          icon={AlertTriangle}
-          accent="gold"
+          value={ledgerSummary.finePaid}
+          sublabel="Late fees settled"
+          sparkData={ledgerSparklines.fine}
+          sparkColor="#D6AC62"
+          delay={0.08}
+          pulseStamp={pulsedKeys.collected}
         />
-        <MetricCard
+        <KpiSparkCard
           label="Outstanding Balance"
-          value={formatBDT(effectiveOutstanding)}
-          subLabel="Pending settlement"
-          icon={AlertCircle}
-          accent="rose"
+          value={effectiveOutstanding}
+          sublabel="Pending settlement"
+          sparkData={ledgerSparklines.out}
+          sparkColor="#F06A6A"
+          positiveIsGood={false}
+          delay={0.11}
+          pulseStamp={pulsedKeys.outstanding}
         />
       </div>
 
-      {/* Digital Charts: Channel Split & Ledger Timeline */}
-      <PaymentHistoryCharts dues={filteredRecords} />
+      {/* Interactive Charts: Channel Mix Donut & Running Total Area Chart */}
+      <PaymentHistoryCharts dues={filteredRecords} pulseStamp={pulsedKeys.collected} />
 
       {/* Advanced Filter Toolbar */}
       <div className="surface-card p-4 rounded-2xl space-y-3">
@@ -415,17 +468,27 @@ export const AdminPaymentHistory: React.FC = () => {
                       </td>
 
                       <td className="py-3 px-4 font-medium text-[#0F1B2E] dark:text-slate-100">
-                        <Link
-                          to={`/admin/members/${due.member_id}`}
-                          className="hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] font-semibold"
-                        >
-                          {due.member?.full_name}
-                        </Link>
-                        {due.notes && (
-                          <span className="block text-[10px] text-[#4E5E78] dark:text-slate-400 truncate max-w-[180px]">
-                            {due.notes}
-                          </span>
-                        )}
+                        <div className="flex items-center gap-2.5">
+                          <MemberAvatar
+                            name={due.member?.full_name}
+                            memberCode={due.member?.member_code}
+                            src={due.member?.profile_image_url}
+                            size="xs"
+                          />
+                          <div className="min-w-0">
+                            <Link
+                              to={`/admin/members/${due.member_id}`}
+                              className="hover:text-[#1D4ED8] dark:hover:text-[#60A5FA] font-semibold"
+                            >
+                              {due.member?.full_name}
+                            </Link>
+                            {due.notes && (
+                              <span className="block text-[10px] text-[#4E5E78] dark:text-slate-400 truncate max-w-[180px]">
+                                {due.notes}
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </td>
 
                       <td className="py-3 px-4 text-right font-mono tabular-nums text-[#4E5E78] dark:text-slate-300">

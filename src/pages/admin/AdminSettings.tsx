@@ -1,9 +1,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useClubData } from '../../hooks/useClubData';
 import { useAuth } from '../../hooks/useAuth';
+import { useAdminRealtime } from '../../contexts/AdminRealtimeContext';
 import { MfaFactorSummary } from '../../contexts/AuthContext';
 import { SettingsDataCharts } from '../../components/AdminPageCharts';
 import { PageTransition } from '../../components/ui/MotionPrimitives';
+import { SpotCard } from '../../components/admin/analytics/AnalyticsPrimitives';
 import {
   getSupabaseCredentials,
   saveCustomSupabaseCredentials,
@@ -45,6 +47,7 @@ export const AdminSettings: React.FC = () => {
     verifyTotpMfa,
     unenrollTotpMfa,
   } = useAuth();
+  const { pulsedKeys } = useAdminRealtime();
 
   const currentCreds = getSupabaseCredentials();
   const [supabaseUrl, setSupabaseUrl] = useState(currentCreds.url);
@@ -207,12 +210,12 @@ export const AdminSettings: React.FC = () => {
   return (
     <PageTransition className="space-y-6 max-w-6xl">
       {/* Header */}
-      <div className="pb-4 border-b border-[#DFE6F0] dark:border-[#233452]">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F1B2E] dark:text-slate-100 flex items-center gap-2.5">
-          <SettingsIcon className="w-6 h-6 text-[#1D4ED8] dark:text-[#60A5FA]" />
+      <div className="pb-4 border-b border-[#2A2F3A]">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#EDEFF3] flex items-center gap-2.5">
+          <SettingsIcon className="w-6 h-6 text-[#5B8DEF]" />
           <span>Club Administration Settings</span>
         </h1>
-        <p className="text-xs sm:text-sm text-[#4E5E78] dark:text-slate-400 mt-0.5">
+        <p className="text-xs sm:text-sm text-[#9AA4B2] mt-0.5">
           Configure monthly contribution rates, administrator 2FA security, and data backups
         </p>
       </div>
@@ -224,15 +227,16 @@ export const AdminSettings: React.FC = () => {
         bankCount={bankDeposits.length}
         expensesCount={clubExpenses.length}
         projectsCount={clubProjects.length}
+        pulseStamp={pulsedKeys.pulse}
       />
 
       {/* SECTION 1: Club Contact & Default Contribution */}
-      <div className="surface-card rounded-2xl p-6 space-y-4">
+      <SpotCard delay={0.05} className="p-6 space-y-4">
         <div>
-          <h2 className="text-sm font-bold text-[#0F1B2E] dark:text-slate-100">
+          <h2 className="text-sm font-bold text-[#EDEFF3]">
             Club Details &amp; Monthly Fee
           </h2>
-          <p className="text-xs text-[#4E5E78] dark:text-slate-400">
+          <p className="text-xs text-[#9AA4B2]">
             Standard monthly contribution per share (BDT ৳)
           </p>
         </div>
@@ -240,30 +244,30 @@ export const AdminSettings: React.FC = () => {
         <form onSubmit={handleSaveClubSettings} className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
+              <label className="block font-semibold text-[#EDEFF3] mb-1.5">
                 Club Name
               </label>
               <input
                 type="text"
                 disabled
                 value="বন্ধুত্ব সমবায় সমিতি (Bondhon 2017)"
-                className="w-full px-3 py-2 text-sm bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-bold text-[#0F1B2E] dark:text-slate-200 cursor-not-allowed"
+                className="w-full px-3 py-2 text-sm bg-[#121419] border border-[#2A2F3A] rounded-xl font-bold text-[#9AA4B2] cursor-not-allowed"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
+              <label className="block font-semibold text-[#EDEFF3] mb-1.5">
                 Monthly Fee Per Share / Name (BDT ৳)
               </label>
               <div className="relative">
-                <span className="absolute left-3.5 top-2 text-sm font-bold text-[#4E5E78]">৳</span>
+                <span className="absolute left-3.5 top-2 text-sm font-bold text-[#9AA4B2]">৳</span>
                 <input
                   type="number"
                   min={100}
                   step={50}
                   value={amountInput}
                   onChange={(e) => setAmountInput(Number(e.target.value))}
-                  className="w-full pl-8 pr-3 py-2 text-sm bg-white dark:bg-[#111B2E] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono tabular-nums font-bold text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                  className="w-full pl-8 pr-3 py-2 text-sm bg-[#121419] border border-[#2A2F3A] rounded-xl font-mono tabular-nums font-bold text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                 />
               </div>
             </div>
@@ -271,45 +275,45 @@ export const AdminSettings: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
+              <label className="block font-semibold text-[#EDEFF3] mb-1.5">
                 Official Contact Email
               </label>
               <input
                 type="email"
                 value={clubEmail}
                 onChange={(e) => setClubEmail(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                className="w-full px-3 py-2 text-xs bg-[#121419] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
+              <label className="block font-semibold text-[#EDEFF3] mb-1.5">
                 Treasurer Contact Number
               </label>
               <input
                 type="text"
                 value={clubPhone}
                 onChange={(e) => setClubPhone(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                className="w-full px-3 py-2 text-xs bg-[#121419] border border-[#2A2F3A] rounded-xl font-mono text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
               />
             </div>
 
             <div>
-              <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
+              <label className="block font-semibold text-[#EDEFF3] mb-1.5">
                 Office Location
               </label>
               <input
                 type="text"
                 value={clubAddress}
                 onChange={(e) => setClubAddress(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                className="w-full px-3 py-2 text-xs bg-[#121419] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
               />
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             {saveSuccess ? (
-              <span className="text-xs text-[#1D4ED8] dark:text-[#60A5FA] font-semibold flex items-center gap-1.5">
+              <span className="text-xs text-[#3FB984] font-semibold flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4" /> Settings saved successfully
               </span>
             ) : (
@@ -318,23 +322,23 @@ export const AdminSettings: React.FC = () => {
 
             <button
               type="submit"
-              className="w-full sm:w-auto min-h-[40px] px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl shadow-2xs cursor-pointer transition-colors whitespace-nowrap"
+              className="w-full sm:w-auto min-h-[40px] px-4 py-2 text-xs font-bold text-[#0E1014] bg-[#5B8DEF] hover:bg-[#4B7DE0] rounded-xl cursor-pointer transition-colors whitespace-nowrap"
             >
               Save Club Settings
             </button>
           </div>
         </form>
-      </div>
+      </SpotCard>
 
       {/* SECTION 2: Admin Two-Factor Authentication (MFA / TOTP) */}
-      <div className="surface-card rounded-2xl p-4 sm:p-6 space-y-4">
+      <SpotCard delay={0.09} className="p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-bold text-[#0F1B2E] dark:text-slate-100 flex items-center gap-2">
+            <h2 className="text-sm font-bold text-[#EDEFF3] flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#D6AC62]" />
               <span>Administrator Two-Factor Authentication (TOTP MFA)</span>
             </h2>
-            <p className="text-xs text-[#4E5E78] dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-[#9AA4B2] mt-0.5">
               Protect the treasurer console with Google Authenticator, Authy, or 1Password
             </p>
           </div>
@@ -343,7 +347,7 @@ export const AdminSettings: React.FC = () => {
               type="button"
               disabled={mfaLoading}
               onClick={handleStartMfaEnrollment}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#0E1014] bg-[#5B8DEF] hover:bg-[#4B7DE0] rounded-xl transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
             >
               <KeyRound className="w-3.5 h-3.5" />
               <span>Enable Authenticator</span>
@@ -355,8 +359,8 @@ export const AdminSettings: React.FC = () => {
           <div
             className={`p-3 rounded-xl text-xs border flex items-center gap-2 ${
               mfaFeedback.type === 'success'
-                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                : 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/30'
+                ? 'bg-[#3FB984]/12 text-[#3FB984] border-[#3FB984]/30'
+                : 'bg-[#F06A6A]/12 text-[#F06A6A] border-[#F06A6A]/30'
             }`}
           >
             {mfaFeedback.type === 'success' ? (
@@ -371,22 +375,22 @@ export const AdminSettings: React.FC = () => {
         {mfaQr && (
           <form
             onSubmit={handleVerifyMfa}
-            className="p-4 rounded-xl bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] space-y-3"
+            className="p-4 rounded-xl bg-[#121419] border border-[#2A2F3A] space-y-3"
           >
-            <p className="text-xs text-[#0F1B2E] dark:text-slate-200 font-medium">
+            <p className="text-xs text-[#EDEFF3] font-medium">
               1. Scan this QR code in your authenticator app, then enter the 6-digit code below.
             </p>
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
               <img
                 src={mfaQr}
                 alt="TOTP MFA QR code"
-                className="w-36 h-36 rounded-xl bg-white p-2 border border-[#DFE6F0]"
+                className="w-36 h-36 rounded-xl bg-white p-2 border border-[#2A2F3A]"
               />
               <div className="space-y-2 text-xs flex-1 min-w-0">
                 {mfaSecret && (
                   <div>
-                    <span className="text-[#4E5E78] dark:text-slate-400 block">Manual setup key:</span>
-                    <code className="font-mono text-[11px] bg-white dark:bg-[#0C1528] px-2 py-1 rounded-lg border border-[#DFE6F0] dark:border-[#233452] break-all inline-block">
+                    <span className="text-[#9AA4B2] block">Manual setup key:</span>
+                    <code className="font-mono text-[11px] bg-[#0E1014] text-[#EDEFF3] px-2 py-1 rounded-lg border border-[#2A2F3A] break-all inline-block mt-1">
                       {mfaSecret}
                     </code>
                   </div>
@@ -399,12 +403,12 @@ export const AdminSettings: React.FC = () => {
                     placeholder="123456"
                     value={mfaCode}
                     onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    className="w-32 px-3 py-2 text-sm font-mono tracking-widest bg-white dark:bg-[#0C1528] border border-[#DFE6F0] dark:border-[#233452] rounded-xl text-[#0F1B2E] dark:text-slate-100"
+                    className="w-32 px-3 py-2 text-sm font-mono tracking-widest bg-[#0E1014] border border-[#2A2F3A] rounded-xl text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                   />
                   <button
                     type="submit"
                     disabled={mfaLoading || mfaCode.length !== 6}
-                    className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-xl cursor-pointer"
+                    className="px-4 py-2 text-xs font-bold text-[#0E1014] bg-[#3FB984] hover:opacity-90 disabled:opacity-50 rounded-xl cursor-pointer transition-opacity"
                   >
                     Verify &amp; Activate
                   </button>
@@ -416,7 +420,7 @@ export const AdminSettings: React.FC = () => {
                       setMfaFactorId(null);
                       setMfaCode('');
                     }}
-                    className="px-3 py-2 text-xs text-[#4E5E78] dark:text-slate-400 hover:underline cursor-pointer"
+                    className="px-3 py-2 text-xs text-[#9AA4B2] hover:text-[#EDEFF3] hover:underline cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -427,17 +431,17 @@ export const AdminSettings: React.FC = () => {
         )}
 
         {mfaFactors.length > 0 && (
-          <div className="divide-y divide-[#DFE6F0] dark:divide-[#233452] border border-[#DFE6F0] dark:border-[#233452] rounded-xl overflow-hidden">
+          <div className="divide-y divide-[#2A2F3A] border border-[#2A2F3A] rounded-xl overflow-hidden">
             {mfaFactors.map((f) => (
               <div
                 key={f.id}
-                className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs bg-white dark:bg-[#111B2E]"
+                className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs bg-[#121419]"
               >
                 <div>
-                  <span className="font-semibold text-[#0F1B2E] dark:text-slate-100">
+                  <span className="font-semibold text-[#EDEFF3]">
                     {f.friendlyName || 'Authenticator App'}
                   </span>
-                  <span className="ml-2 text-[10px] uppercase font-mono text-emerald-600 dark:text-emerald-400">
+                  <span className="ml-2 text-[10px] uppercase font-mono text-[#3FB984]">
                     {f.status}
                   </span>
                 </div>
@@ -445,7 +449,7 @@ export const AdminSettings: React.FC = () => {
                   type="button"
                   disabled={mfaLoading}
                   onClick={() => handleRemoveMfa(f.id)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-[#F06A6A] hover:bg-[#F06A6A]/12 rounded-lg cursor-pointer transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Remove</span>
@@ -454,43 +458,46 @@ export const AdminSettings: React.FC = () => {
             ))}
           </div>
         )}
-      </div>
+      </SpotCard>
 
       {/* SECTION 3: Data Backups */}
-      <div className="surface-card rounded-2xl p-4 sm:p-6 space-y-3">
-        <h2 className="text-sm font-bold text-[#0F1B2E] dark:text-slate-100 flex items-center gap-2">
-          <Download className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
+      <SpotCard delay={0.13} className="p-4 sm:p-6 space-y-3">
+        <h2 className="text-sm font-bold text-[#EDEFF3] flex items-center gap-2">
+          <Download className="w-4 h-4 text-[#5B8DEF]" />
           <span>Financial Records Snapshot Backup &amp; Reset</span>
         </h2>
-        <p className="text-xs text-[#4E5E78] dark:text-slate-400 leading-relaxed">
+        <p className="text-xs text-[#9AA4B2] leading-relaxed">
           Export a browser-side JSON snapshot of loaded club records ({members.length} members,{' '}
           {monthlyDues.length} dues, {bankDeposits.length} bank entries, {clubExpenses.length}{' '}
           expenses, {clubProjects.length} projects, {auditLogs.length} audit logs). For full
           disaster recovery including Auth accounts, RLS policies, and uploaded storage images,
-          enable automated daily backups inside the Supabase Dashboard or run <code className="font-mono">pg_dump</code>.
+          enable automated daily backups inside the Supabase Dashboard or run{' '}
+          <code className="font-mono text-[#EDEFF3]">pg_dump</code>.
         </p>
 
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <button
             onClick={handleDownloadJsonBackup}
-            className="w-full sm:w-auto min-h-[40px] flex items-center justify-center sm:justify-start gap-1.5 px-4 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] hover:bg-slate-200/70 dark:hover:bg-[#18294A] rounded-xl transition-colors cursor-pointer text-left sm:whitespace-nowrap"
+            className="w-full sm:w-auto min-h-[40px] flex items-center justify-center sm:justify-start gap-1.5 px-4 py-2 text-xs font-semibold text-[#EDEFF3] bg-[#1F232C] border border-[#2A2F3A] hover:bg-[#262B36] rounded-xl transition-colors cursor-pointer text-left sm:whitespace-nowrap"
           >
-            <Download className="w-3.5 h-3.5 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" />
-            <span>Download JSON Snapshot ({members.length} members · {monthlyDues.length} entries)</span>
+            <Download className="w-3.5 h-3.5 text-[#5B8DEF] shrink-0" />
+            <span>
+              Download JSON Snapshot ({members.length} members · {monthlyDues.length} entries)
+            </span>
           </button>
 
           {!confirmResetOpen ? (
             <button
               type="button"
               onClick={() => setConfirmResetOpen(true)}
-              className="w-full sm:w-auto min-h-[40px] flex items-center justify-center sm:justify-start gap-1.5 px-4 py-2 text-xs font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl border border-rose-200 dark:border-rose-800/60 cursor-pointer transition-colors text-left sm:whitespace-nowrap"
+              className="w-full sm:w-auto min-h-[40px] flex items-center justify-center sm:justify-start gap-1.5 px-4 py-2 text-xs font-semibold text-[#F06A6A] hover:bg-[#F06A6A]/12 rounded-xl border border-[#F06A6A]/35 cursor-pointer transition-colors text-left sm:whitespace-nowrap"
             >
               <RefreshCw className="w-3.5 h-3.5 shrink-0" />
               <span>Reset Local Cache</span>
             </button>
           ) : (
-            <div className="flex flex-wrap items-center gap-2 p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-xs">
-              <span className="text-rose-700 dark:text-rose-300 font-semibold">
+            <div className="flex flex-wrap items-center gap-2 p-2 rounded-xl bg-[#F06A6A]/12 border border-[#F06A6A]/35 text-xs">
+              <span className="text-[#F06A6A] font-semibold">
                 Clear browser cache only (does not delete Supabase rows)?
               </span>
               <button
@@ -499,55 +506,55 @@ export const AdminSettings: React.FC = () => {
                   resetDemoData();
                   setConfirmResetOpen(false);
                 }}
-                className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg cursor-pointer"
+                className="px-3 py-1.5 bg-[#F06A6A] hover:opacity-90 text-[#0E1014] font-bold rounded-lg cursor-pointer transition-opacity"
               >
                 Confirm Reset
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmResetOpen(false)}
-                className="px-2.5 py-1.5 text-[#4E5E78] dark:text-slate-300 hover:underline cursor-pointer"
+                className="px-2.5 py-1.5 text-[#9AA4B2] hover:text-[#EDEFF3] hover:underline cursor-pointer"
               >
                 Cancel
               </button>
             </div>
           )}
         </div>
-      </div>
+      </SpotCard>
 
       {/* SECTION 4: Collapsible Advanced Cloud Sync */}
-      <div className="surface-card rounded-2xl overflow-hidden">
+      <SpotCard delay={0.17} className="overflow-hidden">
         <button
           type="button"
           onClick={() => setShowAdvancedDb(!showAdvancedDb)}
-          className="w-full p-5 flex items-center justify-between text-left hover:bg-[#EFF3F9]/70 dark:hover:bg-[#17243C]/60 transition-colors cursor-pointer"
+          className="w-full p-5 flex items-center justify-between text-left hover:bg-[#1F232C] transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-2.5">
-            <Database className="w-4 h-4 text-[#1D4ED8] dark:text-[#60A5FA]" />
+            <Database className="w-4 h-4 text-[#5B8DEF]" />
             <div>
-              <span className="text-sm font-bold text-[#0F1B2E] dark:text-slate-100 block">
+              <span className="text-sm font-bold text-[#EDEFF3] block">
                 Cloud Storage &amp; Sync Configuration
               </span>
-              <span className="text-[11px] text-[#4E5E78] dark:text-slate-400">
+              <span className="text-[11px] text-[#9AA4B2]">
                 {isConfigured ? 'Connected to Cloud Server' : 'Configured via environment'}
               </span>
             </div>
           </div>
           {showAdvancedDb ? (
-            <ChevronUp className="w-4 h-4 text-[#4E5E78]" />
+            <ChevronUp className="w-4 h-4 text-[#9AA4B2]" />
           ) : (
-            <ChevronDown className="w-4 h-4 text-[#4E5E78]" />
+            <ChevronDown className="w-4 h-4 text-[#9AA4B2]" />
           )}
         </button>
 
         {showAdvancedDb && (
-          <div className="p-6 pt-0 border-t border-[#DFE6F0] dark:border-[#233452] space-y-4">
+          <div className="p-6 pt-0 border-t border-[#2A2F3A] space-y-4">
             {testResult && (
               <div
                 className={`mt-4 p-3.5 rounded-xl text-xs flex items-center gap-2 border ${
                   testResult.success
-                    ? 'bg-[#1D4ED8]/10 text-[#1D4ED8] dark:text-[#60A5FA] border-[#1D4ED8]/25 dark:border-[#60A5FA]/35'
-                    : 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300'
+                    ? 'bg-[#3FB984]/12 text-[#3FB984] border-[#3FB984]/30'
+                    : 'bg-[#F06A6A]/12 text-[#F06A6A] border-[#F06A6A]/30'
                 }`}
               >
                 {testResult.success ? (
@@ -561,7 +568,7 @@ export const AdminSettings: React.FC = () => {
 
             <form onSubmit={handleSaveCredentials} className="space-y-4 text-xs mt-4">
               <div>
-                <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
+                <label className="block font-semibold text-[#EDEFF3] mb-1.5">
                   Project Endpoint URL (HTTPS *.supabase.co only)
                 </label>
                 <input
@@ -569,12 +576,12 @@ export const AdminSettings: React.FC = () => {
                   placeholder="https://xyzcompany.supabase.co"
                   value={supabaseUrl}
                   onChange={(e) => setSupabaseUrl(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                  className="w-full px-3 py-2 text-xs bg-[#121419] border border-[#2A2F3A] rounded-xl font-mono text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-[#0F1B2E] dark:text-slate-200 mb-1.5">
+                <label className="block font-semibold text-[#EDEFF3] mb-1.5">
                   Publishable / Anon Key (never enter a secret key)
                 </label>
                 <input
@@ -582,7 +589,7 @@ export const AdminSettings: React.FC = () => {
                   placeholder="sb_publishable_..."
                   value={supabaseAnonKey}
                   onChange={(e) => setSupabaseAnonKey(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-[#EFF3F9] dark:bg-[#17243C] border border-[#DFE6F0] dark:border-[#233452] rounded-xl font-mono text-[#0F1B2E] dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1D4ED8]"
+                  className="w-full px-3 py-2 text-xs bg-[#121419] border border-[#2A2F3A] rounded-xl font-mono text-[#EDEFF3] focus:outline-hidden focus:ring-2 focus:ring-[#5B8DEF]"
                 />
               </div>
 
@@ -591,7 +598,7 @@ export const AdminSettings: React.FC = () => {
                   <button
                     type="submit"
                     disabled={savingCreds}
-                    className="px-4 py-2 text-xs font-bold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-xl shadow-2xs cursor-pointer whitespace-nowrap"
+                    className="px-4 py-2 text-xs font-bold text-[#0E1014] bg-[#5B8DEF] hover:bg-[#4B7DE0] rounded-xl cursor-pointer transition-colors whitespace-nowrap disabled:opacity-60"
                   >
                     {savingCreds ? 'Testing...' : 'Save & Test Connection'}
                   </button>
@@ -600,7 +607,7 @@ export const AdminSettings: React.FC = () => {
                     type="button"
                     onClick={handleTestConnection}
                     disabled={savingCreds || !supabaseUrl}
-                    className="px-3.5 py-2 text-xs font-semibold text-[#0F1B2E] dark:text-slate-200 bg-[#EFF3F9] hover:bg-slate-200/70 dark:bg-[#17243C] dark:hover:bg-[#18294A] border border-[#DFE6F0] dark:border-[#233452] rounded-xl cursor-pointer whitespace-nowrap"
+                    className="px-3.5 py-2 text-xs font-semibold text-[#EDEFF3] bg-[#1F232C] hover:bg-[#262B36] border border-[#2A2F3A] rounded-xl cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50"
                   >
                     Verify Status
                   </button>
@@ -610,7 +617,7 @@ export const AdminSettings: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleClearCredentials}
-                    className="text-xs text-rose-600 hover:underline cursor-pointer"
+                    className="text-xs text-[#F06A6A] hover:underline cursor-pointer"
                   >
                     Reset to Default
                   </button>
@@ -619,7 +626,7 @@ export const AdminSettings: React.FC = () => {
             </form>
           </div>
         )}
-      </div>
+      </SpotCard>
     </PageTransition>
   );
 };

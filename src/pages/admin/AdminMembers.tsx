@@ -9,6 +9,7 @@ import { loadClubFormConfig } from '../../utils/clubConfigStore';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
 import { StatusBadge } from '../../components/StatusBadge';
 import { KpiSparkCard } from '../../components/admin/analytics/DashboardAnalyticsWidgets';
+import { MemberAvatar, SpotCard, AnimatedNumber } from '../../components/admin/analytics/AnalyticsPrimitives';
 import { useAdminRealtime } from '../../contexts/AdminRealtimeContext';
 import { MemberDirectoryCharts } from '../../components/AdminPageCharts';
 import { Modal } from '../../components/ui/Modal';
@@ -39,6 +40,8 @@ import {
   Briefcase,
   Landmark,
   FileText,
+  LayoutGrid,
+  Table2,
 } from 'lucide-react';
 import { JoinFormModal } from '../../components/JoinFormModal';
 
@@ -76,7 +79,9 @@ export const AdminMembers: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [balanceFilter, setBalanceFilter] = useState<BalanceFilter>('all');
   const [sortBy, setSortBy] = useState<SortOption>('code');
-  const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 1024 ? 'cards' : 'table'
+  );
   const [modalOpen, setModalOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -541,6 +546,13 @@ export const AdminMembers: React.FC = () => {
         </div>
       )}
 
+      {/* Hero Charts: Shareholder Tiers & Paid vs Due */}
+      <MemberDirectoryCharts
+        members={members}
+        monthlyDues={monthlyDues}
+        pulseStamp={Math.max(pulsedKeys.members, pulsedKeys.collected)}
+      />
+
       {/* Directory Summary Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiSparkCard
@@ -588,28 +600,32 @@ export const AdminMembers: React.FC = () => {
       </div>
 
       {/* Members Collected vs Club Available Fund (After Club Expenses & Projects) */}
-      <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-3">
+      <SpotCard
+        delay={0.12}
+        pulseStamp={Math.max(pulsedKeys.collected, pulsedKeys.expenses, pulsedKeys.bank, pulsedKeys.projects)}
+        className="p-4 sm:p-5 space-y-3"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-xs sm:text-sm font-bold text-[#0F1B33] dark:text-white flex items-center gap-2">
-              <Landmark className="w-4 h-4 text-[#0369A1] dark:text-[#38BDF8]" />
+            <h2 className="text-xs sm:text-sm font-bold text-[#0F1B33] dark:text-[#EDEFF3] flex items-center gap-2">
+              <Landmark className="w-4 h-4 text-[#5B8DEF]" />
               <span>Members Collected vs. Club Available Fund</span>
             </h2>
-            <p className="text-[11px] text-[#4E5E78] dark:text-[#9BB0CD]">
+            <p className="text-[11px] text-[#4E5E78] dark:text-[#9AA4B2]">
               Club expenses, bank fees, active project capital, and realized project P&amp;L reconciled against total member collections
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Link
               to="/admin/projects"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-[#E2E9F5] dark:hover:bg-[#1E2F4D] border border-[#DFE6F0] dark:border-[#233452] text-[11px] font-bold text-[#0F1B33] dark:text-white transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFF3F9] dark:bg-[#1F232C] hover:bg-[#E2E9F5] dark:hover:bg-[#2A2F3A] border border-[#DFE6F0] dark:border-[#2A2F3A] text-[11px] font-bold text-[#0F1B33] dark:text-[#EDEFF3] transition-colors whitespace-nowrap"
             >
               <Briefcase className="w-3.5 h-3.5 text-[#D6AC62]" />
               <span>Projects &amp; P&amp;L</span>
             </Link>
             <Link
               to="/admin/treasury"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFF3F9] dark:bg-[#17243C] hover:bg-[#E2E9F5] dark:hover:bg-[#1E2F4D] border border-[#DFE6F0] dark:border-[#233452] text-[11px] font-bold text-[#1D4ED8] dark:text-[#60A5FA] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EFF3F9] dark:bg-[#1F232C] hover:bg-[#E2E9F5] dark:hover:bg-[#2A2F3A] border border-[#DFE6F0] dark:border-[#2A2F3A] text-[11px] font-bold text-[#1D4ED8] dark:text-[#5B8DEF] transition-colors whitespace-nowrap"
             >
               <span>Treasury</span>
               <ExternalLink className="w-3 h-3" />
@@ -617,63 +633,60 @@ export const AdminMembers: React.FC = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-[#DFE6F0] dark:border-[#233452] font-mono tabular-nums">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 pt-2 border-t border-[#DFE6F0] dark:border-[#2A2F3A] font-mono tabular-nums">
           <div>
-            <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
+            <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9AA4B2] block">
               Members Collected
             </span>
-            <span className="text-sm sm:text-base font-extrabold text-[#0F1B33] dark:text-white">
-              {formatBDT(totalClubCollected)}
-            </span>
+            <AnimatedNumber
+              value={totalClubCollected}
+              formatter={(v) => formatBDT(v)}
+              className="text-sm sm:text-base font-extrabold text-[#0F1B33] dark:text-[#EDEFF3]"
+            />
           </div>
           <div>
-            <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
+            <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9AA4B2] block">
               Less Club Expenses &amp; Fees
             </span>
-            <span className="text-sm sm:text-base font-extrabold text-rose-600 dark:text-rose-400">
-              -{formatBDT(totalClubExpenses + totalBankCharges)}
+            <span className="text-sm sm:text-base font-extrabold text-rose-600 dark:text-[#F06A6A]">
+              -<AnimatedNumber value={totalClubExpenses + totalBankCharges} formatter={(v) => formatBDT(v)} />
             </span>
           </div>
           <div>
-            <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
+            <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9AA4B2] block">
               Active Project Capital
             </span>
-            <span className="text-sm sm:text-base font-extrabold text-[#92600A] dark:text-[#F0C56E]">
-              -{formatBDT(activeProjectsCapital)}
+            <span className="text-sm sm:text-base font-extrabold text-[#92600A] dark:text-[#E5A84B]">
+              -<AnimatedNumber value={activeProjectsCapital} formatter={(v) => formatBDT(v)} />
             </span>
           </div>
           <div>
-            <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9BB0CD] block">
+            <span className="text-[10px] font-sans font-semibold text-[#4E5E78] dark:text-[#9AA4B2] block">
               Interest &amp; Project P&amp;L
             </span>
             <span
               className={`text-sm sm:text-base font-extrabold ${
                 totalBankInterest + realizedProjectNetPL >= 0
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-rose-600 dark:text-rose-400'
+                  ? 'text-emerald-600 dark:text-[#3FB984]'
+                  : 'text-rose-600 dark:text-[#F06A6A]'
               }`}
             >
               {totalBankInterest + realizedProjectNetPL >= 0 ? '+' : ''}
-              {formatBDT(totalBankInterest + realizedProjectNetPL)}
+              <AnimatedNumber value={totalBankInterest + realizedProjectNetPL} formatter={(v) => formatBDT(v)} />
             </span>
           </div>
           <div className="col-span-2 lg:col-span-1 lg:text-right">
-            <span className="text-[10px] font-sans font-semibold text-[#0369A1] dark:text-[#38BDF8] block">
+            <span className="text-[10px] font-sans font-semibold text-[#0369A1] dark:text-[#3DD6C6] block">
               Club Available Fund
             </span>
-            <span className="text-base sm:text-lg font-extrabold text-[#0369A1] dark:text-[#38BDF8]">
-              {formatBDT(netClubAvailableBalance)}
-            </span>
+            <AnimatedNumber
+              value={netClubAvailableBalance}
+              formatter={(v) => formatBDT(v)}
+              className="text-base sm:text-lg font-extrabold text-[#0369A1] dark:text-[#3DD6C6]"
+            />
           </div>
         </div>
-      </div>
-
-      {/* Digital Charts: Shareholder Tiers & Paid vs Due */}
-      <MemberDirectoryCharts
-        members={members}
-        monthlyDues={monthlyDues}
-        pulseStamp={Math.max(pulsedKeys.members, pulsedKeys.collected)}
-      />
+      </SpotCard>
 
       {/* Unified Search, Filter & Sort Toolbar */}
       <div className="surface-card p-3.5 rounded-2xl space-y-3">
@@ -768,18 +781,52 @@ export const AdminMembers: React.FC = () => {
                 </option>
               </select>
             </div>
+            {/* View Mode Toggle (Cards / Table) */}
+            <div
+              role="group"
+              aria-label="Member view mode"
+              className="flex items-center gap-1 p-1 min-h-[40px] bg-[#121419] border border-[#2A2F3A] rounded-xl shrink-0"
+            >
+              <button
+                type="button"
+                onClick={() => setViewMode('cards')}
+                aria-pressed={viewMode === 'cards'}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap min-h-[30px] ${
+                  viewMode === 'cards'
+                    ? 'bg-[#5B8DEF] text-[#0E1014]'
+                    : 'text-[#9AA4B2] hover:text-[#EDEFF3]'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>Cards</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                aria-pressed={viewMode === 'table'}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap min-h-[30px] ${
+                  viewMode === 'table'
+                    ? 'bg-[#5B8DEF] text-[#0E1014]'
+                    : 'text-[#9AA4B2] hover:text-[#EDEFF3]'
+                }`}
+              >
+                <Table2 className="w-3.5 h-3.5" />
+                <span>Table</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Mobile & Tablet Card Roster (< lg) */}
-      <div className="lg:hidden space-y-3">
+      {/* Member Cards Grid View */}
+      {viewMode === 'cards' && (
+      <div className="space-y-3">
         {filteredMembers.length === 0 ? (
-          <div className="surface-card rounded-2xl py-12 px-4 text-center text-xs text-[#4E5E78]">
+          <div className="surface-card rounded-2xl py-12 px-4 text-center text-xs text-[#9AA4B2]">
             No members match your search or filter criteria.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {filteredMembers.map((member) => {
               const summary = memberPaymentSummaries.get(member.id);
               const shares = member.shares_count || 1;
@@ -818,19 +865,12 @@ export const AdminMembers: React.FC = () => {
                   {/* Top Identity Row */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-full bg-[#EFF3F9] dark:bg-[#17243C] ring-1 ring-[#DFE6F0] dark:ring-[#233452] flex items-center justify-center font-bold text-xs text-[#1D4ED8] dark:text-[#60A5FA] overflow-hidden shrink-0">
-                        {member.profile_image_url && !failedAvatars[member.id] ? (
-                          <img
-                            src={member.profile_image_url}
-                            alt={member.full_name}
-                            referrerPolicy="no-referrer"
-                            onError={() => setFailedAvatars((prev) => ({ ...prev, [member.id]: true }))}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          member.full_name.substring(0, 2).toUpperCase()
-                        )}
-                      </div>
+                      <MemberAvatar
+                        name={member.full_name}
+                        memberCode={member.member_code}
+                        src={member.profile_image_url}
+                        size="md"
+                      />
                       <div className="min-w-0">
                         <Link
                           to={`/admin/members/${member.id}`}
@@ -1001,9 +1041,11 @@ export const AdminMembers: React.FC = () => {
           </div>
         )}
       </div>
+      )}
 
-      {/* Desktop Enterprise Data Grid (lg+) */}
-      <div className="hidden lg:block surface-card rounded-2xl overflow-hidden">
+      {/* Enterprise Data Grid Table View */}
+      {viewMode === 'table' && (
+      <div className="surface-card rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead className="bg-[#EFF3F9] dark:bg-[#17243C] text-[#4E5E78] dark:text-slate-400 border-b border-[#DFE6F0] dark:border-[#233452]">
@@ -1069,19 +1111,12 @@ export const AdminMembers: React.FC = () => {
                       {/* Col 1: Clean 2-Line Identity */}
                       <td className="py-3 px-4 min-w-[230px]">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-[#EFF3F9] dark:bg-[#17243C] ring-1 ring-[#DFE6F0] dark:ring-[#233452] flex items-center justify-center font-bold text-xs text-[#1D4ED8] dark:text-[#60A5FA] overflow-hidden shrink-0">
-                            {member.profile_image_url && !failedAvatars[member.id] ? (
-                              <img
-                                src={member.profile_image_url}
-                                alt={member.full_name}
-                                referrerPolicy="no-referrer"
-                                onError={() => setFailedAvatars((prev) => ({ ...prev, [member.id]: true }))}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              member.full_name.substring(0, 2).toUpperCase()
-                            )}
-                          </div>
+                          <MemberAvatar
+                            name={member.full_name}
+                            memberCode={member.member_code}
+                            src={member.profile_image_url}
+                            size="sm"
+                          />
                           <div className="min-w-0">
                             <Link
                               to={`/admin/members/${member.id}`}
@@ -1303,6 +1338,7 @@ export const AdminMembers: React.FC = () => {
           </table>
         </div>
       </div>
+      )}
 
       {/* Admission & Share-Increase Fee Ledger */}
       {(memberFees.length > 0 || totalAdmissionFees > 0) && (

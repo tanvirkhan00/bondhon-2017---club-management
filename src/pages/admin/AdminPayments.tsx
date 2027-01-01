@@ -9,6 +9,7 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { KpiSparkCard } from '../../components/admin/analytics/DashboardAnalyticsWidgets';
 import { MemberDuesHeatmap } from '../../components/admin/analytics/MemberDuesHeatmap';
 import { MemberAvatar } from '../../components/admin/analytics/AnalyticsPrimitives';
+import { ProgressRingHero } from '../../components/admin/analytics/PageHeroWidgets';
 import { useAdminRealtime } from '../../contexts/AdminRealtimeContext';
 import { MonthlyDuesCharts } from '../../components/AdminPageCharts';
 import { Modal } from '../../components/ui/Modal';
@@ -23,9 +24,6 @@ import {
   Edit2,
   Trash2,
   AlertTriangle,
-  Target,
-  Banknote,
-  Users,
   BellRing,
   Image as ImageIcon,
 } from 'lucide-react';
@@ -278,6 +276,33 @@ export const AdminPayments: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Hero Chart: Monthly Collection Ring */}
+      <ProgressRingHero
+        idSuffix={`dues-${selectedYear}-${selectedMonth}`}
+        badgeText="Monthly Dues Pulse"
+        title={`${getMonthName(selectedMonth)} ${selectedYear} Collection`}
+        subtitle={`Target ${formatBDT(targetTotal)} across ${activeMembersCount} active members`}
+        percentage={targetTotal > 0 ? Math.round((collectedTotal / targetTotal) * 100) : 0}
+        centerLabel="Collected"
+        centerValue={collectedTotal}
+        centerSubtext={`${targetTotal > 0 ? Math.round((collectedTotal / targetTotal) * 100) : 0}% of target`}
+        pulseStamp={Math.max(pulsedKeys.collected, pulsedKeys.outstanding)}
+        stats={[
+          { label: 'Target', value: formatBDT(targetTotal) },
+          {
+            label: 'Outstanding',
+            value: formatBDT(outstandingTotal),
+            tone: outstandingTotal > 0 ? 'danger' : 'success',
+          },
+          { label: 'Paid / Active', value: `${paidCount} / ${activeMembersCount}`, tone: 'accent' },
+          {
+            label: 'Partial / Unpaid',
+            value: `${partialCount} / ${unpaidCount}`,
+            tone: partialCount + unpaidCount > 0 ? 'warning' : 'success',
+          },
+        ]}
+      />
 
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

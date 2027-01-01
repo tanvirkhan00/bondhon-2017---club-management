@@ -11,7 +11,14 @@ import {
   MonthlyDueWithMeta,
 } from '../../utils/fineCalculator';
 import { StatusBadge } from '../../components/StatusBadge';
-import { MetricCard } from '../../components/MetricCard';
+import { KpiSparkCard } from '../../components/admin/analytics/DashboardAnalyticsWidgets';
+import { MemberAvatar, SpotCard } from '../../components/admin/analytics/AnalyticsPrimitives';
+import {
+  MemberMonthHeatmap,
+  MemberPaymentTimeline,
+  ProgressRingHero,
+} from '../../components/admin/analytics/PageHeroWidgets';
+import { useAdminRealtime } from '../../contexts/AdminRealtimeContext';
 import { MemberProfileGreetingHero } from '../../components/MemberProfileGreetingHero';
 import { MemberAnalyticsChart } from '../../components/MemberAnalyticsChart';
 import { MemberProfileEquityDonut } from '../../components/AdminPageCharts';
@@ -27,9 +34,6 @@ import {
   Trash2,
   PlusCircle,
   Download,
-  Banknote,
-  AlertCircle,
-  AlertTriangle,
   ShieldCheck,
   Receipt,
   ImageDown,
@@ -59,6 +63,7 @@ export const AdminMemberProfile: React.FC = () => {
     activeProjectsCapital,
   } = useClubData();
   const { profile, canEditAdmin } = useAuth();
+  const { pulsedKeys } = useAdminRealtime();
 
   const [yearFilter, setYearFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -143,6 +148,33 @@ export const AdminMemberProfile: React.FC = () => {
       return matchYear && matchStatus;
     });
   }, [completeLedger, yearFilter, statusFilter]);
+
+  const profileAnalytics = useMemo(() => {
+    const shares = member?.shares_count || 1;
+    const recent12 = completeLedger
+      .slice()
+      .sort((a, b) => a.year * 100 + a.month - (b.year * 100 + b.month))
+      .slice(-12);
+
+    const paidSeries = recent12.map((d) => Number(d.amount_paid || 0));
+    const dueSeries = recent12.map((d) => calculateDueBreakdown(d, shares).totalOutstanding);
+    const fineSeries = recent12.map((d) => calculateDueBreakdown(d, shares).finePaid);
+    const totalEligibleDue = completeLedger.reduce(
+      (sum, d) => sum + calculateDueBreakdown(d, shares).principalDue,
+      0
+    );
+    const totalPaidPrincipal = summary?.totalPaid || 0;
+    const progressPct =
+      totalEligibleDue > 0 ? Math.min(100, Math.round((totalPaidPrincipal / totalEligibleDue) * 100)) : 0;
+
+    return {
+      paidSeries: paidSeries.length > 0 ? paidSeries : [0],
+      dueSeries: dueSeries.length > 0 ? dueSeries : [0],
+      fineSeries: fineSeries.length > 0 ? fineSeries : [0],
+      totalEligibleDue,
+      progressPct,
+    };
+  }, [completeLedger, member, summary]);
 
   if (!member || !summary) {
     return (
@@ -252,7 +284,108 @@ export const AdminMemberProfile: React.FC = () => {
         </div>
       </div>
 
-      {/* Personalized Greeting & Member Identity Card */}
+      {/* Hero Chart: Payment Progress Ring */}
+      <ProgressRingHero
+        idSuffix={`member-${member.id}`}
+        badgeText={`${member.member_code} · ${member.designation || 'Member'}`}
+        title={member.full_name}
+        subtitle={`Joined ${formatDate(member.join_date)} · ${member.shares_count || 1} share${
+          (member.shares_count || 1) > 1 ? 's' : ''
+        } (${formatBDT(summary.monthlyContribution)}/mo)`}
+        percentage={profileAnalytics.progressPct}
+        centerLabel="Principal Paid"
+        centerValue={summary.totalPaid}
+        centerSubtext={`${profileAnalytics.progressPct}% cleared`}
+        pulseStamp={Math.max(pulsedKeys.collected, pulsedKeys.outstanding)}
+        stats={[
+          { label: 'Eligible Due', value: formatBDT(profileAnalytics.totalEligibleDue) },
+          {
+            label: 'Outstanding',
+            value: formatBDT(summary.totalOutstanding),
+            tone: summary.totalOutstanding > 0 ? 'danger' : 'success',
+          },
+          { label: 'Paid Months', value: `${summary.totalPaidMonths} / ${completeLedger.length}`, tone: 'accent' },
+          {
+            label: 'Last Payment',
+            value: summary.lastPaymentDate ? formatDate(summary.lastPaymentDate) : 'None',
+            tone: 'brass',
+          },
+        ]}
+        rightSlot={
+          <div className="flex flex-col items-center gap-2">
+            <MemberAvatar
+              name={member.full_name}
+              memberCode={member.member_code}
+              src={member.profile_image_url}
+              size="md"
+              className="w-16 h-16 text-lg border-2 border-[#D6AC62]/50"
+            />
+            <StatusBadge status={summary.currentStatus} size="sm" />
+          </div>
+        }
+      />
+
+      {/* Real-Time Animated KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <KpiSparkCard
+          label="Total Paid"
+          value={summary.totalPaid}
+          sublabel={`${summary.totalPaidMonths} months cleared`}
+          changeLabel={`${profileAnalytics.progressPct}%`}
+          sparkData={profileAnalytics.paidSeries}
+          sparkColor="#3DD6C6"
+          delay={0.02}
+          pulseStamp={pulsedKeys.collected}
+        />
+        <KpiSparkCard
+          label="Total Outstanding"
+          value={summary.totalOutstanding}
+          sublabel={`Principal ${formatBDT(summary.principalOutstanding)} · Fine ${formatBDT(summary.totalFinePending)}`}
+          changeLabel={summary.unpaidMonthsCount === 0 ? 'Settled' : `${summary.unpaidMonthsCount} mos`}
+          sparkData={profileAnalytics.dueSeries}
+          sparkColor="#F06A6A"
+          positiveIsGood={false}
+          delay={0.05}
+          pulseStamp={pulsedKeys.outstanding}
+        />
+        <KpiSparkCard
+          label="Fines Paid"
+          value={summary.totalFinePaid}
+          sublabel={`Total charged: ${formatBDT(summary.totalFineCharged)}`}
+          changeLabel={summary.totalFinePending > 0 ? `${formatBDT(summary.totalFinePending)} due` : 'Cleared'}
+          sparkData={profileAnalytics.fineSeries}
+          sparkColor="#D6AC62"
+          delay={0.08}
+          pulseStamp={pulsedKeys.collected}
+        />
+        <SpotCard
+          delay={0.11}
+          pulseStamp={Math.max(pulsedKeys.collected, pulsedKeys.members)}
+          className="p-4 sm:p-5 flex flex-col justify-between"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[12px] font-medium text-[#9AA4B2]">
+              Account Status
+            </span>
+            <div className="w-8 h-8 rounded-lg border border-[#2A2F3A] bg-[#1F232C] text-[#5B8DEF] flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <StatusBadge status={summary.currentStatus} />
+            {memberEquity && (
+              <span className="text-[13px] font-semibold font-mono text-[#3DD6C6] tabular-nums">
+                {formatBDT(memberEquity.myTotalEquityBalance)}
+              </span>
+            )}
+          </div>
+          <div className="mt-3 pt-2.5 border-t border-[#2A2F3A] text-[12px] text-[#9AA4B2] tabular-nums">
+            Last payment: {summary.lastPaymentDate ? formatDate(summary.lastPaymentDate) : 'None'}
+          </div>
+        </SpotCard>
+      </div>
+
+      {/* Personalized Greeting & Member Identity Details */}
       <MemberProfileGreetingHero
         member={member}
         monthlyContribution={summary.monthlyContribution}
@@ -260,51 +393,30 @@ export const AdminMemberProfile: React.FC = () => {
         showPrivateDob
       />
 
-      {/* Real-Time Financial Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard
-          label="Total Paid"
-          value={formatBDT(summary.totalPaid)}
-          subLabel={`${summary.totalPaidMonths} months cleared`}
-          icon={Banknote}
-          accent="sapphire"
-        />
-        <MetricCard
-          label="Total Outstanding"
-          value={formatBDT(summary.totalOutstanding)}
-          subLabel={`Principal ${formatBDT(summary.principalOutstanding)} · Fine ${formatBDT(summary.totalFinePending)} (${summary.unpaidMonthsCount} mos)`}
-          icon={AlertCircle}
-          accent="rose"
-        />
-        <MetricCard
-          label="Fines Paid"
-          value={formatBDT(summary.totalFinePaid)}
-          subLabel={`Total charged: ${formatBDT(summary.totalFineCharged)}`}
-          icon={AlertTriangle}
-          accent="gold"
-        />
-        <div className="surface-card surface-card-hover rounded-2xl p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-[11px] font-semibold tracking-wider uppercase text-[#4E5E78] dark:text-slate-400">
-              Account Status
-            </span>
-            <div className="w-9 h-9 rounded-xl border bg-[#0F1B33]/8 text-[#0F1B33] dark:bg-[#18294A] dark:text-slate-200 border-[#0F1B33]/10 dark:border-[#223862] flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <StatusBadge status={summary.currentStatus} />
-          </div>
-          <div className="mt-3.5 pt-2.5 border-t border-[#DFE6F0] dark:border-[#233452] text-xs text-[#4E5E78] dark:text-slate-400 font-mono tabular-nums">
-            Last payment: {summary.lastPaymentDate ? formatDate(summary.lastPaymentDate) : 'None'}
-          </div>
-        </div>
-      </div>
+      {/* Interactive Month-by-Month Payment Heatmap */}
+      <MemberMonthHeatmap
+        ledger={completeLedger}
+        sharesCount={member.shares_count || 1}
+        canEditAdmin={canEditAdmin}
+        pulseStamp={Math.max(pulsedKeys.collected, pulsedKeys.outstanding)}
+        onSelectCycle={(entry) => {
+          if (!canEditAdmin) return;
+          if (entry.isVirtual) {
+            setRecordTarget({ month: entry.month, year: entry.year });
+          } else {
+            setEditDue(entry);
+          }
+        }}
+      />
 
       {/* Share-Proportional Fine Pool & Join-Date Cohort Equity Valuation */}
       {memberEquity && (
         <section className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
-          <div className="xl:col-span-7 surface-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0">
+          <SpotCard
+            delay={0.08}
+            pulseStamp={Math.max(pulsedKeys.collected, pulsedKeys.projects, pulsedKeys.bank)}
+            className="xl:col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#DFE6F0] dark:border-[#233452]">
               <div className="min-w-0">
                 <h2 className="text-xs sm:text-sm font-bold text-[#0F1B2E] dark:text-[#F3F6FC]">
@@ -383,7 +495,7 @@ export const AdminMemberProfile: React.FC = () => {
                   : `Join-date rule active (${memberEquity.memberJoinDate}): Excluded ${memberEquity.excludedProjectsCount} pre-join project(s) totaling ${formatBDT(memberEquity.excludedInvestmentsCost)} in historical cost.`}
               </div>
             )}
-          </div>
+          </SpotCard>
 
           <div className="xl:col-span-5 min-w-0">
             <MemberProfileEquityDonut equity={memberEquity} />
@@ -405,6 +517,16 @@ export const AdminMemberProfile: React.FC = () => {
         member={member}
         ledger={completeLedger}
         summary={summary}
+      />
+
+      {/* Chronological Real Payment Timeline */}
+      <MemberPaymentTimeline
+        dues={memberRealDues}
+        sharesCount={member.shares_count || 1}
+        canEditAdmin={canEditAdmin}
+        pulseStamp={pulsedKeys.collected}
+        onOpenReceipt={(d) => setReceiptDue(d)}
+        onEditDue={(d) => setEditDue(d)}
       />
 
       {/* Filters & Month-by-Month Ledger */}

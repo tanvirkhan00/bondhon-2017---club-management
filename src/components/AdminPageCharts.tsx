@@ -7,9 +7,11 @@ import {
   BarChart,
   Bar,
   ComposedChart,
+  AreaChart,
   Area,
   Line,
   Brush,
+  ReferenceLine,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -379,10 +381,7 @@ export const MonthlyDuesCharts: React.FC<{
   pulseStamp?: number;
   onSelectStatus?: (status: 'paid' | 'partial' | 'unpaid') => void;
 }> = ({ selectedMonth, selectedYear, dues, pulseStamp = 0, onSelectStatus }) => {
-  const [hidden, setHidden] = useState<Record<string, boolean>>({});
-  const toggleSeries = (k: string) => setHidden((prev) => ({ ...prev, [k]: !prev[k] }));
-
-  const { statusDonut, channelBar } = useMemo(() => {
+  const { statusDonut, channelDonut, totalChannelCollected } = useMemo(() => {
     let paid = 0;
     let partial = 0;
     let unpaid = 0;
@@ -406,16 +405,24 @@ export const MonthlyDuesCharts: React.FC<{
       { key: 'unpaid', name: 'Unpaid', value: unpaid, color: COLOR_DANGER },
     ];
 
-    const bars = Array.from(methodTotals.entries())
-      .map(([method, Amount]) => ({ method, Amount }))
-      .sort((a, b) => b.Amount - a.Amount);
+    const palette = [COLOR_BLUE, COLOR_TEAL, COLOR_VIOLET, COLOR_BRASS, COLOR_SUCCESS];
+    const channels: DonutDatum[] = Array.from(methodTotals.entries())
+      .map(([name, value], idx) => ({
+        key: name,
+        name,
+        value,
+        color: palette[idx % palette.length],
+      }))
+      .sort((a, b) => b.value - a.value);
 
-    return { statusDonut: donut, channelBar: bars };
+    const total = channels.reduce((s, c) => s + c.value, 0);
+
+    return { statusDonut: donut, channelDonut: channels, totalChannelCollected: total };
   }, [dues]);
 
   return (
     <section className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-      <div className="xl:col-span-5 min-w-0">
+      <div className="xl:col-span-6 min-w-0">
         <InteractiveDonutCard
           title={`${getMonthName(selectedMonth)} ${selectedYear} Status Split`}
           subtitle={
@@ -440,45 +447,17 @@ export const MonthlyDuesCharts: React.FC<{
         />
       </div>
 
-      <div className="xl:col-span-7 min-w-0">
-        <ChartFrame
-          title={`Collection by Payment Gateway (${getMonthName(selectedMonth)})`}
-          subtitle="Total principal & fine collected via bKash, Nagad, Rocket, Bank & Cash"
-          legend={[{ key: 'Amount', label: 'Collected', color: COLOR_BLUE }]}
-          hiddenSeries={hidden}
-          onToggleSeries={toggleSeries}
-          empty={channelBar.length === 0}
+      <div className="xl:col-span-6 min-w-0">
+        <InteractiveDonutCard
+          title={`Payment Channel Mix (${getMonthName(selectedMonth)})`}
+          subtitle="Principal & fine collected by bKash, Nagad, Rocket, Bank & Cash"
+          centerLabel="Collected"
+          centerValue={formatBDT(totalChannelCollected)}
+          data={channelDonut}
+          currency
           delay={0.14}
           pulseStamp={pulseStamp}
-        >
-          {(isFs) => (
-            <div className={`w-full ${isFs ? 'h-[400px]' : 'h-[220px]'}`}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={channelBar} margin={{ top: 8, right: 8, left: -8, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
-                  <XAxis dataKey="method" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
-                  <YAxis
-                    tick={{ fontSize: 12, fill: AXIS_COLOR }}
-                    axisLine={false}
-                    tickLine={false}
-                    tickFormatter={(v) => `৳${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`}
-                  />
-                  <RechartsTooltip content={<DarkChartTooltip />} cursor={{ fill: 'rgba(154,164,178,0.06)' }} />
-                  {!hidden.Amount && (
-                    <Bar dataKey="Amount" radius={[6, 6, 0, 0]} maxBarSize={42} animationDuration={750}>
-                      {channelBar.map((entry, idx) => (
-                        <Cell
-                          key={entry.method}
-                          fill={[COLOR_BLUE, COLOR_TEAL, COLOR_VIOLET, COLOR_BRASS, COLOR_SUCCESS][idx % 5]}
-                        />
-                      ))}
-                    </Bar>
-                  )}
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </ChartFrame>
+        />
       </div>
     </section>
   );
@@ -568,9 +547,9 @@ export const PaymentHistoryCharts: React.FC<{
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   const toggleSeries = (k: string) => setHidden((prev) => ({ ...prev, [k]: !prev[k] }));
 
-  const { channelDonut, periodTrendBar } = useMemo(() => {
+  const { channelDonut, runningAreaData } = useMemo(() => {
     const channelMap = new Map<string, number>();
-    const monthMap = new Map<string, { label: string; Principal: number; Fine: number }>();
+    const monthMap = new Map<string, { label: string; Monthly: number; Fine: number }>();
 
     dues.forEach((d) => {
       const bd = calculateDueBreakdown(d, d.member?.shares_count);
@@ -581,28 +560,37 @@ export const PaymentHistoryCharts: React.FC<{
         const sortKey = `${d.year}-${String(d.month).padStart(2, '0')}`;
         const cur = monthMap.get(sortKey) || {
           label: `${getMonthName(d.month).slice(0, 3)} ${String(d.year).slice(-2)}`,
-          Principal: 0,
+          Monthly: 0,
           Fine: 0,
         };
-        cur.Principal += bd.principalPaid;
+        cur.Monthly += bd.totalPaid;
         cur.Fine += bd.finePaid;
         monthMap.set(sortKey, cur);
       }
     });
 
     const palette = [COLOR_BLUE, COLOR_TEAL, COLOR_BRASS, COLOR_SUCCESS, COLOR_VIOLET];
-    const donut: DonutDatum[] = Array.from(channelMap.entries()).map(([name, value], i) => ({
-      name,
-      value,
-      color: palette[i % palette.length],
-    }));
+    const donut: DonutDatum[] = Array.from(channelMap.entries())
+      .map(([name, value], i) => ({
+        name,
+        value,
+        color: palette[i % palette.length],
+      }))
+      .sort((a, b) => b.value - a.value);
 
-    const bars = Array.from(monthMap.entries())
+    let cumulative = 0;
+    const areaRows = Array.from(monthMap.entries())
       .sort(([a], [b]) => a.localeCompare(b))
-      .slice(-18)
-      .map(([, v]) => v);
+      .map(([, v]) => {
+        cumulative += v.Monthly;
+        return {
+          label: v.label,
+          Monthly: v.Monthly,
+          RunningTotal: cumulative,
+        };
+      });
 
-    return { channelDonut: donut, periodTrendBar: bars };
+    return { channelDonut: donut, runningAreaData: areaRows };
   }, [dues]);
 
   return (
@@ -621,35 +609,65 @@ export const PaymentHistoryCharts: React.FC<{
 
       <div className="xl:col-span-7 min-w-0">
         <ChartFrame
-          title="Ledger Collection Timeline"
-          subtitle="Principal vs late fines settled across billing periods"
+          title="Running Total Collection Area"
+          subtitle="Cumulative collected balance and monthly inflow across filtered periods"
           legend={[
-            { key: 'Principal', label: 'Principal', color: COLOR_BLUE },
-            { key: 'Fine', label: 'Late Fine', color: COLOR_BRASS },
+            { key: 'RunningTotal', label: 'Running Total', color: COLOR_TEAL },
+            { key: 'Monthly', label: 'Monthly Inflow', color: COLOR_BLUE },
           ]}
           hiddenSeries={hidden}
           onToggleSeries={toggleSeries}
-          empty={periodTrendBar.length === 0}
+          empty={runningAreaData.length === 0}
           pulseStamp={pulseStamp}
         >
           {(isFs) => (
-            <div className={`w-full ${isFs ? 'h-[400px]' : 'h-[230px]'}`}>
+            <div className={`w-full ${isFs ? 'h-[400px]' : 'h-[235px]'}`}>
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={periodTrendBar} margin={{ top: 8, right: 8, left: -8, bottom: 4 }}>
+                <ComposedChart data={runningAreaData} margin={{ top: 10, right: 12, left: -6, bottom: 4 }}>
+                  <defs>
+                    <linearGradient id="runningTotalAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={COLOR_TEAL} stopOpacity={0.34} />
+                      <stop offset="95%" stopColor={COLOR_TEAL} stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
                   <XAxis dataKey="label" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
-                  <RechartsTooltip content={<DarkChartTooltip />} cursor={{ fill: 'rgba(154,164,178,0.06)' }} />
-                  {!hidden.Principal && (
-                    <Bar dataKey="Principal" stackId="a" fill={COLOR_BLUE} maxBarSize={28} animationDuration={750} />
+                  <YAxis
+                    tick={{ fontSize: 12, fill: AXIS_COLOR }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={(v) => `৳${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`}
+                  />
+                  <RechartsTooltip content={<DarkChartTooltip />} cursor={{ stroke: 'rgba(154,164,178,0.28)' }} />
+                  {!hidden.Monthly && (
+                    <Bar dataKey="Monthly" fill={COLOR_BLUE} fillOpacity={0.55} radius={[4, 4, 0, 0]} maxBarSize={22} animationDuration={700} />
                   )}
-                  {!hidden.Fine && (
-                    <Bar dataKey="Fine" stackId="a" fill={COLOR_BRASS} radius={[4, 4, 0, 0]} maxBarSize={28} animationDuration={750} />
+                  {!hidden.RunningTotal && (
+                    <Area
+                      type="monotone"
+                      dataKey="RunningTotal"
+                      name="Running Total"
+                      stroke={COLOR_TEAL}
+                      strokeWidth={2.5}
+                      fill="url(#runningTotalAreaGrad)"
+                      dot={(props: { cx?: number; cy?: number; index?: number }) => {
+                        if (props.index !== runningAreaData.length - 1 || props.cx == null || props.cy == null) {
+                          return <g key={`dot-${props.index}`} />;
+                        }
+                        return (
+                          <g key={`dot-last-${props.index}`}>
+                            <circle cx={props.cx} cy={props.cy} r={7} fill={COLOR_TEAL} opacity={0.28} />
+                            <circle cx={props.cx} cy={props.cy} r={3.5} fill={COLOR_TEAL} />
+                          </g>
+                        );
+                      }}
+                      animationDuration={850}
+                    />
                   )}
-                  {periodTrendBar.length > 6 && (
+                  {runningAreaData.length > 6 && (
                     <Brush dataKey="label" height={20} stroke="#2A2F3A" fill="#121419" travellerWidth={8} />
                   )}
-                </BarChart>
+                </ComposedChart>
               </ResponsiveContainer>
             </div>
           )}
@@ -671,9 +689,6 @@ export const TreasuryAnalyticsCharts: React.FC<{
   clubExpenses: ClubExpense[];
   pulseStamp?: number;
 }> = ({
-  currentBankBalance,
-  cashInHandBalance,
-  totalBankDeposited,
   totalBankInterest,
   totalBankCharges,
   totalClubExpenses,
@@ -684,14 +699,37 @@ export const TreasuryAnalyticsCharts: React.FC<{
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   const toggleSeries = (k: string) => setHidden((prev) => ({ ...prev, [k]: !prev[k] }));
 
-  const liquidityDonut: DonutDatum[] = [
-    { name: 'Sonali Bank Cash', value: Math.max(0, currentBankBalance), color: COLOR_BLUE },
-    { name: 'Cash in Hand', value: Math.max(0, cashInHandBalance), color: COLOR_BRASS },
-    { name: 'Bank Charges + Club Exp', value: Math.max(0, totalBankCharges + totalClubExpenses), color: COLOR_DANGER },
-    { name: 'Interest Earned', value: Math.max(0, totalBankInterest), color: COLOR_SUCCESS },
-  ];
+  const EXPENSE_LABELS: Record<string, string> = {
+    account_opening: 'Account Opening',
+    bank_charge: 'Bank Fee',
+    operational: 'Operations',
+    event: 'Meeting / Event',
+    welfare: 'Welfare',
+    other: 'Other',
+  };
 
-  const monthlyFlowBars = useMemo(() => {
+  const expenseCategoryDonut: DonutDatum[] = useMemo(() => {
+    const map = new Map<string, number>();
+    clubExpenses.forEach((e) => {
+      const amt = Number(e.amount || 0);
+      if (amt <= 0) return;
+      const label = EXPENSE_LABELS[e.category] || e.category || 'Other';
+      map.set(label, (map.get(label) || 0) + amt);
+    });
+    if (totalBankCharges > 0) {
+      map.set('Bank Charges & VAT', (map.get('Bank Charges & VAT') || 0) + totalBankCharges);
+    }
+    const palette = [COLOR_DANGER, COLOR_WARNING, COLOR_VIOLET, COLOR_BLUE, COLOR_BRASS, COLOR_TEAL];
+    return Array.from(map.entries())
+      .map(([name, value], idx) => ({
+        name,
+        value,
+        color: palette[idx % palette.length],
+      }))
+      .sort((a, b) => b.value - a.value);
+  }, [clubExpenses, totalBankCharges]);
+
+  const monthlyCashflowArea = useMemo(() => {
     const map = new Map<string, { month: string; Credits: number; Outflows: number }>();
 
     bankDeposits.forEach((b) => {
@@ -719,15 +757,17 @@ export const TreasuryAnalyticsCharts: React.FC<{
       .map(([, v]) => v);
   }, [bankDeposits, clubExpenses]);
 
+  const totalExpCombined = totalBankCharges + totalClubExpenses;
+
   return (
     <section className="grid grid-cols-1 xl:grid-cols-12 gap-4">
       <div className="xl:col-span-5 min-w-0">
         <InteractiveDonutCard
-          title="Treasury Reserve Split"
-          subtitle={`Deposited: ${formatBDT(totalBankDeposited)}`}
-          centerLabel="Bank Cash"
-          centerValue={formatBDT(currentBankBalance)}
-          data={liquidityDonut}
+          title="Expense Category Mix"
+          subtitle={`Outflows by category · Interest earned: ${formatBDT(totalBankInterest)}`}
+          centerLabel="Total Outflow"
+          centerValue={formatBDT(totalExpCombined)}
+          data={expenseCategoryDonut}
           currency
           delay={0.08}
           pulseStamp={pulseStamp}
@@ -736,22 +776,32 @@ export const TreasuryAnalyticsCharts: React.FC<{
 
       <div className="xl:col-span-7 min-w-0">
         <ChartFrame
-          title="Monthly Bank Credits vs Club Outflows"
-          subtitle="Deposits & interest against charges, withdrawals & operational expenses"
+          title="Monthly Cashflow Area"
+          subtitle="Bank credits (deposits & interest) vs charges, withdrawals & club expenses"
           legend={[
             { key: 'Credits', label: 'Bank Credits', color: COLOR_TEAL },
             { key: 'Outflows', label: 'Outflows / Exp.', color: COLOR_DANGER },
           ]}
           hiddenSeries={hidden}
           onToggleSeries={toggleSeries}
-          empty={monthlyFlowBars.length === 0}
+          empty={monthlyCashflowArea.length === 0}
           delay={0.14}
           pulseStamp={pulseStamp}
         >
           {(isFs) => (
-            <div className={`w-full ${isFs ? 'h-[420px]' : 'h-[230px]'}`}>
+            <div className={`w-full ${isFs ? 'h-[420px]' : 'h-[235px]'}`}>
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={monthlyFlowBars} margin={{ top: 8, right: 8, left: -8, bottom: 4 }}>
+                <AreaChart data={monthlyCashflowArea} margin={{ top: 10, right: 12, left: -8, bottom: 4 }}>
+                  <defs>
+                    <linearGradient id="treasuryCreditsGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={COLOR_TEAL} stopOpacity={0.34} />
+                      <stop offset="95%" stopColor={COLOR_TEAL} stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="treasuryOutflowsGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={COLOR_DANGER} stopOpacity={0.28} />
+                      <stop offset="95%" stopColor={COLOR_DANGER} stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
                   <XAxis dataKey="month" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
                   <YAxis
@@ -760,17 +810,31 @@ export const TreasuryAnalyticsCharts: React.FC<{
                     tickLine={false}
                     tickFormatter={(v) => `৳${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`}
                   />
-                  <RechartsTooltip content={<DarkChartTooltip />} cursor={{ fill: 'rgba(154,164,178,0.06)' }} />
+                  <RechartsTooltip content={<DarkChartTooltip />} cursor={{ stroke: 'rgba(154,164,178,0.28)' }} />
                   {!hidden.Credits && (
-                    <Bar dataKey="Credits" fill={COLOR_TEAL} radius={[4, 4, 0, 0]} maxBarSize={28} animationDuration={750} />
+                    <Area
+                      type="monotone"
+                      dataKey="Credits"
+                      stroke={COLOR_TEAL}
+                      strokeWidth={2.3}
+                      fill="url(#treasuryCreditsGrad)"
+                      animationDuration={800}
+                    />
                   )}
                   {!hidden.Outflows && (
-                    <Bar dataKey="Outflows" fill={COLOR_DANGER} radius={[4, 4, 0, 0]} maxBarSize={28} animationDuration={750} />
+                    <Area
+                      type="monotone"
+                      dataKey="Outflows"
+                      stroke={COLOR_DANGER}
+                      strokeWidth={2.1}
+                      fill="url(#treasuryOutflowsGrad)"
+                      animationDuration={800}
+                    />
                   )}
-                  {monthlyFlowBars.length > 6 && (
+                  {monthlyCashflowArea.length > 6 && (
                     <Brush dataKey="month" height={20} stroke="#2A2F3A" fill="#121419" travellerWidth={8} />
                   )}
-                </BarChart>
+                </AreaChart>
               </ResponsiveContainer>
             </div>
           )}
@@ -788,7 +852,7 @@ export const ProjectsAnalyticsCharts: React.FC<{
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   const toggleSeries = (k: string) => setHidden((prev) => ({ ...prev, [k]: !prev[k] }));
 
-  const { categoryDonut, performanceBar, totalInvested } = useMemo(() => {
+  const { categoryDonut, performanceBar, plBars, totalInvested } = useMemo(() => {
     const catTotals = new Map<string, number>();
     let invested = 0;
 
@@ -804,6 +868,17 @@ export const ProjectsAnalyticsCharts: React.FC<{
       };
     });
 
+    const netPlRows = projects
+      .map((p) => {
+        const m = getProjectNetProfitLoss(p);
+        return {
+          name: p.name.length > 14 ? `${p.name.slice(0, 14)}…` : p.name,
+          NetPL: m.isSettled ? m.netProfitLoss : 0,
+          isSettled: m.isSettled,
+        };
+      })
+      .filter((r) => r.isSettled);
+
     const palette = [COLOR_BRASS, COLOR_BLUE, COLOR_SUCCESS, COLOR_TEAL, COLOR_DANGER, COLOR_VIOLET];
     const donut: DonutDatum[] = Array.from(catTotals.entries()).map(([name, value], idx) => ({
       name,
@@ -811,69 +886,117 @@ export const ProjectsAnalyticsCharts: React.FC<{
       color: palette[idx % palette.length],
     }));
 
-    return { categoryDonut: donut, performanceBar: bars, totalInvested: invested };
+    return {
+      categoryDonut: donut,
+      performanceBar: bars,
+      plBars: netPlRows,
+      totalInvested: invested,
+    };
   }, [projects]);
 
   return (
-    <section className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-      <div className="xl:col-span-5 min-w-0">
-        <InteractiveDonutCard
-          title="Investment by Sector"
-          subtitle="Capital deployed across project categories"
-          centerLabel="Invested"
-          centerValue={formatBDT(totalInvested)}
-          data={categoryDonut}
-          currency
-          delay={0.08}
-          pulseStamp={pulseStamp}
-        />
+    <section className="space-y-4">
+      {/* Row 1: Invested vs Return Bars (Hero) & Sector Allocation Donut */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <div className="xl:col-span-7 min-w-0">
+          <ChartFrame
+            title="Invested vs Sale Return"
+            subtitle="Total cost (purchase + expenses) compared against realized returns per project"
+            legend={[
+              { key: 'Cost', label: 'Total Cost', color: COLOR_WARNING },
+              { key: 'Return', label: 'Sale Return', color: COLOR_SUCCESS },
+            ]}
+            hiddenSeries={hidden}
+            onToggleSeries={toggleSeries}
+            empty={performanceBar.length === 0}
+            delay={0.04}
+            pulseStamp={pulseStamp}
+          >
+            {(isFs) => (
+              <div className={`w-full ${isFs ? 'h-[420px]' : 'h-[240px]'}`}>
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={isFs ? performanceBar : performanceBar.slice(0, 10)}
+                    margin={{ top: 8, right: 8, left: -8, bottom: 4 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+                    <XAxis dataKey="name" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                    <YAxis
+                      tick={{ fontSize: 12, fill: AXIS_COLOR }}
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={(v) => `৳${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`}
+                    />
+                    <RechartsTooltip content={<DarkChartTooltip />} cursor={{ fill: 'rgba(154,164,178,0.06)' }} />
+                    {!hidden.Cost && (
+                      <Bar dataKey="Cost" fill={COLOR_WARNING} radius={[4, 4, 0, 0]} maxBarSize={28} animationDuration={750} />
+                    )}
+                    {!hidden.Return && (
+                      <Bar dataKey="Return" fill={COLOR_SUCCESS} radius={[4, 4, 0, 0]} maxBarSize={28} animationDuration={750} />
+                    )}
+                    {performanceBar.length > 6 && (
+                      <Brush dataKey="name" height={20} stroke="#2A2F3A" fill="#121419" travellerWidth={8} />
+                    )}
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </ChartFrame>
+        </div>
+
+        <div className="xl:col-span-5 min-w-0">
+          <InteractiveDonutCard
+            title="Investment by Sector"
+            subtitle="Capital deployed across project categories"
+            centerLabel="Invested"
+            centerValue={formatBDT(totalInvested)}
+            data={categoryDonut}
+            currency
+            delay={0.08}
+            pulseStamp={pulseStamp}
+          />
+        </div>
       </div>
 
-      <div className="xl:col-span-7 min-w-0">
-        <ChartFrame
-          title="Project Total Cost vs Sale Proceeds"
-          subtitle="All investments, extra costs, and realized returns per asset"
-          legend={[
-            { key: 'Cost', label: 'Total Cost', color: COLOR_WARNING },
-            { key: 'Return', label: 'Sale Return', color: COLOR_SUCCESS },
-          ]}
-          hiddenSeries={hidden}
-          onToggleSeries={toggleSeries}
-          empty={performanceBar.length === 0}
-          delay={0.14}
-          pulseStamp={pulseStamp}
-        >
-          {(isFs) => (
-            <div className={`w-full ${isFs ? 'h-[420px]' : 'h-[230px]'}`}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={isFs ? performanceBar : performanceBar.slice(0, 10)}
-                  margin={{ top: 8, right: 8, left: -8, bottom: 4 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
-                  <XAxis dataKey="name" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
-                  <YAxis
-                    tick={{ fontSize: 12, fill: AXIS_COLOR }}
-                    axisLine={false}
-                    tickLine={false}
-                    tickFormatter={(v) => `৳${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`}
-                  />
-                  <RechartsTooltip content={<DarkChartTooltip />} cursor={{ fill: 'rgba(154,164,178,0.06)' }} />
-                  {!hidden.Cost && (
-                    <Bar dataKey="Cost" fill={COLOR_WARNING} radius={[4, 4, 0, 0]} maxBarSize={28} animationDuration={750} />
-                  )}
-                  {!hidden.Return && (
-                    <Bar dataKey="Return" fill={COLOR_SUCCESS} radius={[4, 4, 0, 0]} maxBarSize={28} animationDuration={750} />
-                  )}
-                  {performanceBar.length > 6 && (
-                    <Brush dataKey="name" height={20} stroke="#2A2F3A" fill="#121419" travellerWidth={8} />
-                  )}
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </ChartFrame>
-      </div>
+      {/* Row 2: Realized Net Profit / Loss Chart */}
+      <ChartFrame
+        title="Realized Profit / Loss by Project"
+        subtitle="Net gain (green) or net loss (red) across settled club investments"
+        legend={[
+          { key: 'Profit', label: 'Net Profit', color: COLOR_SUCCESS },
+          { key: 'Loss', label: 'Net Loss', color: COLOR_DANGER },
+        ]}
+        empty={plBars.length === 0}
+        delay={0.12}
+        pulseStamp={pulseStamp}
+      >
+        {(isFs) => (
+          <div className={`w-full ${isFs ? 'h-[400px]' : 'h-[220px]'}`}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={plBars} margin={{ top: 10, right: 12, left: -8, bottom: 4 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                <YAxis
+                  tick={{ fontSize: 12, fill: AXIS_COLOR }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(v) => `৳${Math.abs(v) >= 1000 ? `${Math.round(v / 1000)}k` : v}`}
+                />
+                <ReferenceLine y={0} stroke="rgba(154,164,178,0.45)" />
+                <RechartsTooltip content={<DarkChartTooltip />} cursor={{ fill: 'rgba(154,164,178,0.06)' }} />
+                <Bar dataKey="NetPL" name="Net P&L" radius={[4, 4, 4, 4]} maxBarSize={36} animationDuration={750}>
+                  {plBars.map((row) => (
+                    <Cell
+                      key={row.name}
+                      fill={row.NetPL >= 0 ? COLOR_SUCCESS : COLOR_DANGER}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </ChartFrame>
     </section>
   );
 };
@@ -1019,7 +1142,8 @@ export const NoticesAnalyticsCharts: React.FC<{
   announcements: ClubAnnouncement[];
   settledCount: number;
   unpaidCount: number;
-}> = ({ announcements, settledCount, unpaidCount }) => {
+  pulseStamp?: number;
+}> = ({ announcements, settledCount, unpaidCount, pulseStamp = 0 }) => {
   const categoryDonut = useMemo<DonutDatum[]>(() => {
     const counts = { general: 0, finance: 0, event: 0, urgent: 0 };
     announcements.forEach((a) => {
@@ -1033,39 +1157,52 @@ export const NoticesAnalyticsCharts: React.FC<{
     ];
   }, [announcements]);
 
-  const dispatchData = [
-    { group: 'Settled Members', Count: settledCount },
-    { group: 'Unpaid / Reminder Target', Count: unpaidCount },
-  ];
+  const timelineBars = useMemo(() => {
+    const map = new Map<string, { label: string; Notices: number }>();
+    announcements.forEach((a) => {
+      const iso = String(a.created_at || '').slice(0, 7);
+      if (!iso) return;
+      const cur = map.get(iso) || { label: iso, Notices: 0 };
+      cur.Notices += 1;
+      map.set(iso, cur);
+    });
+    return Array.from(map.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-12)
+      .map(([, v]) => v);
+  }, [announcements]);
 
   return (
     <section className="grid grid-cols-1 xl:grid-cols-12 gap-4">
       <div className="xl:col-span-5 min-w-0">
         <InteractiveDonutCard
           title="Announcement Categories"
-          subtitle="Published club bulletins by priority category"
+          subtitle={`Published club bulletins · ${settledCount} settled / ${unpaidCount} reminder target`}
           centerLabel="Bulletins"
           centerValue={String(announcements.length)}
           data={categoryDonut}
           currency={false}
+          pulseStamp={pulseStamp}
         />
       </div>
 
       <div className="xl:col-span-7 min-w-0">
         <ChartFrame
-          title="Member Billing Readiness for Dispatch"
-          subtitle="Settled members vs unpaid reminder recipients in current collection target"
-          empty={settledCount === 0 && unpaidCount === 0}
+          title="Notice Publishing Timeline"
+          subtitle="Number of official announcements published per month"
+          legend={[{ key: 'Notices', label: 'Notices Published', color: COLOR_TEAL }]}
+          empty={timelineBars.length === 0}
+          pulseStamp={pulseStamp}
         >
           {(isFs) => (
-            <div className={`w-full ${isFs ? 'h-[380px]' : 'h-[210px]'}`}>
+            <div className={`w-full ${isFs ? 'h-[380px]' : 'h-[215px]'}`}>
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={dispatchData} margin={{ top: 8, right: 8, left: -8, bottom: 4 }}>
+                <BarChart data={timelineBars} margin={{ top: 10, right: 12, left: -12, bottom: 4 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
-                  <XAxis dataKey="group" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                  <XAxis dataKey="label" tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: AXIS_COLOR }} axisLine={false} tickLine={false} />
                   <RechartsTooltip content={<DarkChartTooltip currency={false} />} cursor={{ fill: 'rgba(154,164,178,0.06)' }} />
-                  <Bar dataKey="Count" fill={COLOR_TEAL} radius={[6, 6, 0, 0]} maxBarSize={52} animationDuration={750} />
+                  <Bar dataKey="Notices" fill={COLOR_TEAL} radius={[6, 6, 0, 0]} maxBarSize={42} animationDuration={750} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -1083,7 +1220,8 @@ export const SettingsDataCharts: React.FC<{
   bankCount: number;
   expensesCount: number;
   projectsCount: number;
-}> = ({ membersCount, duesCount, bankCount, expensesCount, projectsCount }) => {
+  pulseStamp?: number;
+}> = ({ membersCount, duesCount, bankCount, expensesCount, projectsCount, pulseStamp = 0 }) => {
   const footprintDonut: DonutDatum[] = [
     { name: 'Monthly Dues Rows', value: duesCount, color: COLOR_BLUE },
     { name: 'Members', value: membersCount, color: COLOR_TEAL },
@@ -1109,6 +1247,7 @@ export const SettingsDataCharts: React.FC<{
           centerValue={String(membersCount + duesCount + bankCount + expensesCount + projectsCount)}
           data={footprintDonut}
           currency={false}
+          pulseStamp={pulseStamp}
         />
       </div>
 
@@ -1117,6 +1256,7 @@ export const SettingsDataCharts: React.FC<{
           title="Database Module Distribution"
           subtitle="Record density by club accounting table"
           empty={barData.every((d) => d.Records === 0)}
+          pulseStamp={pulseStamp}
         >
           {(isFs) => (
             <div className={`w-full ${isFs ? 'h-[380px]' : 'h-[210px]'}`}>

@@ -7,6 +7,7 @@ import { formatBDT, formatDate } from '../../utils/formatters';
 import { getProjectTotalCost } from '../../utils/projectAccounting';
 import { downloadClubTablePdf } from '../../utils/reportPdfGenerator';
 import { KpiSparkCard, FundFlowWaterfallChart } from '../../components/admin/analytics/DashboardAnalyticsWidgets';
+import { SpotCard } from '../../components/admin/analytics/AnalyticsPrimitives';
 import { useAdminRealtime } from '../../contexts/AdminRealtimeContext';
 import { BankEntryModal } from '../../components/BankEntryModal';
 import { ClubExpenseModal } from '../../components/ClubExpenseModal';
@@ -486,6 +487,20 @@ export const AdminTreasury: React.FC = () => {
         )}
       </div>
 
+      {/* Hero Chart: Live Fund Flow Waterfall */}
+      <FundFlowWaterfallChart
+        principalCollected={totalClubPrincipalCollected}
+        fineCollected={totalClubFineCollected}
+        admissionFees={totalAdmissionFees}
+        bankInterest={totalBankInterest}
+        projectNetPL={realizedProjectNetPL}
+        clubExpenses={totalClubExpenses}
+        bankCharges={totalBankCharges}
+        activeProjectsCapital={activeProjectsCapital}
+        availableFund={netClubAvailableBalance}
+        pulseStamp={Math.max(pulsedKeys.bank, pulsedKeys.expenses, pulsedKeys.projects, pulsedKeys.collected)}
+      />
+
       {/* 5 Primary Treasury & Collection Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         <KpiSparkCard
@@ -546,50 +561,54 @@ export const AdminTreasury: React.FC = () => {
       </div>
 
       {/* Reconciliation Formula Accounting Bar */}
-      <div className="surface-card rounded-2xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 text-xs">
-        <span className="font-bold text-[#0F1B2E] dark:text-slate-100 uppercase tracking-wider text-[11px] shrink-0">
+      <SpotCard
+        delay={0.12}
+        pulseStamp={Math.max(pulsedKeys.bank, pulsedKeys.expenses, pulsedKeys.projects, pulsedKeys.collected)}
+        className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-4 text-xs"
+      >
+        <span className="font-bold text-[#0F1B2E] dark:text-[#EDEFF3] uppercase tracking-wider text-[11px] shrink-0">
           Reconciliation Formula
         </span>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 font-mono tabular-nums">
-          <span className="text-[#0F1B2E] dark:text-slate-200">
-            Collections <strong className="text-[#38BDF8]">{formatBDT(totalClubCollected)}</strong>
+          <span className="text-[#0F1B2E] dark:text-[#EDEFF3]">
+            Collections <strong className="text-[#3DD6C6]">{formatBDT(totalClubCollected)}</strong>
           </span>
           {totalAdmissionFees > 0 && (
             <>
               <span className="text-[#4E5E78]">+</span>
-              <span className="text-[#0F1B2E] dark:text-slate-200">
-                Entry Fees <strong className="text-amber-500 dark:text-[#F0C56E]">{formatBDT(totalAdmissionFees)}</strong>
+              <span className="text-[#0F1B2E] dark:text-[#EDEFF3]">
+                Entry Fees <strong className="text-amber-500 dark:text-[#D6AC62]">{formatBDT(totalAdmissionFees)}</strong>
               </span>
             </>
           )}
           <span className="text-[#4E5E78]">+</span>
-          <span className="text-[#0F1B2E] dark:text-slate-200">
-            Interest <strong className="text-[#F0C56E]">{formatBDT(totalBankInterest)}</strong>
+          <span className="text-[#0F1B2E] dark:text-[#EDEFF3]">
+            Interest <strong className="text-[#D6AC62]">{formatBDT(totalBankInterest)}</strong>
           </span>
           <span className="text-[#4E5E78]">−</span>
-          <span className="text-[#0F1B2E] dark:text-slate-200">
-            Fees &amp; Expenses <strong className="text-rose-500 dark:text-rose-400">{formatBDT(totalBankCharges + totalClubExpenses)}</strong>
+          <span className="text-[#0F1B2E] dark:text-[#EDEFF3]">
+            Fees &amp; Expenses <strong className="text-rose-500 dark:text-[#F06A6A]">{formatBDT(totalBankCharges + totalClubExpenses)}</strong>
           </span>
           {(totalProjectInvested > 0 || totalProjectRevenue > 0) && (
             <>
               <span className="text-[#4E5E78]">−</span>
-              <span className="text-[#0F1B2E] dark:text-slate-200">
-                Projects Cost <strong className="text-[#F0C56E]">{formatBDT(totalProjectInvested)}</strong>
+              <span className="text-[#0F1B2E] dark:text-[#EDEFF3]">
+                Projects Cost <strong className="text-[#E5A84B]">{formatBDT(totalProjectInvested)}</strong>
               </span>
               <span className="text-[#4E5E78]">+</span>
-              <span className="text-[#0F1B2E] dark:text-slate-200">
-                Returns <strong className="text-emerald-500 dark:text-emerald-400">{formatBDT(totalProjectRevenue)}</strong>
+              <span className="text-[#0F1B2E] dark:text-[#EDEFF3]">
+                Returns <strong className="text-emerald-500 dark:text-[#3FB984]">{formatBDT(totalProjectRevenue)}</strong>
               </span>
             </>
           )}
           <span className="text-[#4E5E78]">=</span>
-          <span className="font-extrabold text-[#1D4ED8] dark:text-[#38BDF8] border-l border-[#DFE6F0] dark:border-[#233452] pl-3">
+          <span className="font-extrabold text-[#1D4ED8] dark:text-[#3DD6C6] border-l border-[#DFE6F0] dark:border-[#2A2F3A] pl-3">
             Available {formatBDT(netClubAvailableBalance)}
           </span>
         </div>
-      </div>
+      </SpotCard>
 
-      {/* Digital Treasury Reserve & Monthly Flow Charts */}
+      {/* Interactive Charts: Expense Category Donut & Cashflow Area Chart */}
       <TreasuryAnalyticsCharts
         currentBankBalance={currentBankBalance}
         cashInHandBalance={cashInHandBalance}
@@ -600,20 +619,6 @@ export const AdminTreasury: React.FC = () => {
         bankDeposits={bankDeposits}
         clubExpenses={clubExpenses}
         pulseStamp={Math.max(pulsedKeys.bank, pulsedKeys.expenses)}
-      />
-
-      {/* Live Fund Flow Waterfall */}
-      <FundFlowWaterfallChart
-        principalCollected={totalClubPrincipalCollected}
-        fineCollected={totalClubFineCollected}
-        admissionFees={totalAdmissionFees}
-        bankInterest={totalBankInterest}
-        projectNetPL={realizedProjectNetPL}
-        clubExpenses={totalClubExpenses}
-        bankCharges={totalBankCharges}
-        activeProjectsCapital={activeProjectsCapital}
-        availableFund={netClubAvailableBalance}
-        pulseStamp={Math.max(pulsedKeys.bank, pulsedKeys.expenses, pulsedKeys.projects, pulsedKeys.collected)}
       />
 
       {/* View Switcher & Export */}
